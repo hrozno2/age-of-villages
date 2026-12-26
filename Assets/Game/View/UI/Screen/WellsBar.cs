@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View
 {
     /// <summary>
-    /// The wells at a glance, at the right end of the build tabs: how many of the hero stops' places are taken ("Hero stops
+    /// The wells at a glance, over the right end of the bottom bar: how many of the hero stops' places are taken ("Hero stops
     /// 2 / 5"), then one small picture per well that stands, bright when a hero can use it and dim with the seconds left
     /// while it recharges. A hover says what it does, a click selects it. Not there in a match without wells. Read ten times
     /// a second at most, texts rebuilt only when they change.
@@ -37,8 +37,10 @@ namespace AgeOfVillages.View
             Text = ""; ReadyShown = 0;
             wells.Clear();
             shownTick = shownTaken = shownPlaces = -1;
-            var bar = root.Q("build-bar");
-            row = HudArt.Box("wells-bar hidden", bar, RowName);
+            // The core game: a small plate of its own over the bar's right end, clear of the building icons (owner, 26 Dec).
+            bool core = CoreScreen.On(runner);
+            var bar = core ? root.Q("hud") ?? root : root.Q("build-bar");
+            row = HudArt.Box("wells-bar hidden" + (core ? " wells-bar--plate" : ""), bar, RowName);
             places = HudArt.Text("", "wells-bar__places", row, "wells-places");
             places.pickingMode = PickingMode.Position;
             HoverCard.Attach(places, Street);

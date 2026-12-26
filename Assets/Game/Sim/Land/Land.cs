@@ -26,7 +26,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The map the match plays on: its own copy of the tiles where they change, so the setup's map stays as made.</summary>
         internal static MapDef Own(MapDef map, GameDefs d) { return Wanted(map, d) ? map.WithOwnTiles() : map; }
 
-        internal static void Init(MatchState s, GameDefs d)
+        internal static void Init(MatchState s, GameDefs d, bool core)
         {
             s.Land = new LandState();
             if (!Wanted(s.Map, d) || !Gathering.Active(s, d)) return;
@@ -45,7 +45,7 @@ namespace AgeOfVillages.Sim
             }
             for (int i = 0; i < n; i++)
             {
-                int amount = Amount(d, points[i].Tier);
+                int amount = Amount(core && points[i].Kind == Resource.Gold ? d.houseRules.stream.veinGold : core && points[i].Kind == Resource.Food ? d.houseRules.stream.fieldFood : d.land.siteAmount, points[i].Tier);
                 if (points[i].Kind == Resource.Wood)
                     st.TreeWood[i] = Math.Max(r.treeWood, Math.Min(Math.Max(r.treeWood, r.treeWoodMax), trees[i] > 0 ? amount / trees[i] : r.treeWood)) * 1000;
                 else st.PointFull[i] = st.PointLeft[i] = amount * 1000;
@@ -57,9 +57,8 @@ namespace AgeOfVillages.Sim
                     foreach (var kv in BotWalls.TownWallOutline(s, d, p, 1)) ClearNow(s, kv.Key);
         }
 
-        static int Amount(GameDefs d, int tier)
+        static int Amount(List<int> list, int tier)
         {
-            var list = d.land.siteAmount;
             return list == null || list.Count == 0 ? 0 : list[Math.Max(0, Math.Min(tier, list.Count - 1))];
         }
 
@@ -343,10 +342,10 @@ namespace AgeOfVillages.Sim
             int got = need;
             if (h.Kind == Resource.Wood)
             {
-                if (Stream.On(s)) { if (h.Tree > 0) Take(s, h.Tree - 1, need / 4); } // the core game: woods last four times as long, veins and herds for ever
+                if (Stream.On(s)) { if (h.Tree > 0) Take(s, h.Tree - 1, need * d.houseRules.stream.treePercent / 100); } // the core game: woods last longer, rocks for ever
                 else if (h.Tree > 0) got = Take(s, h.Tree - 1, need);
             }
-            else if (point >= 0 && !Stream.On(s)) s.Land.PointLeft[point] = Math.Max(0, s.Land.PointLeft[point] - need);
+            else if (point >= 0 && h.Kind != Resource.Stone) s.Land.PointLeft[point] = Math.Max(0, s.Land.PointLeft[point] - need);
             Count(s, d, h.Owner, h.Kind, new TilePos(h.Pos.X / Geo.Tile, h.Pos.Y / Geo.Tile), got);
             return got;
         }
@@ -366,7 +365,7 @@ namespace AgeOfVillages.Sim
             else if (kind != Resource.Wood && s.Land.PointLeft[point] > 0)
             {
                 got = Math.Min(want, s.Land.PointLeft[point]);
-                if (!Stream.On(s)) s.Land.PointLeft[point] -= got;
+                if (kind != Resource.Stone) s.Land.PointLeft[point] -= got;
             }
             else got = want * SpentPercent(s, d, kind, point) / 100;
             var at = tree >= 0 ? new TilePos(tree % s.Map.Width, tree / s.Map.Width) : s.Map.ResourcePoints[point].Pos;
@@ -439,8 +438,8 @@ namespace AgeOfVillages.Sim
                 st.Version++;
                 s.Occupancy.Version++; // the paths, and what may be built where, see the open ground
             }
-            // Wild food nobody works comes back, once a second.
-            if (s.Tick % 10 != 0 || d.land.wildFoodPerMinute <= 0) return;
+            // Wild food nobody works comes back, once a second; not in the core game.
+            if (Stream.On(s) || s.Tick % 10 != 0 || d.land.wildFoodPerMinute <= 0) return;
             var points = s.Map.ResourcePoints;
             for (int i = 0; i < points.Length; i++)
             {

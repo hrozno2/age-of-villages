@@ -197,19 +197,19 @@ namespace AgeOfVillages.Sim
         internal static int Taken(MatchState s, GameDefs d, Unit by, Unit target, int damage, DamageKind kind)
         {
             target.LastHit = kind;
-            if (LaneSystem.DeathMarch(s, d)) damage = Marched(d, damage);
+            if (LaneSystem.DeathMarch(s, d)) damage = Marched(s, d, damage);
             else damage = StreamSpoils.Taken(s, d, target, After(damage, Resist(s, d, target, kind), Penetration(s, d, by, kind)));
             return StreamItemEffects.OnDamaged(s, d, by, target, damage, kind);
         }
 
-        static int Marched(GameDefs d, int damage) { return (int)((long)damage * d.houseRules.stream.deathMarchPercent / 100); }
+        static int Marched(MatchState s, GameDefs d, int damage) { return (int)System.Math.Min(int.MaxValue / 4, (long)damage * LaneSystem.DeathMarchPercent(s, d) / 100); }
 
         /// <summary>The same for a building: the attacker's buffs, and the building's resist less penetration.</summary>
         public static int HitBuilding(MatchState s, GameDefs d, Unit by, Building b, int damage, HitFrom from)
         {
             if (damage <= 0 || !On(s, d)) return damage;
             if (by != null) damage = StreamSpoils.Damage(s, d, by, damage);
-            if (LaneSystem.DeathMarch(s, d)) return Marched(d, damage);
+            if (LaneSystem.DeathMarch(s, d)) return Marched(s, d, damage);
             var kind = KindOf(s, d, by, from);
             var def = Find(Rules(d).buildings, ref Rules(d).buildingById, d.buildings[b.Def].id);
             return After(damage, kind == DamageKind.Magic ? def.magicResist : def.armor, Penetration(s, d, by, kind));

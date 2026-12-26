@@ -71,6 +71,7 @@ namespace AgeOfVillages.View
             }
 
             window = StreamControls.Panel(WindowName);
+            WindowFrame.Attach(window);
             var w = window.style;
             w.position = Position.Absolute; w.right = 8; w.bottom = 236; w.width = 440; w.display = DisplayStyle.None;
             var head = StreamControls.Row(window);

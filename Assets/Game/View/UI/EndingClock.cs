@@ -54,11 +54,12 @@ namespace AgeOfVillages.View
             bool core = Stream.On(s);
             int ticks = steps > 0 ? (core ? Mathf.Max(0, m.Defs.houseRules.stream.deathMarchTicks - s.Tick) : LaneSystem.TicksToSundown(s, m.Defs)) : LaneSystem.TicksToHighNoon(s, m.Defs);
             int seconds = Mathf.CeilToInt(ticks * MatchRunner.TickSeconds);
+            if (LaneSystem.DeathMarch(s, m.Defs)) seconds = -LaneSystem.DeathMarchPercent(s, m.Defs); // nothing left to count down to: only the damage changes
             if (seconds == shownSeconds && steps == shownSteps) return;
             shownSeconds = seconds;
             shownSteps = steps;
             string time = (seconds / 60) + ":" + (seconds % 60).ToString("00");
-            if (LaneSystem.DeathMarch(s, m.Defs)) label.text = "DEATH MARCH: double damage, no protection";
+            if (LaneSystem.DeathMarch(s, m.Defs)) label.text = "DEATH MARCH: damage x" + (LaneSystem.DeathMarchPercent(s, m.Defs) / 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + ", no protection";
             else if (steps > 0)
             {
                 int percent = LaneSystem.NoonDamagePercent(s, m.Defs);

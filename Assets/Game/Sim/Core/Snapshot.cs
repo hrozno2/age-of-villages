@@ -204,6 +204,7 @@ namespace AgeOfVillages.Sim
             Array.Sort(fields, (x, y) => string.CompareOrdinal(x.Name, y.Name));
             foreach (var fi in fields)
             {
+                if (fi.IsNotSerialized || (v is BuildingDef && fi.Name == "name")) continue; // a building's name is the people's who play, and changes nothing
                 foreach (char c in fi.Name) h.Add(c);
                 HashValue(ref h, fi.GetValue(v), fi.FieldType, skipBuildings, depth + 1);
             }

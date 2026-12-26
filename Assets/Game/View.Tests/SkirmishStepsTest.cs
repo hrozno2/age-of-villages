@@ -11,14 +11,14 @@ using UnityEngine.UIElements;
 namespace AgeOfVillages.View.Tests
 {
     /// <summary>
-    /// The skirmish setup goes map, people, flag; one step shows at a time. The owner's decisions (23 Dec): only the
-    /// strongest maps, each with its own weather (no picker); the flag is the player's own name and logo, look only;
+    /// The skirmish setup goes map, faction; one step shows at a time. The owner's decisions (23 Dec): only the
+    /// strongest maps, each with its own weather (no picker); no flag of one's own (26 Dec);
     /// no posse pick, no house rules. The match starts in the core game on the map's weather.
     /// With AOV_TEXT_SHOTS=folder each step is written there at 1366 x 768.
     /// </summary>
     public class SkirmishStepsTest
     {
-        static readonly string[] SetupKeys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey, Banners.NameKey, Banners.LogoKey };
+        static readonly string[] SetupKeys = { SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey };
         readonly System.Collections.Generic.Dictionary<string, string> kept = new System.Collections.Generic.Dictionary<string, string>();
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_TEXT_SHOTS"); } }
@@ -38,7 +38,6 @@ namespace AgeOfVillages.View.Tests
         [TearDown]
         public void PutSetupPicksBack()
         {
-            Banners.Clear();
             foreach (var key in SetupKeys)
             {
                 if (kept.TryGetValue(key, out string was)) PlayerPrefs.SetString(key, was); else PlayerPrefs.DeleteKey(key);
@@ -83,46 +82,22 @@ namespace AgeOfVillages.View.Tests
             menu.NextStep();
             yield return null;
             Assert.AreEqual(1, menu.Step);
-            Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid") && !Shown(root, "logo-row"), "step 2 shows only the people");
+            Assert.IsTrue(!Shown(root, "map-row") && Shown(root, "race-grid"), "step 2 shows only the people");
             Assert.IsFalse(Shown(root, "map-seed"), "the seed belongs to the ground");
             Assert.AreEqual(DefsLoader.Load().races.races.Count, root.Q("race-grid").childCount, "a poster a people");
             Assert.AreEqual(3, root.Q("faction-grid").childCount, "and three factions of the one picked");
             menu.PickRace("human");
             menu.PickRivalRace("orc");
             yield return Shot(doc, "after-2-people");
-
-            menu.NextStep();
-            yield return null;
-            Assert.AreEqual(2, menu.Step);
-            Assert.IsTrue(!Shown(root, "race-grid") && Shown(root, "logo-row") && Shown(root, "banner-name"), "step 3 shows the flag");
+            Assert.IsNull(root.Q("logo-row"), "no flag of one's own");
             Assert.IsNull(root.Q("comp-row"), "no posse pick");
-            Assert.IsFalse(Shown(root, "faction-grid"), "the faction belongs to step 2");
+            Assert.IsTrue(Shown(root, "difficulty-row"), "how hard the rival plays belongs to the last step");
             Assert.AreEqual("Ride out", root.Q<Button>("team-continue").text);
-            Assert.AreEqual(Banners.Logos.Length, root.Q("logo-row").childCount, "a card a logo");
-            // The name keeps letters and single spaces only, twenty at most; empty shows the default.
-            var field = root.Q<TextField>("banner-name");
-            field.value = "Dry  Gulch 99 Boys!";
-            yield return null;
-            Assert.AreEqual("Dry Gulch Boys", menu.BannerName);
-            Assert.AreEqual("Dry Gulch Boys", field.value);
-            Assert.AreEqual("Dry Gulch Boys", root.Q<Label>("flag-name").text);
-            Assert.AreEqual("Dry Gulch Boys", root.Q<Label>("summary-flag").text);
-            field.value = "";
-            yield return null;
-            Assert.AreEqual(Banners.DefaultName, menu.BannerName);
-            field.value = "Dry Gulch Boys";
-            Assert.AreEqual("Abcdefghijklmnopqrst", Banners.Clean("Abcdefghijklmnopqrstuvwxyz"));
-            menu.PickLogo(FactionArt.Cactus);
-            yield return null;
-            Assert.IsTrue(root.Q("logo-" + FactionArt.Cactus).ClassListContains("fe-faction--on"));
-            Assert.AreEqual(menu.RivalBanner, root.Q<Label>("rival-name").text, "the rival's name, drawn from the seed");
-            Assert.AreNotEqual(FactionArt.Cactus, menu.RivalLogo, "never the player's own logo");
-            yield return Shot(doc, "after-3-flag");
+            Assert.AreEqual("Abcdefghijklmnopqrst", Banners.Clean("Abcdefghijklmnopqrstuvwxyz"), "the campaign's own faction name is twenty letters at most");
             menu.PrevStep();
-            Assert.AreEqual(1, menu.Step);
+            Assert.AreEqual(0, menu.Step);
             menu.NextStep();
-            Assert.AreEqual("Dry Gulch Boys", menu.BannerName, "going back keeps the name");
-            string rivalName = menu.RivalBanner;
+            Assert.AreEqual(1, menu.Step);
 
             menu.NextStep();
             MatchRunner runner = null;
@@ -134,11 +109,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Stream.On(st), "the match plays the core game");
             Assert.AreEqual("heat", st.Weather.id, "on the map's own weather");
             Assert.AreEqual(menu.PlayerFaction, BuildBoard.Rules(runner.Match.Defs).builds[BuildBoard.BuildOf(st, runner.HumanPlayer)].id, "the faction picked");
-            Assert.IsNull(FactionSystem.Def(st, runner.Match.Defs, 0), "the flag reaches no rule");
             CollectionAssert.AreEqual(new[] { "human", "orc" }, runner.Session.Races);
-            Assert.AreEqual("Dry Gulch Boys", Banners.NameOf(runner.HumanPlayer), "the flag is the match's to show");
-            Assert.AreEqual(rivalName, Banners.NameOf(1 - runner.HumanPlayer));
-            Assert.AreEqual(Banners.Skin(FactionArt.Cactus), FactionLook.Of(st, runner.HumanPlayer), "and the town is drawn in the logo's look");
 
             // A quick save of the match loads back with its weather.
             runner.DebugFastForward(300);

@@ -109,8 +109,6 @@ namespace AgeOfVillages.View.Tests
         public void NothingPrivateGoesIntoEitherForm()
         {
             var secrets = new List<string> { "Zzfirst", "Zzlast", "Kitchen-iMac", "192.168.4.77", "fe80::1c", "zzfirst@example.org", "Zzfirsts Ranch", "meet me at the mill", "/Users", "\\Users", "/home" };
-            Banners.Set(0, "Zzfirsts Ranch", null, "Zzfirsts Ranch", null);
-            try
             {
                 var session = Core(MapLayout.Badlands, 7, "human", "orc", DefsLoader.Load());
                 var log = new MatchLog(session, line => { });
@@ -137,7 +135,6 @@ namespace AgeOfVillages.View.Tests
                 Assert.AreEqual("Error at 0:00 in View.Foo+Runb__0", BugReport.ErrorLine(0, "", "UnityEngine.Debug:LogError (object)\nAgeOfVillages.View.Foo+<Run>b__0 ()"));
                 Assert.AreEqual("IOException at 0:00 in View.SaveSlots.Write", BugReport.ErrorLine(0, messages[0], stacks[0]));
             }
-            finally { Banners.Clear(); }
         }
     }
 }

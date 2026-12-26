@@ -32,7 +32,7 @@ namespace AgeOfVillages.View.Tests
 
             var problems = new List<string>();
             int seen = 0;
-            foreach (var show in new System.Action[] { menu.ShowMaps, menu.ShowPeople, menu.ShowTeam, menu.ShowSettings })
+            foreach (var show in new System.Action[] { menu.ShowMaps, menu.ShowPeople, menu.ShowSettings })
             {
                 show();
                 yield return Wait(0.4f);

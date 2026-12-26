@@ -210,7 +210,6 @@ namespace AgeOfVillages.View
                 HumanPlayer = LanGame.LocalSide;
                 var lanSession = LanGame.TakeResumed() ?? LanGame.NewSession(defs);
                 defs = lanSession.Match.Defs;
-                LanGame.SetBanners(); // look only: the outfits' names and logos from the host's line
                 SkirmishSetup.Last = SkirmishSetup.Of(lanSession, HumanPlayer, !LanGame.Setup.FogOff); // what Play again starts, from this person's side
                 MatchWiring.Hook(defs);
                 var lanFile = new MatchLogFile();
@@ -218,13 +217,13 @@ namespace AgeOfVillages.View
                 lanFile.Open(MatchLogFile.NewPath(Seed));
                 UseSession(lanSession, lanLog, lanFile);
                 HumanPlayer = LanGame.LocalSide;
+                PeopleNames.Begin(lanSession.Match, HumanPlayer);
                 return;
             }
             if (LanGame.Playing) LanGame.Clear(); // Play again after a LAN match is an ordinary match
             if (Mission != null)
             {
                 var lesson = new MatchSession(MapLayout.SawtoothGorge, Seed, 1, HumanPlayer, defs, training: Mission);
-                Banners.Clear();
                 MatchWiring.Hook(defs);
                 var lessonFile = new MatchLogFile();
                 var lessonLog = new MatchLog(lesson, lessonFile.Add);
@@ -239,7 +238,6 @@ namespace AgeOfVillages.View
                 ? battle.ToSession(defs, HumanPlayer, CampaignBattle.Factions(defs, HumanPlayer), PinComps)
                 : new MatchSession(Layout, Seed, MatchSession.DefaultTeamSize(Layout), HumanPlayer, defs, PinComps, openCalls: !core && !MatchLaunch.Tutorial && SkirmishSetup.Last != null, hand: !core && HandView.InNewMatches, factions: MatchWiring.Factions(defs, HumanPlayer, Seed), botLevel: MatchWiring.BotLevel(), races: MatchWiring.Races(defs, HumanPlayer, Seed), weather: MatchWiring.Weather(defs), houseRules: MatchWiring.HouseRules(defs)); // factions round; QA round
             if (battle == null && SkirmishSetup.Last != null && SkirmishSetup.Last.Testing) EmptyEnemy(session);
-            Banners.ForMatch(battle == null ? SkirmishSetup.Last : null, HumanPlayer); // look only: the skirmish's own outfit names and logos
             MatchWiring.Hook(defs);
             var file = new MatchLogFile();
             var matchLog = new MatchLog(session, file.Add);
@@ -270,6 +268,7 @@ namespace AgeOfVillages.View
             log = matchLog; logFile = file;
             Session = session;
             Seed = session.Seed; Layout = session.Layout; HumanPlayer = session.HumanPlayer;
+            PeopleNames.Begin(session.Match, HumanPlayer);
             accumulator = 0f;
             autosaveDue = false;
             autosave = null; playedFrom = session.Match.State.Tick;

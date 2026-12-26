@@ -77,8 +77,13 @@ namespace AgeOfVillages.Sim
         public int noonTicks, noonSteps;
         /// <summary>What each step adds: percent to a soldier's damage, and percent points to what a protected tower, hall or wall lets through.</summary>
         public int noonDamagePercent, noonShieldPercent;
-        /// <summary>Death March: from this tick every protection and resist is gone and all damage is this percent of itself (LaneSystem.DeathMarch).</summary>
-        public int deathMarchTicks, deathMarchPercent;
+        /// <summary>Death March: from this tick every protection and resist is gone and all damage is this percent of itself, growPercent
+        /// points more with every minute until a hall falls (LaneSystem.DeathMarchPercent).</summary>
+        public int deathMarchTicks, deathMarchPercent, deathMarchGrowPercent;
+        /// <summary>What a gold vein and a food field hold here, by the site's tier (0: at home), so a town needs a second one by
+        /// about minute 15; and what a load of wood takes off its tree, in percent of the load. Stone never runs out.</summary>
+        public List<int> veinGold, fieldFood;
+        public int treePercent;
         /// <summary>The heroes' phases, as in a MOBA: until groupTicks each holds its trail and the roamer farms the camps; then all of
         /// them go for a trail that lies open; from lateTicks they push one trail together, open or not.</summary>
         public int groupTicks, lateTicks;
@@ -681,9 +686,27 @@ namespace AgeOfVillages.Sim
                     output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
                     break;
                 }
+            BotLevelTown(s, d, player, output);
             if (s.Tick < d.houseRules.stream.botAllFromTick || s.HouseRules.AllWait[player] > 0) return;
             int best = WeakTrail(s, d, player);
             if (best >= 0) output.Add(new SendAll { Player = player, Lane = best });
+        }
+
+        // A rich town also raises the rest: first what brings goods in, then the shops and mills, last its houses. Before
+        // this a bot whose soldier buildings were all at the top sat on its gold for the rest of the match.
+        static void BotLevelTown(MatchState s, GameDefs d, int player, List<Command> output)
+        {
+            var p = s.Players[player];
+            if (p.Gold < 1000000 || p.Wood < 800000) return;
+            int house = DefIndex.Building(d, BotBuildOrders.House);
+            for (int pass = 0; pass < 3; pass++)
+                foreach (var b in s.Buildings)
+                {
+                    if (b.Owner != player || pass != (Gathers(d, b.Def) ? 0 : b.Def == house ? 2 : 1) || Trains(d, b.Def)) continue;
+                    if (TownTech.CheckLevel(s, d, player, b.Id) != TechResult.Ok) continue;
+                    output.Add(new BuyLevel { Player = player, BuildingId = b.Id });
+                    return;
+                }
         }
 
         internal static void Checksum(MatchState s, ref Match.Fnv h)

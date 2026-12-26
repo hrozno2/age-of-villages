@@ -52,17 +52,15 @@ namespace AgeOfVillages.View
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 0);
             menu.NewGame(); yield return Shoot("4-tutorial-offer-" + size);
             menu.ShowMaps(); yield return Shoot("5-maps-" + size);
-            menu.PickMap(MapLayout.Badlands); menu.ShowTeam(); yield return Shoot("6-team-" + size);
-            // The skirmish screen on every offered map, and with each logo.
-            string keepLogo = menu.BannerLogo;
+            menu.PickMap(MapLayout.Badlands); menu.ShowPeople(); yield return Shoot("6-team-" + size);
+            // The skirmish screen on every offered map.
             var keepLevel = menu.Level;
             foreach (var l in MainMenu.Layouts()) { menu.PickMap(l); yield return Shoot("5-maps-" + l + "-" + size); }
             menu.PickMap(MapLayout.Badlands);
-            foreach (var id in Banners.Logos) { menu.PickLogo(id); yield return Shoot("5-logo-" + id + "-" + size); }
             menu.PickDifficulty(Difficulty.Hardcase);
             yield return Shoot("6-team-hard-" + size);
             menu.ShowLoadingPreview(); yield return Shoot("9-loading-" + size);
-            menu.PickLogo(keepLogo); menu.PickDifficulty(keepLevel);
+            menu.PickDifficulty(keepLevel);
             menu.ShowCampaign(); yield return Shoot("2-campaign-" + size);
             if (menu.Campaign is CampaignScreen campaign && CampaignScreen.LoadLessons() != null)
             {

@@ -62,6 +62,8 @@ namespace AgeOfVillages.Sim
             if (u.StunTicks > 0 || StreamStats.Shut(s, d, u)) return;
             if (u.Hp <= 0) return;
             if (StreamLate.Flies(s, d, u)) { var fa = u.Pos; bool has = u.TargetEntityId != 0 && LiveTargetPoint(s, d, u.TargetEntityId, u.Pos, out fa); StreamLate.Fly(s, d, u, UnitStats.Of(s, d, u), fa, has); return; } // the core game: airships go over walls
+            // The core game: out of a yard its own town has built shut, straight across the houses to the street.
+            if (u.Owner >= 0 && u.Owner < s.Players.Length && OpenGround.ShutIn(s, d, u.Owner, u.Pos, out var street)) { WalkOut(s, u, street, UnitStats.Of(s, d, u).speed); return; }
             // Soak fix: a unit caught on an enemy's building site walks off it first, whatever it was doing: one
             // standing in range of its target, or a hero holding, would otherwise stay inside for good.
             int site = s.Occupancy.BuildingAt(TileOf(u.Pos));
@@ -103,6 +105,8 @@ namespace AgeOfVillages.Sim
                 // the fallback when the spot cannot be reached from here.
                 var guard = FlowField.GetGuard(s, d, u.Owner, Defence.SpotIndex(d, u));
                 if (guard != null && guard.Cost(TileOf(u.Pos)) != FlowField.Unreachable) field = guard;
+                // The core game: a hero does not wait at its spot while the enemy stands behind the next house; it goes there.
+                if (u.IsHero && Stream.On(s) && Defence.EnemyInZone(s, d, u.Owner, out var intruder)) field = Detour(s, d, u, intruder) ?? field;
             }
             if (field == null) return;
             int budget = def.speed;
@@ -126,6 +130,13 @@ namespace AgeOfVillages.Sim
                 }
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
             }
+        }
+
+        // Straight toward the spot, whatever stands in the way.
+        static void WalkOut(MatchState s, Unit u, Vec2i to, int speed)
+        {
+            long dx = to.X - u.Pos.X, dy = to.Y - u.Pos.Y, dist = CeilSqrt(dx * dx + dy * dy);
+            u.Pos = dist <= speed ? to : new Vec2i(u.Pos.X + (int)(dx * speed / dist), u.Pos.Y + (int)(dy * speed / dist));
         }
 
         static readonly int[] OffX = { 0, 1, 0, -1 }, OffY = { -1, 0, 1, 0 };

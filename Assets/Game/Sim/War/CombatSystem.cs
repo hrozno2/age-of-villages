@@ -259,7 +259,8 @@ namespace AgeOfVillages.Sim
                 {
                     var blocker = s.Buildings[i];
                     if (blocker.Id != u.Blocker || blocker.Hp <= 0) continue;
-                    if (avoid == null || !HeroAi.UnderTower(s, d, avoid, MovementSystem.NearestPoint(d, blocker, u.Pos))) return i;
+                    // The core game: a hero stopped by a wall shoots it, tower or not; it is standing there already.
+                    if (avoid == null || Stream.On(s) || !HeroAi.UnderTower(s, d, avoid, MovementSystem.NearestPoint(d, blocker, u.Pos))) return i;
                 }
 
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;

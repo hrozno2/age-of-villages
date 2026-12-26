@@ -17,15 +17,12 @@ namespace AgeOfVillages.View
         public string Weather = "", BotLevel = "";
         /// <summary>The host switched the fog of war off, for everybody.</summary>
         public bool FogOff;
-        /// <summary>Look only, by side: the outfit's "logo:name" (see <see cref="Banners"/>); empty for none.</summary>
-        public string[] Banners = { "", "" };
-
         static string Clean(string s) { return (s ?? "").Replace(",", "").Replace("|", "").Replace(";", ""); }
 
         public string Write()
         {
             return string.Join(",", ((int)Layout).ToString(CultureInfo.InvariantCulture), Seed.ToString(CultureInfo.InvariantCulture),
-                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), Clean(Banners[0]), Clean(Banners[1]), FogOff ? "1" : "0");
+                Clean(Factions[0]), Clean(Factions[1]), Clean(Races[0]), Clean(Races[1]), Clean(Weather), Clean(BotLevel), FogOff ? "1" : "0");
         }
 
         public static LanSetup Parse(string text)
@@ -35,7 +32,7 @@ namespace AgeOfVillages.View
             if (!int.TryParse(p[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int layout)) return null;
             if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed)) return null;
             if (seed < 0 || !Enum.IsDefined(typeof(MapLayout), (MapLayout)layout) || MapGenerator.Seats((MapLayout)layout) > 2) return null; // LAN is two towns; the final battle is the campaign's
-            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], Banners = new[] { p.Length > 8 ? p[8] : "", p.Length > 9 ? p[9] : "" }, FogOff = p.Length > 10 && p[10] == "1" };
+            return new LanSetup { Layout = (MapLayout)layout, Seed = seed, Factions = new[] { p[2], p[3] }, Races = new[] { p[4], p[5] }, Weather = p[6], BotLevel = p[7], FogOff = p.Length > 8 && p[8] == "1" };
         }
 
         /// <summary>Whether this game has every people, faction, bot and weather named in it (a map's weather is always its own).</summary>
@@ -61,7 +58,7 @@ namespace AgeOfVillages.View
         /// <summary>In a match: here; away (the connection broke and the match waits); gone (it goes on without them until they come back).</summary>
         public LanSeat Seat;
         /// <summary>Known to the host: the people they picked, their outfit's "logo:name", and the number that gives them their own seat back.</summary>
-        public string Race = "", Faction = "", Banner = "";
+        public string Race = "", Faction = "";
         public int Key;
     }
 
@@ -71,7 +68,7 @@ namespace AgeOfVillages.View
     /// and a side with nobody on it is played by the bot. Only orders cross the wire (see <see cref="Lockstep"/>), except
     /// when somebody comes back or two machines differ: then every machine goes on from the host's match, sent as a save.
     /// A LAN match is never paused, and after it everybody is in the lobby again.
-    /// To the host: HELLO|name|version|key, MINE|race|logo:outfit|name|faction, SIDE|n, B|round|bundle, BYE.
+    /// To the host: HELLO|name|version|key, MINE|race|name|faction, SIDE|n, B|round|bundle, BYE.
     /// From the host: WELCOME|id|key, NO|reason, LOBBY|setup|people, START|round|setup|people, B|machine|bundle,
     /// AWAY|machine, DROP|machine|tick, STATE|round|setup|people|line|save, BYE. People are id:side:name:seat;...
     /// </summary>
@@ -107,7 +104,7 @@ namespace AgeOfVillages.View
         static LanLink link;
         static LanSearch search;
         static int gameId, nextId, round, key;
-        static string localName = "", botRace = "", botFaction = "", botBanner = "";
+        static string localName = "", botRace = "", botFaction = "";
         static string why; // host: the line everybody reads when the match goes on from the host's; set, the next step sends it
         static string held; // the host is in the lobby again, or further, while this machine's match still runs
         static float stalledSince = -1f, repairedAt = float.MinValue;
@@ -151,10 +148,10 @@ namespace AgeOfVillages.View
             link = LanLink.Host(out string error, Port);
             if (link == null) { Say(error); return false; }
             Setup = setup;
-            botRace = setup.Races[1]; botFaction = setup.Factions[1]; botBanner = setup.Banners[1];
+            botRace = setup.Races[1]; botFaction = setup.Factions[1];
             LocalId = 0; nextId = 1;
             gameId = Environment.TickCount & 0xffffff;
-            Peers.Add(new LanPeer { Id = 0, Name = LanLink.CleanName(name), Race = setup.Races[0], Faction = setup.Factions[0], Banner = setup.Banners[0] });
+            Peers.Add(new LanPeer { Id = 0, Name = LanLink.CleanName(name), Race = setup.Races[0], Faction = setup.Factions[0] });
             State = Phase.Lobby;
             search = new LanSearch(Port + 1, Offer());
             LanPump.Ensure();
@@ -221,21 +218,20 @@ namespace AgeOfVillages.View
             link = null; dial = null; address = null;
         }
 
-        /// <summary>What this person rides with: their people, their outfit's "logo:name" and their own name. The host is told.</summary>
-        public static void SetMine(string race, string banner, string name, string faction = "")
+        /// <summary>What this person rides with: their people, their own name and their faction. The host is told.</summary>
+        public static void SetMine(string race, string name, string faction = "")
         {
             localName = LanLink.CleanName(name);
             if (State != Phase.Lobby || link == null) return;
-            if (IsHost) { Picked(Local, race, banner, name, faction); BroadcastLobby(); }
-            else link.Send(0, "MINE|" + race + "|" + banner + "|" + localName + "|" + faction);
+            if (IsHost) { Picked(Local, race, name, faction); BroadcastLobby(); }
+            else link.Send(0, "MINE|" + race + "|" + localName + "|" + faction);
         }
 
-        // Host: what a person says they ride with. A people or a logo the game does not have is not taken.
-        static void Picked(LanPeer p, string race, string banner, string name, string faction)
+        // Host: what a person says they ride with. A people the game does not have is not taken.
+        static void Picked(LanPeer p, string race, string name, string faction)
         {
             if (Data.races.races.Exists(r => r.id == race)) p.Race = race;
             p.Faction = FactionCards.FindOrFirst(Data, p.Race, faction).id; // always one of its people's
-            if (Banners.Parse(banner, out string logo, out string outfit)) p.Banner = logo + ":" + outfit;
             p.Name = Unique(name, p);
         }
 
@@ -307,7 +303,6 @@ namespace AgeOfVillages.View
                 var first = First(side);
                 Setup.Races[side] = first != null && first.Race.Length > 0 ? first.Race : botRace;
                 Setup.Factions[side] = first != null && first.Faction.Length > 0 ? first.Faction : botFaction;
-                Setup.Banners[side] = first != null && first.Banner.Length > 0 ? first.Banner : botBanner;
             }
             search.Offer = Offer();
             ToPeers("LOBBY|" + Setup.Write() + "|" + PeerList());
@@ -348,13 +343,6 @@ namespace AgeOfVillages.View
             if (!LoadScene) return;
             var menu = UnityEngine.Object.FindAnyObjectByType<MainMenu>();
             if (menu != null) menu.RideOutLan(); else MatchLaunch.StartLan(Setup);
-        }
-
-        /// <summary>Look only: the match's outfit names and logos, from the host's line (side 0 the first town).</summary>
-        public static void SetBanners()
-        {
-            Banners.Clear();
-            for (int side = 0; side < 2; side++) Banners.Read(side, Setup.Banners[side]);
         }
 
         /// <summary>The match of the LAN game being played: the same on every machine.</summary>
@@ -422,8 +410,8 @@ namespace AgeOfVillages.View
                 case "MINE":
                 {
                     if (State != Phase.Lobby) break;
-                    var f = Parts(rest, '|', 4);
-                    Picked(peer, f[0], f[1], f[2], f[3]);
+                    var f = Parts(rest, '|', 3);
+                    Picked(peer, f[0], f[1], f[2]);
                     BroadcastLobby();
                     break;
                 }

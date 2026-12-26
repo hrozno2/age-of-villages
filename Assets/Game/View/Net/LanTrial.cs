@@ -66,7 +66,7 @@ namespace AgeOfVillages.View
                     }
                     break;
                 case LanGame.Phase.Lobby:
-                    if (!picked) { picked = true; LanGame.SetMine(race, Banners.Logos[1] + ":" + rider + "s own", rider); }
+                    if (!picked) { picked = true; LanGame.SetMine(race, rider); }
                     if (LanGame.IsHost && LanGame.Peers.Count >= people && LanGame.Peers.TrueForAll(p => p.Race.Length > 0)) { people = 1; LanGame.StartMatch(); }
                     break;
                 case LanGame.Phase.Playing:

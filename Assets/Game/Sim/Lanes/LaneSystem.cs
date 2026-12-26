@@ -102,6 +102,13 @@ namespace AgeOfVillages.Sim
         /// <summary>Death March, the core game's last phase (owner, 26 Dec 2026): no shield, armor, resist, cover or ward counts any more and all damage is deathMarchPercent of itself.</summary>
         public static bool DeathMarch(MatchState s, GameDefs d) { return Stream.On(s) && EndingRulesApply(s) && s.Tick >= d.houseRules.stream.deathMarchTicks; }
 
+        /// <summary>What Death March makes of all damage now, in percent: a step more every minute, so a match cannot go on for ever.</summary>
+        public static int DeathMarchPercent(MatchState s, GameDefs d)
+        {
+            var r = d.houseRules.stream;
+            return !DeathMarch(s, d) ? 100 : r.deathMarchPercent + (s.Tick - r.deathMarchTicks) / 600 * r.deathMarchGrowPercent;
+        }
+
         /// <summary>The tick High noon begins.</summary>
         public static int HighNoonStart(MatchState s, GameDefs d) { return Stream.On(s) ? d.houseRules.stream.noonTicks : d.lane.highNoonStartTicks; }
 

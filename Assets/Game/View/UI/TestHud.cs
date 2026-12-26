@@ -33,6 +33,7 @@ namespace AgeOfVillages.View
             noon = StreamControls.Small(button, "test-noon", "High Noon", () => runner.JumpTo(Before(runner.Match.Defs.houseRules.stream.noonTicks)));
             march = StreamControls.Small(button, "test-march", "Death March", () => runner.JumpTo(Before(runner.Match.Defs.houseRules.stream.deathMarchTicks)));
             window = StreamControls.Panel(WindowName);
+            WindowFrame.Attach(window);
             var w = window.style;
             w.position = Position.Absolute; w.left = 8; w.top = 40; w.width = 560; w.paddingBottom = 8; w.display = DisplayStyle.None;
             var head = StreamControls.Row(window);

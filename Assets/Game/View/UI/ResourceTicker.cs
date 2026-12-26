@@ -72,7 +72,7 @@ namespace AgeOfVillages.View
                 int stock = (i == 0 ? p.Food : i == 1 ? p.Wood : i == 2 ? p.Gold : p.Stone) / 1000;
                 int was = lastStock[i];
                 lastStock[i] = stock;
-                if (!fresh && was != int.MinValue && Mathf.Abs(stock - was) >= PopAt && !HudSkin.Still) Pop(i, stock - was);
+                if (!fresh && was != int.MinValue && Mathf.Abs(stock - was) >= PopAt && !HudSkin.Still) Pop(i, stock - was, Stream.On(s));
                 int rate = hudc.Rates.Shown(Resources[i]); // worked out this tick already
                 if (rate == shownIncome[i]) continue;
                 shownIncome[i] = rate;
@@ -81,8 +81,10 @@ namespace AgeOfVillages.View
             }
         }
 
-        void Pop(int i, int delta)
+        void Pop(int i, int delta, bool core)
         {
+            HudSkin.Pulse(values[i], delta < 0 ? "stat__value--spent" : "stat__value--gained", 420);
+            if (core) return; // the small number is what comes in a minute and nothing else (owner, 26 Dec)
             var pop = pops[i];
             var income = incomes[i];
             pop.text = HudSkin.Signed(delta);
@@ -90,7 +92,6 @@ namespace AgeOfVillages.View
             pop.AddToClassList("stat__pop--show");
             income.AddToClassList("stat__income--away");
             pop.schedule.Execute(() => { pop.RemoveFromClassList("stat__pop--show"); income.RemoveFromClassList("stat__income--away"); }).StartingIn(900);
-            HudSkin.Pulse(values[i], delta < 0 ? "stat__value--spent" : "stat__value--gained", 420);
         }
     }
 }

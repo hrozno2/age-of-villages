@@ -116,6 +116,32 @@ namespace AgeOfVillages.Sim
             return pieceId < 0 ? shutExit[-1 - pieceId] : exits[player][pieceId] - TakenExits(pieceId) > 0;
         }
 
+        /// <summary>
+        /// The core game lets a town stand wall to wall, so it can build a yard shut with people in it. For a unit of the
+        /// player at this spot in such a yard (or on a building between it and the street): the nearest open tile that leads
+        /// out of the town.
+        /// </summary>
+        public static bool ShutIn(MatchState s, GameDefs d, int player, Vec2i pos, out Vec2i street)
+        {
+            street = pos;
+            var at = new TilePos(pos.X / Geo.Tile, pos.Y / Geo.Tile);
+            if (!Stream.On(s) || !Placement.InZone(s, d, player, at)) return false;
+            var g = Of(s);
+            g.Block(s, d, player, 0, 0, 0, 0);
+            if (g.IsOpen(at.X, at.Y) && g.LeadsOut(player, g.PieceOf(at.X, at.Y))) return false;
+            long best = long.MaxValue;
+            for (int ring = 1; ring < g.width && best == long.MaxValue; ring++)
+                for (int y = at.Y - ring; y <= at.Y + ring; y++)
+                    for (int x = at.X - ring; x <= at.X + ring; x++)
+                    {
+                        if (Math.Max(Math.Abs(x - at.X), Math.Abs(y - at.Y)) != ring || !g.IsOpen(x, y) || TerrainRules.Blocks(s, new TilePos(x, y)) || !g.LeadsOut(player, g.PieceOf(x, y))) continue;
+                        var c = Geo.TileCenter(new TilePos(x, y));
+                        long dist = Geo.DistSq(pos, c);
+                        if (dist < best) { best = dist; street = c; }
+                    }
+            return best != long.MaxValue;
+        }
+
         // How many of the piece's ways out are on the site or were cut off it with a pocket.
         int TakenExits(int pieceId) { return pieceId == takenPiece ? taken : 0; }
         int takenPiece, taken;

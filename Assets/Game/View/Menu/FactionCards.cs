@@ -48,7 +48,7 @@ namespace AgeOfVillages.View
             foreach (var id in b.buildings)
             {
                 var def = StreamKinds.Building(d, x => x.id == id);
-                if (def != null) Icon(row, name + "-page-" + id, id, def.name, () => WikiPopup.Building(card, id));
+                if (def != null) Icon(row, name + "-page-" + id, PeopleNames.Icon(d, id, BuildBoard.RaceOf(b)), PeopleNames.Of(d, id, BuildBoard.RaceOf(b)) ?? def.name, () => WikiPopup.Building(card, id, BuildBoard.RaceOf(b)));
             }
             MenuUi.Text("Perks you pick from in the match", "sk-people__key", card);
             Pair(name, card, d, b, b.town);

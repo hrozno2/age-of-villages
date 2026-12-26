@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
                 if (b == null || !Gathering.IsCamp(d, b.Def) || !FogOfWar.SeesBuilding(b, d.buildings[b.Def])) { Hide(); return; }
                 Land.LeftFor(s, d, b, out int percent);
                 var kind = Gathering.CampResource(d, b.Def);
-                Show(CampLeft(s, d, b), Stream.On(s) && kind != Resource.Wood ? -1f : percent / 100f, kind, placement.Pointer);
+                Show(CampLeft(s, d, b), kind == Resource.Stone ? -1f : percent / 100f, kind, placement.Pointer);
                 view.Highlight(b.Origin, b.Def, Gathering.PointOf(s, d, b));
                 return;
             }
@@ -122,9 +122,9 @@ namespace AgeOfVillages.View
             if (at2 < 0 || at2 >= HandGather.TreeBase || s.Map.ResourcePoints[at2].Kind == Resource.Wood) { Hide(); return; }
             var p = s.Map.ResourcePoints[at2];
             Show(s.Land.PointLeft[at2] <= 0 ? Spent(p.Kind, p.Tier == 0)
-                : Stream.On(s) ? (p.Kind == Resource.Gold ? "Gold vein: never runs out" : p.Kind == Resource.Stone ? "Rock: put a Quarry on it. It never runs out" : "Field: never runs out")
+                : p.Kind == Resource.Stone ? "Rock: put a Quarry on it. It never runs out"
                 : (p.Kind == Resource.Gold ? "Gold vein: " : "Field: ") + s.Land.PointLeft[at2] / 1000 + " of " + s.Land.PointFull[at2] / 1000 + " left",
-                Stream.On(s) ? -1f : Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
+                p.Kind == Resource.Stone ? -1f : Land.PointPercent(s, d, at2) / 100f, p.Kind, placement.Pointer);
             view.Highlight(p.Pos, -1, at2);
         }
 
@@ -167,18 +167,15 @@ namespace AgeOfVillages.View
             return kind == Resource.Gold ? "The vein is spent" : "No trees left in reach";
         }
 
-        // The core game: no amount and no minutes. Veins and herds never run out, and a tree gives a camp four times its wood.
-        static string CoreLeft(Resource kind, int percent) { return kind == Resource.Wood ? percent + "% of its wood is left" : "Never runs out"; }
-
         /// <summary>The camp's line: what it still has to work and for how long.</summary>
         public static string CampLeft(MatchState s, GameDefs d, Building b)
         {
             var kind = Gathering.CampResource(d, b.Def);
-            if (Stream.On(s) && kind != Resource.Wood) return CoreLeft(kind, 100);
+            if (kind == Resource.Stone) return "Never runs out";
             long there = Land.LeftFor(s, d, b, out int percent);
             int point = Gathering.PointOf(s, d, b);
             if (there <= 0) return Spent(kind, point >= 0 && s.Map.ResourcePoints[point].Tier == 0);
-            if (Stream.On(s)) return CoreLeft(kind, percent);
+            if (Stream.On(s) && kind == Resource.Wood) return percent + "% of its wood is left"; // a tree lasts longer here than its number says
             int minutes = Land.MinutesLeft(s, d, b.Owner, b.Def, b.Origin, out _);
             return there / 1000 + " " + Word(kind) + " left (" + percent + "%), about " + minutes + (minutes == 1 ? " minute" : " minutes");
         }

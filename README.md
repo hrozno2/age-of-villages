@@ -31,8 +31,8 @@ When 0.5.0 is out, your game fetches it by itself.*
 | until 5:00 | You place camps, mines and houses, raise the first building that trains soldiers, choose their trail and save up for the first gun. |
 | 5:00 | A winged monster rises, the Tombstone Flyer. Whoever brings it down gets its feather, for the strongest brew in the shop. |
 | 15:00 | The Red Ghost rides, as soon as the Flyer is out of its way: a giant red camel with a dead rider tied to its back. Left alone, it charges the town that is ahead. Whoever beats it can make the Ghost's Saddle, the only one in the match. |
-| 35:00 | High Noon. Over the next ten minutes soldiers slowly grow stronger and faster and towers lose some of their protection. |
-| 60:00 | Death March. Night falls and the towers are chained up and silent. Armor, shields and every other protection are gone, and all damage is doubled. |
+| 25:00 | High Noon. Over the next ten minutes soldiers slowly grow stronger and faster and towers lose some of their protection. |
+| 45:00 | Death March. Night falls and the towers are chained up and silent. Armor, shields and every other protection are gone, all damage is doubled, and it keeps growing every minute until a Town Hall falls. |
 | The end | There is no time limit. The match is over when a Town Hall falls. |
 
 ![The match screen](docs/screenshots/match.jpg)

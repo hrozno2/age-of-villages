@@ -16,7 +16,6 @@ namespace AgeOfVillages.View
         Mesh mesh;
         readonly List<GameObject> flags = new List<GameObject>(); // by side * trails + trail
         readonly Material[] cloth = new Material[2];
-        readonly string[] logos = new string[2];
 
         void Awake() { runner = GetComponent<MatchRunner>(); }
 
@@ -34,7 +33,7 @@ namespace AgeOfVillages.View
             for (int i = 0; i < 2 * trails; i++)
             {
                 int side = i / trails;
-                if (cloth[side] == null || logos[side] != Banners.LogoOf(side)) Paint(side);
+                if (cloth[side] == null) Paint(side);
                 if (flags.Count <= i) flags.Add(Flag(side));
                 var tower = Stream.StartTower(m.State, m.Defs, side, i % trails);
                 if (flags[i].activeSelf != (tower != null)) flags[i].SetActive(tower != null);
@@ -45,7 +44,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        // At the start of a match, and again should the side's logo change.
+        // Once a side, in its own colour.
         void Paint(int side)
         {
             if (mesh == null)
@@ -54,18 +53,13 @@ namespace AgeOfVillages.View
                 PlaceholderModels.SpotFlag(k);
                 mesh = k.ToMesh("Spot flag");
             }
-            if (cloth[side] == null)
-            {
-                cloth[side] = new Material(Flora.For(mesh, ViewArt.Require().TravelMaterial)) { name = "Spot flag (runtime)" };
-                cloth[side].SetVector("_Wind", new Vector4(0f, 1f, 0.3f, -1.5f)); // to and fro, its ripples running out to the fly
-            }
-            else Destroy(cloth[side].GetTexture("_LeafMap"));
-            logos[side] = Banners.LogoOf(side);
+            cloth[side] = new Material(Flora.For(mesh, ViewArt.Require().TravelMaterial)) { name = "Spot flag (runtime)" };
+            cloth[side].SetVector("_Wind", new Vector4(0f, 1f, 0.3f, -1.5f)); // to and fro, its ripples running out to the fly
             var picture = new Texture2D(PlaceholderModels.FlagPictureW, PlaceholderModels.FlagPictureH, TextureFormat.RGBA32, true)
             {
-                name = "Spot flag " + logos[side], wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4,
+                name = "Spot flag", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4,
             };
-            picture.SetPixels32(PlaceholderModels.FlagPicture(side, logos[side]));
+            picture.SetPixels32(PlaceholderModels.FlagPicture(side));
             picture.Apply(true, true);
             cloth[side].SetTexture("_LeafMap", picture);
         }

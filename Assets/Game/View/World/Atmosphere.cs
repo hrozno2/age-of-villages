@@ -25,7 +25,7 @@ namespace AgeOfVillages.View
         const float NoonPitch = 45f;
         static readonly Color NoonHaze = new Color(0.88f, 0.75f, 0.58f);
         static readonly Color DuskHaze = new Color(0.8f, 0.58f, 0.46f);
-        static readonly Color NightTint = new Color(0.4f, 0.46f, 0.66f);
+        static readonly Color NightTint = new Color(0.68f, 0.78f, 1.05f);
         static readonly Color DuskSky = new Color(0.72f, 0.7f, 0.88f);
         static readonly Color DuskEquator = new Color(0.8f, 0.68f, 0.62f);
 
@@ -279,7 +279,7 @@ namespace AgeOfVillages.View
             if (cam != null) cam.backgroundColor = Color.Lerp(baseBackground, DuskHaze, dusk);
 
             volume.weight = Mathf.Clamp01(Mathf.Max(noon, dusk));
-            grade.postExposure.value = Mathf.Lerp(Mathf.Lerp(0.28f, 0.45f, dusk), -0.05f, night);
+            grade.postExposure.value = Mathf.Lerp(Mathf.Lerp(0.28f, 0.45f, dusk), 0.62f, night);
             WindowGlow.Level = Mathf.Max(sky.Lamps, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, dusk)));
             ApplySky();
             ApplyNight();

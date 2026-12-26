@@ -93,7 +93,7 @@ namespace AgeOfVillages.View
         OverlayView overlay;
         UpgradeWalk walk;
         VisualElement window;
-        readonly VisualElement[] columns = new VisualElement[3]; // each card under the shortest one, so none is stretched
+        VisualElement grid; // three cards to a row, all of a row as high as its highest, so every edge lines up
         Label empty;
         Buy repairAll, repairTab;
         VisualElement allHere;
@@ -161,12 +161,13 @@ namespace AgeOfVillages.View
             scroll.AddToClassList("tb-scroll");
             window.Add(scroll);
             scroll.contentContainer.AddToClassList("tb-grid");
-            for (int i = 0; i < columns.Length; i++) columns[i] = HudArt.Box("tb-column", scroll.contentContainer);
+            grid = scroll.contentContainer;
             empty = HudArt.Text("Nothing built here yet", "tb-empty", window, "board-empty");
 
             HoverCard.Tooltips(window);
             window.style.display = DisplayStyle.None;
             hud.Add(window);
+            WindowFrame.Attach(window);
             walk = new UpgradeWalk(hud, runner);
             Forget();
         }
@@ -184,7 +185,7 @@ namespace AgeOfVillages.View
         // Another match: other buildings, and maybe other numbers for them.
         void Forget()
         {
-            foreach (var c in columns) c.Clear();
+            grid.Clear();
             cards.Clear(); shown.Clear();
             hovered = null;
             shownTick = int.MinValue;
@@ -273,21 +274,14 @@ namespace AgeOfVillages.View
             }
             now.Clear();
             foreach (var card in cards.Values) if (card.Tab == tab && card.Ids.Count > 0) now.Add(card);
-            now.Sort((a, b) => a.Order - b.Order);
+            now.Sort((a, b) => a.Rows != b.Rows && a.Order >= 0 && b.Order >= 0 ? b.Rows - a.Rows : a.Order - b.Order); // cards of one height stand together
             empty.EnableInClassList("hidden", now.Count > 0);
             bool same = now.Count == shown.Count;
             for (int i = 0; same && i < now.Count; i++) same = now[i] == shown[i];
             if (same) return;
-            foreach (var c in columns) c.Clear();
+            grid.Clear();
             shown.Clear();
-            int left = 0, middle = 0, right = 0;
-            foreach (var card in now)
-            {
-                shown.Add(card);
-                if (left <= middle && left <= right) { columns[0].Add(card.Box); left += card.Rows; }
-                else if (middle <= right) { columns[1].Add(card.Box); middle += card.Rows; }
-                else { columns[2].Add(card.Box); right += card.Rows; }
-            }
+            foreach (var card in now) { shown.Add(card); grid.Add(card.Box); }
             if (hovered != null && !shown.Contains(hovered)) Hover(null);
         }
 
@@ -566,11 +560,24 @@ namespace AgeOfVillages.View
             return low;
         }
 
+        // Buildings of one kind at different levels: how many stand at each, "1 at Lv 1, 2 at Lv 3". The button raises the lowest.
+        static string Mixed(MatchState s, Card card)
+        {
+            string text = "";
+            for (int level = 1; level <= 9; level++)
+            {
+                int n = 0;
+                foreach (int id in card.Ids) { var e = TownTech.Entry(s, id); if ((e == null ? 1 : e.Level) == level) n++; }
+                if (n > 0) text += (text.Length > 0 ? " · " : "") + n + "×Lv" + level;
+            }
+            return text;
+        }
+
         void FillLevel(MatchState s, GameDefs d, int me, Card card, bool blocked)
         {
             int low = Lowest(s, card, out var busy, out int top);
             int least = busy != null ? Mathf.Min(low, busy.Level) : Mathf.Min(low, top);
-            PanelKit.Set(card.Level, least < top ? "Lv " + least + " to " + top : "Lv " + top);
+            PanelKit.Set(card.Level, least < top ? Mixed(s, card) : "Lv " + top);
             if (group.Count == 0 || low >= d.tech.maxLevel)
             {
                 card.LevelUp.Show(busy != null ? "Level " + busy.JobWhat + ": " + Percent(busy) + "%" : group.Count == 0 ? "Being upgraded" : "Top level", new TechPrice(), false, false, false);
@@ -593,7 +600,7 @@ namespace AgeOfVillages.View
             if (!card.LevelUp.TipIsOld(key)) return;
             var b = s.Buildings.Find(x => x.Id == group[0]);
             if (ups.Count == 0) card.LevelUp.Button.tooltip = BuyPanel.Reason(r, s, d, me, group[0], one, low + 1);
-            else card.LevelUp.Button.tooltip = (group.Count > 1 ? ups.Count + " of " + group.Count + ", as many as you can pay for. Each: " : "") + BuyPanel.LevelEffect(s, d, b, low);
+            else card.LevelUp.Button.tooltip = (group.Count > 1 ? ups.Count + " of " + group.Count + " at the lowest level, as many as you can pay for. Each: " : "") + BuyPanel.LevelEffect(s, d, b, low);
         }
 
         void FillWall(MatchState s, GameDefs d, int me, Card card, bool blocked)

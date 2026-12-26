@@ -18,7 +18,7 @@ namespace AgeOfVillages.View.Tests
         [SetUp]
         public void Ready()
         {
-            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey);
+            kept = new KeptPrefs(GameSettings.TutorialOfferedKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey, SkirmishSetup.RivalRaceKey);
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             rootBefore = SaveSlots.RootOverride;
             saves = Path.Combine(Application.temporaryCachePath, "play-fixes");
@@ -46,7 +46,6 @@ namespace AgeOfVillages.View.Tests
             menu.NewGame();
             yield return null;
             menu.PickMap(MapLayout.Badlands);
-            menu.PickBannerName("Test Riders");
             menu.PickFogOfWar(false);
             menu.StartMatch();
             MatchRunner runner = null;
@@ -82,15 +81,12 @@ namespace AgeOfVillages.View.Tests
                 CollectionAssert.AreEqual(Enumerable.Range(1, keys.Count).Select(i => i <= 9 ? i.ToString() : ""), keys, "tab " + t);
             }
 
-            // The save keeps the fog and the flag, and what Play again starts.
-            Assert.AreEqual("Test Riders", Banners.NameOf(me));
+            // The save keeps the fog, and what Play again starts.
             Assert.IsTrue(runner.Save(SaveSlots.Quick, false));
             typeof(SkirmishSetup).GetProperty("Last").SetValue(null, null); // as after Continue from the title
-            Banners.Clear();
             runner.Load(SaveSlots.Quick);
             while (runner.IsLoading) yield return null;
             yield return SimWait.Ticks(runner, 2);
-            Assert.AreEqual("Test Riders", Banners.NameOf(me), "the flag came back");
             Assert.IsFalse(SkirmishSetup.Last.FogOfWar, "the fog stays off");
             runner.Restart();
             yield return SimWait.Ticks(runner, 2);

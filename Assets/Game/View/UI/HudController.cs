@@ -374,7 +374,7 @@ namespace AgeOfVillages.View
         {
             var def = d.buildings[b.Def];
             if (FortSystem.IsTownWallSection(s, d, b)) { FillWallCard(s, d, b); return; }
-            infoName.text = def.name;
+            infoName.text = b.Owner == runner.HumanPlayer ? def.name : PeopleNames.Of(d, def.id, StreamRaces.Of(s, d, b.Owner)) ?? def.name;
             string owner = b.Owner == runner.HumanPlayer ? "Your town" : HudArt.Friend(b.Owner, runner.HumanPlayer) ? "Allied town" : "Enemy town";
             if (!b.Complete)
             {

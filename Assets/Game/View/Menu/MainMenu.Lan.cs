@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
         static string LanName() { return PlayerPrefs.GetString(LanNameKey, "Player"); }
 
         // What this person rides with goes to the host; outside a lobby there is nobody to tell.
-        void TellLan() { LanGame.SetMine(playerRace, BannerLogo + ":" + BannerName, LanName(), playerFaction); }
+        void TellLan() { LanGame.SetMine(playerRace, LanName(), playerFaction); }
 
         void LanStatus(string text) { center.Q<Label>("lan-status").text = text ?? ""; }
 
@@ -104,7 +104,7 @@ namespace AgeOfVillages.View
 
         // ---------------- The lobby ----------------
 
-        /// <summary>Skirmish screen: host a LAN game on the map, seed, people, flags, fog and difficulty picked there.</summary>
+        /// <summary>Skirmish screen: host a LAN game on the map, seed, people, fog and difficulty picked there.</summary>
         public void HostLan()
         {
             ShowSeed();
@@ -127,7 +127,6 @@ namespace AgeOfVillages.View
                 // so every machine plays the same weather.
                 Weather = MapCatalog.Weather(defs, layout), BotLevel = MatchWiring.BotLevel() ?? "",
                 FogOff = !fogOfWar,
-                Banners = new[] { BannerLogo + ":" + BannerName, RivalLogo + ":" + RivalBanner },
             };
             SkirmishSetup.Last = keep;
             LanGame.Host(LanName(), setup);
@@ -136,7 +135,7 @@ namespace AgeOfVillages.View
 
         static string At(string[] two, int i) { return two != null && i < two.Length && two[i] != null ? two[i] : ""; }
 
-        /// <summary>The two towns with their people, flags and riders; this person's name and picks; for the host, the start.</summary>
+        /// <summary>The two towns with their people and riders; this person's name and picks; for the host, the start.</summary>
         public void ShowLanLobby()
         {
             Showing = Screen.Lan;
@@ -148,10 +147,9 @@ namespace AgeOfVillages.View
                 : "The others pick Join a LAN game on their title screen: this game shows up there, or they type " + string.Join(" or ", at) + ". When this computer asks, allow the game on the network.");
             MenuUi.Text("", "fe-lan__setup", card, "lan-setup");
             MenuUi.Box("fe-lan__towns", card, "lan-towns");
-            // The two fields are made once: what the others do must not take the words out of one's hands.
+            // The field is made once: what the others do must not take the words out of one's hands.
             var fields = MenuUi.Box("fe-lan__fields", card);
             NameField(MenuUi.Box("fe-lan__fieldbox", fields));
-            BannerField(MenuUi.Box("fe-lan__fieldbox", fields, "lan-outfit"));
             MenuUi.Box(null, card, "lan-picks");
             MenuUi.Text("", "menu-hint fe-lan__status", card, "lan-status");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
@@ -179,7 +177,6 @@ namespace AgeOfVillages.View
             var first = LanGame.First(LanGame.LocalSide);
             var picks = center.Q("lan-picks");
             picks.Clear();
-            Show(center.Q("lan-outfit"), first == me);
             if (first == me)
             {
                 MenuUi.Text("Your people", "fe-lan__label", picks);
@@ -188,12 +185,9 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Your faction", "fe-lan__label", picks);
                 var factions = MenuUi.Box("fe-rivals sk-rivals", picks, "lan-factions");
                 foreach (var b in FactionCards.Of(defs, playerRace)) factions.Add(FactionCards.Chip("lan-faction-" + b.id, b, b.id == playerFaction, () => PickFaction(b.id)));
-                MenuUi.Text("Your flag", "fe-lan__label", picks);
-                var logos = MenuUi.Box("sk-flags sk-logos", picks, "lan-logos");
-                foreach (var id in Banners.Logos) logos.Add(LogoCard(id));
                 FrontendArt.Skin(picks);
             }
-            else MenuUi.Text(first.Name + " was first on this town and picks its people and its flag.", "fe-body", picks, "lan-notmine");
+            else MenuUi.Text(first.Name + " was first on this town and picks its people and its faction.", "fe-body", picks, "lan-notmine");
             LanStatus(LanGame.Status ?? (LanGame.IsHost && LanGame.Peers.Count < 2 ? "You can start alone, or wait for others." : ""));
         }
 
@@ -203,10 +197,9 @@ namespace AgeOfVillages.View
             bool mine = side == LanGame.LocalSide;
             var race = RaceOf(setup.Races[side]);
             var riders = LanGame.Peers.FindAll(p => p.Side == side);
-            Banners.Parse(setup.Banners[side], out string logo, out string outfit);
             var col = MenuUi.Box("fe-lan__town" + (mine ? " fe-lan__town--mine" : ""), towns, "lan-town-" + side);
             MenuUi.Text(TownNames[side] + (mine ? " (yours)" : ""), "fe-lan__townname", col);
-            BannerBlock(col, Banners.Logo(logo), outfit, "lan-flag-" + side, FactionName(setup.Factions[side]) + ", " + (race != null ? race.name : "Humans"));
+            MenuUi.Text(FactionName(setup.Factions[side]) + ", " + (race != null ? race.name : "Humans"), "sk-deed__name", col, "lan-faction-of-" + side);
             foreach (var p in riders) MenuUi.Text(p.Name + (p == LanGame.Local ? " (you)" : "") + (p == LanGame.Peers[0] ? ", host" : ""), "fe-lan__person", col, "lan-person-" + p.Id);
             if (riders.Count == 0) MenuUi.Text("The bot, " + fe.Difficulty(SkirmishSetup.LevelOf(setup.BotLevel)).name, "fe-lan__person fe-lan__person--bot", col, "lan-bot-" + side);
             if (riders.Count > 1) MenuUi.Text("These " + riders.Count + " run the town together.", "menu-hint", col);
@@ -219,9 +212,8 @@ namespace AgeOfVillages.View
             var setup = LanGame.Setup;
             int me = LanGame.LocalSide;
             PlaceholderModels.SetViewer(me); // the map's picture shows this person's town in their own colour
-            LanGame.SetBanners();
-            var flags = new SkirmishSetup { PlayerBanner = Banners.NameOf(me), PlayerLogo = Banners.LogoOf(me), RivalBanner = Banners.NameOf(1 - me), RivalLogo = Banners.LogoOf(1 - me) };
-            Leave(() => MatchLaunch.StartLan(setup), LoadingScreen.ForMatch(this, setup.Layout, setup.Seed, flags, null));
+            var sides = new SkirmishSetup { PlayerFaction = setup.Factions[me], RivalFaction = setup.Factions[1 - me] };
+            Leave(() => MatchLaunch.StartLan(setup), LoadingScreen.ForMatch(this, setup.Layout, setup.Seed, sides, null));
         }
     }
 }

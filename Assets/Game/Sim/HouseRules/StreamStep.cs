@@ -68,7 +68,7 @@ namespace AgeOfVillages.Sim
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {
                 int lane = Stream.WeakTrail(s, d, player);
-                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there for a while.", Button = "All there" };
+                if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there.", Button = "All there" };
             }
             return default(NextStep);
         }

@@ -248,7 +248,7 @@ namespace AgeOfVillages.View.Tests
             Expect(root, "after a restart");
 
             // In the match: the pause menu's settings, and the camera took edge-scroll off.
-            menu.NewGame(); menu.PickMap(MapLayout.OneLane); menu.ShowTeam(); menu.StartMatch();
+            menu.NewGame(); menu.PickMap(MapLayout.OneLane); menu.ShowPeople(); menu.StartMatch();
             yield return WaitForMatch();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
             yield return SimWait.Ticks(runner, 2);
@@ -367,7 +367,7 @@ namespace AgeOfVillages.View.Tests
             field.value = "";
             yield return null;
             int used = menu.Seed;
-            menu.ShowTeam();
+            menu.ShowPeople();
             yield return null;
             field = root.Q<TextField>("map-seed");
             Assert.AreEqual(used.ToString(), field.value);
@@ -383,7 +383,7 @@ namespace AgeOfVillages.View.Tests
             field.value = "4711";
             yield return null;
             Assert.AreEqual("4711", field.value);
-            menu.ShowTeam();
+            menu.ShowPeople();
             menu.StartMatch();
             yield return WaitForMatch();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -755,7 +755,7 @@ namespace AgeOfVillages.View.Tests
             menu.ShowLoad(); Scan(mroot, "load");
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             menu.ShowTitle(); menu.ShowMaps(); Scan(mroot, "maps");
-            menu.ShowTeam(); Scan(mroot, "team");
+            menu.ShowPeople(); Scan(mroot, "team");
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();

@@ -128,6 +128,7 @@ namespace AgeOfVillages.View
             panel = doc.Q("hero-panel");
             panel.pickingMode = PickingMode.Position;
             PanelKit.Frame(panel);
+            WindowFrame.Attach(panel);
             hpFill = doc.Q("hero-hp-fill");
             hpFill.pickingMode = PickingMode.Ignore;
             nameLabel = doc.Q<Label>("hero-name"); levelLabel = doc.Q<Label>("hero-level");

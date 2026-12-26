@@ -356,7 +356,7 @@ namespace AgeOfVillages.View
         public void ShowLoadingPreview()
         {
             Showing = Screen.Leaving;
-            ShowLoading(LoadingScreen.ForMatch(this, layout, seed, new SkirmishSetup { PlayerBanner = BannerName, PlayerLogo = bannerLogo, RivalBanner = RivalBanner, RivalLogo = RivalLogo }, null));
+            ShowLoading(LoadingScreen.ForMatch(this, layout, seed, new SkirmishSetup { PlayerFaction = playerFaction, RivalFaction = rivalFaction }, null));
         }
 
         void ShowLoading(LoadingScreen.Info info)

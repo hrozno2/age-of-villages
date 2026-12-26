@@ -24,7 +24,13 @@ namespace AgeOfVillages.Sim
         public UnitDef soldier;
         public BuildingDef building;
         public string look;
+        /// <summary>What a people calls its own one of these buildings (it works the same); the building's own name for the others.</summary>
+        public List<PeopleName> peoples;
+        [NonSerialized] public string plainName; // the view's: the building's name before a people's own
     }
+
+    [Serializable]
+    public class PeopleName { public string race, name, icon; }
 
     /// <summary>A building whose every level makes all soldiers of its schools stronger.</summary>
     [Serializable]

@@ -161,6 +161,7 @@ namespace AgeOfVillages.View
             Move(keep["chat-strip"], moraleMount);
 
             PanelKit.Frame(board);
+            WindowFrame.Attach(board);
             if (board.parent != hud) hud.Add(board);
             // The button sits under the score, where the you-against-them strip was.
             toggleRegion = HudArt.Box("region stats-toggle", null, ToggleName);

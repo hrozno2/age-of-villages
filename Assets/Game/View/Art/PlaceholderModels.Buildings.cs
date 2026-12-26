@@ -99,6 +99,7 @@ namespace AgeOfVillages.View
                 case "bank": Bank(s, team); h = 2.1f; break;
                 case "ledgerhouse": LedgerHouse(s, team, Swatch.Cedar); fp = new Vector2(2, 2); h = 2.7f; break; // Hag Covens
                 default:
+                    if (PeopleHouse(s, id, race, team, ref h)) break; // PlaceholderModels.PeopleHouses.cs
                     if (buildHouses.TryGetValue(id, out var house)) { house.Make(s, team); h = house.Height; break; } // PlaceholderModels.BuildHouses.cs
                     if (OutpostShape(s, id, team, ref fp, ref h)) break; // PlaceholderModels.Outposts.cs
                     // An unknown id (a building added on another branch) still gets a readable frontier building: a

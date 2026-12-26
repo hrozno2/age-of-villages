@@ -91,8 +91,6 @@ namespace AgeOfVillages.View
         public int Seed = 1;
         /// <summary>Faction ids; empty for none (the rival: any, drawn by the game).</summary>
         public string PlayerFaction = "", RivalFaction = "";
-        /// <summary>Look only (owner, 23 Dec): the player's own outfit name and logo, and the rival's; empty for none.</summary>
-        public string PlayerBanner = "", PlayerLogo = "", RivalBanner = "", RivalLogo = "";
         /// <summary>Race ids; empty is human for the player, and for the rival any race, drawn from the seed.</summary>
         public string PlayerRace = "", RivalRace = "";
         public const string RaceKey = "skirmish.race", RivalRaceKey = "skirmish.rivalrace";
@@ -121,7 +119,7 @@ namespace AgeOfVillages.View
         static void ResetStatics() { Last = null; }
 
         /// <summary>The setup of a match that did not come from the setup screen (a loaded save, a LAN game), so that Play
-        /// again plays the same one on a new seed. The match's banners must be set by now.</summary>
+        /// again plays the same one on a new seed.</summary>
         public static SkirmishSetup Of(MatchSession s, int me, bool fog)
         {
             string Race(int p) { return s.Races == null ? "" : s.Races[p] ?? "human"; }
@@ -131,27 +129,21 @@ namespace AgeOfVillages.View
                 Layout = s.Layout, Seed = s.Seed, Weather = s.Weather ?? "", HouseRules = s.HouseRules ?? "", FogOfWar = fog, PlayerRace = Race(me), RivalRace = Race(1 - me),
                 PlayerFaction = Faction(me), RivalFaction = Faction(1 - me),
                 Difficulty = LevelOf(s.BotLevel),
-                PlayerBanner = Banners.NameOf(me) ?? "", PlayerLogo = Banners.LogoOf(me) ?? "", RivalBanner = Banners.NameOf(1 - me) ?? "", RivalLogo = Banners.LogoOf(1 - me) ?? "",
             };
         }
 
         /// <summary>A match's bot level as the setup screen names it.</summary>
         public static Difficulty LevelOf(string bot) { return bot == BotLevels.Easy ? Difficulty.Tenderfoot : bot == BotLevels.Hard ? Difficulty.Hardcase : Difficulty.Regular; }
 
-        /// <summary>Puts what only the setup knows into a save: the fog of war and the two outfits' flags.</summary>
+        /// <summary>Puts what only the setup knows into a save: the fog of war.</summary>
         public static void Write(SaveFile save)
         {
             save.Extras["fog"] = Last == null || Last.FogOfWar ? "on" : "off";
-            save.Extras["flag0"] = Banners.Write(0);
-            save.Extras["flag1"] = Banners.Write(1);
         }
 
         /// <summary>A loaded match's setup: it looks the same, and Play again starts its like.</summary>
         public static void Read(SaveFile save, MatchSession session)
         {
-            Banners.Clear();
-            Banners.Read(0, save.Extra("flag0"));
-            Banners.Read(1, save.Extra("flag1"));
             Last = Of(session, session.HumanPlayer == 1 ? 1 : 0, save.Extra("fog") != "off");
         }
 

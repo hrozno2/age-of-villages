@@ -107,6 +107,7 @@ namespace AgeOfVillages.View
             var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
             StreamControls.Small(head, "build-board-close", "Close (Esc)", () => Open = false);
             body = HudArt.Box("build-board__body", window);
+            WindowFrame.Attach(window);
             window.style.display = DisplayStyle.None;
             hud.Add(window);
         }

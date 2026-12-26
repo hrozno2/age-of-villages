@@ -91,7 +91,7 @@ namespace AgeOfVillages.View.Tests
                 LanGame.Join("127.0.0.1", "Ann");
                 yield return Within(5f, () => hosty.TryRead(out _, out _));
                 hosty.SendAll("WELCOME|1|77");
-                hosty.SendAll("LOBBY|" + new LanSetup { Layout = MapLayout.AshfallCaldera, Weather = "ash", BotLevel = "normal", Races = new[] { "orc", "elf" }, Banners = new[] { Banners.Logos[0] + ":Coyote Gang", Banners.Logos[4] + ":Night Riders" } }.Write() + "|0:1:Hosty:0;1:1:Ann:0");
+                hosty.SendAll("LOBBY|" + new LanSetup { Layout = MapLayout.AshfallCaldera, Weather = "ash", BotLevel = "normal", Races = new[] { "orc", "elf" } }.Write() + "|0:1:Hosty:0;1:1:Ann:0");
                 yield return Within(5f, () => LanGame.State == LanGame.Phase.Lobby);
                 yield return Shot(doc, "page-lobby-joined");
                 LanGame.Clear();
@@ -100,8 +100,8 @@ namespace AgeOfVillages.View.Tests
             yield return null;
             menu.HostLan();
             yield return Shot(doc, "page-lobby-alone");
-            var bob = Joiner("Bob", "elf", Banners.Logos[4] + ":Night Riders");
-            var cyd = Joiner("Cyd", "orc", Banners.Logos[0] + ":Late");
+            var bob = Joiner("Bob", "elf");
+            var cyd = Joiner("Cyd", "orc");
             yield return Within(5f, () => LanGame.Peers.Count == 3);
             cyd.Send(0, "SIDE|1");
             yield return Within(5f, () => LanGame.Peers[2].Side == 1 && LanGame.Setup.Races[1] == "elf");
@@ -126,11 +126,11 @@ namespace AgeOfVillages.View.Tests
             cyd.Dispose();
         }
 
-        static LanLink Joiner(string name, string race, string banner)
+        static LanLink Joiner(string name, string race)
         {
             var link = LanLink.Join("127.0.0.1", out _, Port);
             link.Send(0, "HELLO|" + name + "|" + LanGame.Version + "|0");
-            link.Send(0, "MINE|" + race + "|" + banner + "|" + name);
+            link.Send(0, "MINE|" + race + "|" + name + "|");
             return link;
         }
 

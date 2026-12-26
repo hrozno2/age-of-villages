@@ -62,7 +62,8 @@ namespace AgeOfVillages.Sim
             into.Clear();
             if (LaneSystem.DeathMarch(s, d)) return into; // the towers are chained up
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
-            int dive = s.Map.Lanes.Length > 0 && d.team != null && !Stream.On(s) ? d.team.diveHeroes : 0;
+            // In the core game only once they push as one (stream.lateTicks).
+            int dive = s.Map.Lanes.Length > 0 && d.team != null && (!Stream.On(s) || s.Tick >= d.houseRules.stream.lateTicks) ? d.team.diveHeroes : 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];

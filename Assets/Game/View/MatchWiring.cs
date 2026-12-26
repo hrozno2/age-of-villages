@@ -98,8 +98,7 @@ namespace AgeOfVillages.View
         /// <summary>Building skins follow the match's factions.</summary>
         public static void Hook(GameDefs defs)
         {
-            // Look only: a side with its own outfit logo draws its town in that logo's look; else the sim's faction.
-            FactionLook.Source = (s, owner) => Banners.LogoOf(owner) != null ? Banners.Skin(Banners.LogoOf(owner)) : FactionSystem.Id(s, defs, owner);
+            FactionLook.Source = (s, owner) => FactionSystem.Id(s, defs, owner);
         }
     }
 }

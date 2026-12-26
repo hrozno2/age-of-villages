@@ -46,7 +46,7 @@ namespace AgeOfVillages.Sim
         /// <summary>
         /// Where a recalled hero lands: walking the ring 2 tiles outside the hall footprint from position
         /// Slot * ringLength / TeamSize, the centre of the first in-bounds tile with no building and no other living hero
-        /// of its team on it; the builder's start tile when none is free.
+        /// of its team on it (the core game: and a way out of the town); the builder's start tile when none is free.
         /// </summary>
         public static Vec2i ArrivalPoint(MatchState s, GameDefs d, HeroState h)
         {
@@ -57,6 +57,8 @@ namespace AgeOfVillages.Sim
             int size = s.TeamSize < 1 ? 1 : s.TeamSize;
             int start = h.Slot * ring / size + (Stream.Turn(s, d, h.Owner) < 0 ? ring / 2 : 0); // the same side of both halls
             int first = Teams.First(s, h.Owner);
+            var ground = Stream.On(s) ? OpenGround.Of(s) : null;
+            if (ground != null) ground.Block(s, d, h.Owner, 0, 0, 0, 0);
             for (int k = 0; k < ring; k++)
             {
                 int i = (start + k) % ring;
@@ -66,6 +68,7 @@ namespace AgeOfVillages.Sim
                 else if (i < 2 * w + ht) t = new TilePos(x1 - (i - w - ht), y1);
                 else t = new TilePos(x0, y1 - (i - 2 * w - ht));
                 if (!s.Map.InBounds(t.X, t.Y) || s.Occupancy.BuildingAt(t) != 0) continue;
+                if (ground != null && !ground.LeadsOut(h.Owner, ground.PieceOf(t.X, t.Y))) continue; // the core game: never into a yard the town has built shut
                 bool taken = false;
                 for (int slot = 0; slot < s.TeamSize && !taken; slot++)
                 {

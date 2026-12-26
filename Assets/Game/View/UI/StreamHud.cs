@@ -59,7 +59,13 @@ namespace AgeOfVillages.View
             else if (shown.Kind == StepKind.Staff) runner.Enqueue(new AutoWorkers { Player = me, BuildingId = shown.Subject });
             else if (shown.Kind == StepKind.Level) runner.Enqueue(new BuyLevel { Player = me, BuildingId = shown.Subject });
             else if (shown.Kind == StepKind.Hall) runner.Enqueue(new BuyHallTier { Player = me, Wait = true });
-            else if (shown.Kind == StepKind.All) runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });
+            else if (shown.Kind == StepKind.All)
+            {
+                // The same as that trail's button at the right end of the bar, which then shows it.
+                var s = runner.Match.State;
+                runner.Enqueue(new SendAll { Player = me, Lane = shown.Subject });
+                StreamControls.Send(runner, StreamOrders.SetLane(s, me, StreamOrders.SoldierBuildings(s, me), shown.Subject));
+            }
         }
 
         // The goal as the match opens; an ingredient won and the great monster's prize: each said once, with a way to the shop.

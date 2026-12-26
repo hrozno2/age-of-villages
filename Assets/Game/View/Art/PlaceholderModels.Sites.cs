@@ -105,25 +105,17 @@ namespace AgeOfVillages.View
 
         /// <summary>The cloth of a side's flag: its colour, hemmed and swallow-tailed, and in a round field the logo the side
         /// chose, in the logo's own colours (no logo: plain cloth). It lies on its side: its rows run from the pole to the fly.</summary>
-        public static Color32[] FlagPicture(int side, string logo)
+        public static Color32[] FlagPicture(int side)
         {
             var px = new Color32[FlagPictureW * FlagPictureH];
-            Color team = Swatches.ColorOf(Swatches.Team(side)), cream = new Color(0.96f, 0.9f, 0.74f);
-            var own = FactionArt.Of(logo);
-            var mark = logo == null ? null : WarTowns.Emblem(logo);
-            int size = WarTowns.EmblemSize;
+            Color team = Swatches.ColorOf(Swatches.Team(side));
             for (int y = 0; y < FlagPictureH; y++)
                 for (int x = 0; x < FlagPictureW; x++)
                 {
-                    int up = FlagPictureW - 1 - x, ex = y - 82 + size / 2, ey = up - FlagPictureW / 2 + size / 2;
-                    float off = Mathf.Abs(up + 0.5f - FlagPictureW * 0.5f), r = new Vector2(ex + 0.5f - size * 0.5f, off).magnitude;
+                    int up = FlagPictureW - 1 - x;
+                    float off = Mathf.Abs(up + 0.5f - FlagPictureW * 0.5f);
                     var c = team * (0.86f + 0.28f * Noise.Value(y * 0.05f, up * 0.07f, 71));
                     if (off > FlagPictureW * 0.5f - 7f || y < 7) c *= 0.7f; // the hem
-                    if (mark != null && r < 57f)
-                    {
-                        c = Color.Lerp(own.Primary, cream, Mathf.Clamp01(r - 50f));
-                        if (ex >= 0 && ex < size && ey >= 0 && ey < size) c = Color.Lerp(c, own.Secondary, mark[ey * size + ex].a / 255f);
-                    }
                     c.a = y > FlagPictureH - 46 + off * 0.72f ? 0f : 1f;
                     px[y * FlagPictureW + x] = c;
                 }

@@ -99,6 +99,7 @@ namespace AgeOfVillages.View
 
             panel = new VisualElement { name = "shop-panel" };
             PanelKit.Frame(panel);
+            WindowFrame.Attach(panel);
             panel.AddToClassList("shop-panel");
             panel.AddToClassList("hidden");
 

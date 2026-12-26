@@ -50,6 +50,7 @@ namespace AgeOfVillages.View
             var d = m.Defs;
             int me = runner.HumanPlayer;
             PanelKit.Frame(board);
+            WindowFrame.Attach(board);
             var title = HudArt.Box("scoreboard__title", board);
             HudArt.Text("Scoreboard", "scoreboard__heading", title);
             HudArt.Text("hold Tab", "scoreboard__hint", title);
@@ -57,8 +58,8 @@ namespace AgeOfVillages.View
             {
                 int side = k == 0 ? me : Sides.Rival(s, me);
                 var head = HudArt.Box("scoreboard__side " + (side == me ? "scoreboard__side--ally" : "scoreboard__side--enemy"), board);
-                // Look only: the outfit's own logo when the match has one, else the side's icon.
-                if (Banners.LogoOf(side) != null) { var flag = new FactionEmblem(Banners.LogoOf(side)); flag.AddToClassList("scoreboard__emblem"); flag.AddToClassList("scoreboard__flag"); head.Add(flag); }
+                var plays = PlaysOf(s, d, side);
+                if (plays != null) { var emblem = new StyleEmblem("scoreboard__emblem"); emblem.Set(plays); head.Add(emblem); }
                 else head.Add(HudArt.Icon(side == me ? "icon-g-guard" : "icon-ab-ambush", "scoreboard__emblem"));
                 sideLines[k] = HudArt.Text("", "scoreboard__side-text", head);
                 var cols = HudArt.Box("scoreboard__row scoreboard__cols", board);
@@ -94,6 +95,13 @@ namespace AgeOfVillages.View
             }
         }
 
+        // The faction this side plays; null when it has none.
+        static BoardBuild PlaysOf(MatchState s, GameDefs d, int side)
+        {
+            int b = AgeOfVillages.Sim.Stream.On(s) && side < s.HouseRules.BoardPick.Length ? s.HouseRules.BoardPick[side] : -1;
+            return b >= 0 ? BuildBoard.Rules(d).builds[b] : null;
+        }
+
         public void Refresh()
         {
             var m = runner != null ? runner.Match : null;
@@ -112,7 +120,7 @@ namespace AgeOfVillages.View
                 int kills = ev != null ? ev.Kills(side) : 0, towers = ev != null ? ev.TowersStanding(side) : 0;
                 // Hero-first round: the comparison strip's numbers, per side.
                 var t = TeamTally.Of(s, d, side);
-                sideLines[k].text = (Banners.NameOf(side) ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
+                sideLines[k].text = (PlaysOf(s, d, side)?.faction ?? HudArt.SideName(side, me)) + "  ·  " + kills + " kills  ·  " + towers + " towers  ·  level "
                     + TeamTally.Level(t.LevelTenths) + "  ·  " + t.Items + " items" + (AgeOfVillages.Sim.Stream.On(s) ? "" : "  ·  " + t.Gold + " hero gold");
             }
             for (int i = 0; i < rows.Count; i++)

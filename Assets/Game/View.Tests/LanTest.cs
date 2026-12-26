@@ -104,7 +104,7 @@ namespace AgeOfVillages.View.Tests
         // What the skirmish screen and the LAN pages remember of the person who really plays here.
         internal static readonly string[] Picks =
         {
-            GameSettings.TutorialOfferedKey, Banners.NameKey, Banners.LogoKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey,
+            GameSettings.TutorialOfferedKey, SkirmishSetup.DifficultyKey, SkirmishSetup.FogOfWarKey, SkirmishSetup.RaceKey,
             SkirmishSetup.RivalRaceKey, SkirmishSetup.WeatherKey, SkirmishSetup.WeatherForKey, MainMenu.LanNameKey, MainMenu.LanAddressKey,
         };
         readonly List<Other> others = new List<Other>();
@@ -202,22 +202,21 @@ namespace AgeOfVillages.View.Tests
             yield return Until(() => { bob.Pump(0); return bob.Id == 1 && LanGame.Peers.Count == 2; }, 5f, "Bob joined");
             Assert.AreEqual(1, LanGame.Peers[1].Side, "the second person goes to the emptier town");
             Assert.IsNotNull(root.Q<Label>("lan-person-1"), "the lobby lists Bob");
-            // Whoever is first on a town picks its people, its name and its flag; what the game does not have is not taken.
-            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob|");
+            // Whoever is first on a town picks its people and its faction; what the game does not have is not taken.
+            bob.Link.Send(0, "MINE|elf|Bob|");
             yield return Until(() => LanGame.Setup.Races[1] == "elf", 5f, "Bob rides with the elves");
-            Assert.AreEqual("Night Riders", root.Q<Label>("lan-flag-1-name").text, "the host sees his outfit");
-            bob.Link.Send(0, "MINE|dragon|nothing:<b>x|<b>Bob</b>|");
+            StringAssert.Contains("Elves", root.Q<Label>("lan-faction-of-1").text, "the host sees it");
+            bob.Link.Send(0, "MINE|dragon|<b>Bob</b>|");
             yield return Until(() => LanGame.Peers[1].Name == "bBobb", 5f, "a name is cleaned");
             Assert.AreEqual("elf", LanGame.Setup.Races[1]);
-            Assert.AreEqual(Banners.Logos[4] + ":Night Riders", LanGame.Setup.Banners[1]);
-            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Ann|");
+            bob.Link.Send(0, "MINE|elf|Ann|");
             yield return Until(() => LanGame.Peers[1].Name == "Ann 2", 5f, "two of one name are told apart");
-            bob.Link.Send(0, "MINE|elf|" + Banners.Logos[4] + ":Night Riders|Bob|");
+            bob.Link.Send(0, "MINE|elf|Bob|");
 
             var cyd = Joiner("Cyd");
             yield return Until(() => { cyd.Pump(0); return cyd.Id == 2 && LanGame.Peers.Count == 3; }, 5f, "Cyd joined");
             cyd.Link.Send(0, "SIDE|1"); // two on the second town against the host
-            cyd.Link.Send(0, "MINE|orc|" + Banners.Logos[0] + ":Late|Cyd|");
+            cyd.Link.Send(0, "MINE|orc|Cyd|");
             yield return Until(() => LanGame.Peers[2].Side == 1 && LanGame.Peers[2].Race == "orc", 5f, "Cyd moved to the second town");
             Assert.AreEqual("elf", LanGame.Setup.Races[1], "Bob was there first");
             var full = Joiner("Dee");
@@ -426,9 +425,6 @@ namespace AgeOfVillages.View.Tests
             menu.PickMap(MapLayout.AshfallCaldera);
             menu.HostLan();
             Assert.AreEqual("ash", LanGame.Setup.Weather, "the caldera hosts with its ash");
-            Assert.AreEqual(2, LanGame.Setup.Banners.Length);
-            StringAssert.EndsWith(":" + menu.BannerName, LanGame.Setup.Banners[0], "the host's outfit is in the line, look only");
-            Assert.AreEqual(LanGame.Setup.Banners[1], LanSetup.Parse(LanGame.Setup.Write()).Banners[1], "and survives the line");
             Assert.IsTrue(LanSetup.Parse(new LanSetup { FogOff = true }.Write()).FogOff, "the host's fog choice too");
         }
 

@@ -32,7 +32,7 @@ namespace AgeOfVillages.View
             "assayersacid", "pinebox", "doctorsbag", "ironclad", "cactuscoat", "prairiequilt", "ballandchain",
             "item-attack", "item-magic", "item-defence", "item-support", "item-boots",
             // the core screen: its build bar is glyphs, one per building of the core game
-            "church", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
+            "church", "hearth", "cauldron", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
             "railstation", "brawlpit", "riflelodge", "grove", "quarry", "timbermill", "oremill", "stonecutter",
         };
 
@@ -619,6 +619,17 @@ namespace AgeOfVillages.View
                     Line(p, P(0.5f, 0.04f), P(0.5f, 0.28f)); Line(p, P(0.4f, 0.13f), P(0.6f, 0.13f));
                     Rect(p, 0.42f, 0.66f, 0.16f, 0.26f, P, true);
                     break;
+                case "hearth": // a flame in a bowl
+                    Poly(p, true, P(0.5f, 0.08f), P(0.68f, 0.36f), P(0.6f, 0.54f), P(0.4f, 0.54f), P(0.32f, 0.36f));
+                    Poly(p, true, P(0.16f, 0.6f), P(0.84f, 0.6f), P(0.7f, 0.8f), P(0.3f, 0.8f));
+                    Line(p, P(0.3f, 0.92f), P(0.7f, 0.92f));
+                    break;
+                case "cauldron": // a cauldron on its legs, bubbling
+                    Poly(p, true, P(0.16f, 0.42f), P(0.84f, 0.42f), P(0.8f, 0.68f), P(0.64f, 0.82f), P(0.36f, 0.82f), P(0.2f, 0.68f));
+                    Line(p, P(0.1f, 0.38f), P(0.9f, 0.38f));
+                    Line(p, P(0.32f, 0.8f), P(0.26f, 0.94f)); Line(p, P(0.68f, 0.8f), P(0.74f, 0.94f));
+                    Circle(p, P(0.38f, 0.22f), 0.07f * s, false); Circle(p, P(0.6f, 0.14f), 0.09f * s, false);
+                    break;
                 case "hawkhouse": // a hawk on the wing
                     Line(p, P(0.06f, 0.4f), P(0.28f, 0.28f), P(0.5f, 0.48f), P(0.72f, 0.28f), P(0.94f, 0.4f));
                     Poly(p, true, P(0.42f, 0.44f), P(0.58f, 0.44f), P(0.5f, 0.78f));
@@ -777,7 +788,7 @@ namespace AgeOfVillages.View
         {
             if (def < 0 || def >= d.buildings.Count) return "building";
             var b = d.buildings[def];
-            if (DrawnIcon.Known(b.id)) return b.id;
+            if (DrawnIcon.Known(b.id)) return PeopleNames.Icon(d, b.id);
             if (b.id == MarketSystem.MarketId) return "trade";
             if (def == SupportSystem.HouseDef(d)) return "boon"; // Meeting House round
             if (b.id == "smithy" || (d.shop != null && d.shop.building != null && b.id == d.shop.building.id)) return "craft";

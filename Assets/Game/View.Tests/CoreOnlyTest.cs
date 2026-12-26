@@ -54,7 +54,7 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(Stream.On(LanGame.SessionFor(LanSetup.Parse(new LanSetup().Write()), DefsLoader.Load()).Match.State), "a LAN game");
             yield return MatchScene.Load(MapLayout.Badlands);
             yield return Core("the match scene opened by itself");
-            MatchLaunch.StartSkirmish(new SkirmishSetup { PlayerRace = "elf", RivalRace = "orc", Weather = "rain", FogOfWar = false, Difficulty = Difficulty.Hardcase, PlayerBanner = "Dry Gulch Boys", PlayerLogo = FactionArt.Cactus, RivalBanner = "Dust Devils", RivalLogo = FactionArt.Saints });
+            MatchLaunch.StartSkirmish(new SkirmishSetup { PlayerRace = "elf", RivalRace = "orc", Weather = "rain", FogOfWar = false, Difficulty = Difficulty.Hardcase });
             yield return Core("a skirmish");
             Assert.IsTrue(Object.FindAnyObjectByType<MatchRunner>().Save(SaveSlots.Quick, false));
             MatchLaunch.StartLoad(SaveSlots.Quick);
@@ -66,7 +66,6 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual("rain", again.Session.Weather);
             Assert.AreEqual(BotLevels.Hard, again.Session.BotLevel);
             Assert.IsFalse(SkirmishSetup.Last.FogOfWar);
-            Assert.AreEqual("Dry Gulch Boys", Banners.NameOf(again.HumanPlayer));
             MatchLaunch.StartGuided(1);
             yield return Core("the guided first match");
             var runner = Object.FindAnyObjectByType<MatchRunner>();

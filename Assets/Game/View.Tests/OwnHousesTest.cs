@@ -62,13 +62,6 @@ namespace AgeOfVillages.View.Tests
                     for (int k = 0; k < i; k++) Assert.Greater((LandView.Spot(new TilePos(x, x * 7 % 60), i) - LandView.Spot(new TilePos(x, x * 7 % 60), k)).magnitude, 0.75f, i + " and " + k + " of the site at " + x);
         }
 
-        [Test]
-        public void EveryLogoAPlayerCanChooseIsPaintedOnTheFlag()
-        {
-            string Mark(string logo) { return string.Concat(WarTowns.Emblem(logo).Select(c => (char)c.a)); }
-            Assert.AreEqual(Banners.Logos.Length + 1, Banners.Logos.Append("a logo nobody drew").Select(Mark).Distinct().Count());
-        }
-
         // The rock changes when somebody builds in it: in the fog that would tell where the enemy is building.
         [UnityTest]
         public IEnumerator ASiteOutOfSightStaysAsLastSeen()
@@ -210,7 +203,7 @@ namespace AgeOfVillages.View.Tests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheFlagWhereSoldiersStartCarriesTheChosenLogo()
+        public IEnumerator AFlagStandsWhereSoldiersStart()
         {
             yield return MatchScene.Load(MapLayout.Badlands); yield return SimWait.SceneStarted();
             var runner = Object.FindAnyObjectByType<MatchRunner>();
@@ -225,30 +218,20 @@ namespace AgeOfVillages.View.Tests
             yield return SimWait.Ticks(runner, 95);
             runner.Paused = true;
             string[] Shown() { return runner.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Spot flag").Select(r => r.sharedMaterial.GetTexture("_LeafMap").name).ToArray(); }
-            CollectionAssert.AreEqual(new[] { "Spot flag ", "Spot flag " }, Shown(), "a flag at each start, plain in a match without logos");
-            Banners.Set(0, "Mine", FactionArt.Cactus, "Theirs", FactionArt.Kin);
-            yield return null; yield return null;
-            CollectionAssert.AreEqual(new[] { "Spot flag " + FactionArt.Cactus, "Spot flag " + FactionArt.Kin }, Shown(), "each in its own side's logo");
+            CollectionAssert.AreEqual(new[] { "Spot flag", "Spot flag" }, Shown(), "a flag at each start");
             if (string.IsNullOrEmpty(Folder)) yield break;
             var rts = Object.FindAnyObjectByType<RtsCamera>();
             rts.LookAt(won[me], 12f);
             runner.Paused = false; // paused, it stands still
             for (int i = 0; i < 4; i++) { yield return new WaitForSeconds(0.4f); Shoot("flag-waves-" + i); }
             runner.Paused = true;
-            for (int l = 0; l < Banners.Logos.Length; l++)
-            {
-                Banners.Set(me, "Mine", Banners.Logos[l], "Theirs", Banners.Logos[(l + 1) % Banners.Logos.Length]);
-                for (int side = 0; side < 2; side++)
+            for (int side = 0; side < 2; side++)
+                foreach (int height in new[] { 12, 18, 24 })
                 {
-                    if (side == 1 && l > 0) continue;
-                    foreach (int height in l == 0 ? new[] { 12, 18, 24 } : new[] { 12 })
-                    {
-                        rts.LookAt(won[side], height);
-                        for (int f = 0; f < 6; f++) yield return null;
-                        Shoot("flag-" + Banners.Logos[(l + (side == me ? 0 : 1)) % Banners.Logos.Length] + "-" + (side == 0 ? "red-" : "blue-") + height);
-                    }
+                    rts.LookAt(won[side], height);
+                    for (int f = 0; f < 6; f++) yield return null;
+                    Shoot("flag-" + (side == 0 ? "red-" : "blue-") + height);
                 }
-            }
         }
 
         static IEnumerator SimFrames(MatchRunner runner, int ticks)

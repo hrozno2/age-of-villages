@@ -24,9 +24,11 @@ namespace AgeOfVillages.View
             return open;
         }
 
-        public static void Building(VisualElement from, string id)
+        /// <summary>A building's page, under the name this people gives it (the match's own when no people is said).</summary>
+        public static void Building(VisualElement from, string id, string race = null)
         {
             var d = Book();
+            PeopleNames.Dress(d, race ?? PeopleNames.Mine);
             int def = DefIndex.Building(d, id);
             if (def < 0) return;
             var page = Page(from, BuildingIcons.Key(d, def), d.buildings[def].name, "Building");
@@ -36,6 +38,7 @@ namespace AgeOfVillages.View
         public static void Perk(VisualElement from, BoardBuild faction, BoardOption perk)
         {
             var d = Book();
+            PeopleNames.Dress(d, BuildBoard.RaceOf(faction));
             var page = Page(from, FactionCards.PerkIcon(d, perk), perk.name, "Perk of " + faction.faction);
             if (page == null) return;
             MenuUi.Text(perk.text, "wp-text", page);
@@ -99,6 +102,7 @@ namespace AgeOfVillages.View
             shade.RegisterCallback<PointerDownEvent>(e => { if (e.target == shade) Close(); });
             var window = MenuUi.Box("wp-window", shade, WindowName);
             Wood.Nail(window, false);
+            WindowFrame.Attach(window);
             var head = MenuUi.Box("wp-head", window);
             var picture = new DrawnIcon(icon, HudArt.Cream);
             picture.AddToClassList("wp-head__icon");

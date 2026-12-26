@@ -347,7 +347,7 @@ namespace AgeOfVillages.Sim
             ShopSystem.Init(s, defs);
             Walls.Init(s, defs);
             FortSystem.Init(s, defs);
-            Land.Init(s, defs); // land round (before the economy: woods have no yield of their own)
+            Land.Init(s, defs, core); // land round (before the economy: woods have no yield of their own)
             MoraleSystem.Init(s, defs);
             TownPlan.Init(s, defs); // loop-town
             EconSystem.Init(s, defs); // economy catch-up round
