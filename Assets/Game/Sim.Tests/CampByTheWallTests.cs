@@ -56,18 +56,10 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Occupancy.Set(b, m.Defs.buildings[def]);
         }
 
-        // Owner, 26 Dec: soldiers attack the Town Wall itself instead of bunching up at its gates.
-        [Test]
-        public void SoldiersAttackTheWallWhereTheyStandAndWalkInThroughTheHole()
+        // Two tiles outside the section of player 1's wall that is farthest from every gate.
+        static TilePos OutsideTheWall(Match m, List<Building> gates)
         {
-            var m = New(MapLayout.Badlands, 1);
             var s = m.State; var d = m.Defs;
-            m.Tick();
-            TestWorld.NoHeroes(m);
-            FortSystem.RaiseAll(s, d, 1, 1);
-            m.Tick();
-            Assert.IsTrue(Walls.Enclosed(s, d, 1), "closed");
-            var gates = s.Buildings.FindAll(b => b.Owner == 1 && Walls.IsGateDef(s, b.Def));
             var hall = Defence.HallCentre(s, d, 1);
             // The section farthest from every gate with open ground two tiles outside it.
             Building section = null; TilePos spot = default; long far = -1;
@@ -85,6 +77,41 @@ namespace AgeOfVillages.Sim.Tests
                 }
             }
             Assert.IsNotNull(section);
+            return spot;
+        }
+
+        // Owner, 26 Dec: "heroes should also attack walls to let soldiers in".
+        [Test]
+        public void AHeroBreaksTheWallToo()
+        {
+            var m = New(MapLayout.Badlands, 1);
+            var s = m.State; var d = m.Defs;
+            m.Tick();
+            FortSystem.RaiseAll(s, d, 1, 1);
+            m.Tick();
+            var spot = OutsideTheWall(m, s.Buildings.FindAll(b => b.Owner == 1 && Walls.IsGateDef(s, b.Def)));
+            var u = s.Units.Find(x => x.IsHero && x.Owner == 0);
+            Assert.IsNotNull(u);
+            u.Pos = Geo.TileCenter(spot); u.MaxHp = u.Hp = 1000000;
+            int hits = 0;
+            for (int i = 0; i < 100; i++) { m.Tick(); if (s.Buildings.Exists(b => b.Id == u.TargetEntityId && Walls.IsPieceDef(s, b.Def))) hits++; }
+            Assert.Greater(hits, 50, "it stays and hits the wall");
+            Assert.IsTrue(s.Buildings.Exists(b => b.Owner == 1 && Walls.IsPieceDef(s, b.Def) && b.Hp < FortSystem.SectionMaxHp(s, d, b)) || !Walls.Enclosed(s, d, 1), "a section is hurt or gone");
+        }
+
+        // Owner, 26 Dec: soldiers attack the Town Wall itself instead of bunching up at its gates.
+        [Test]
+        public void SoldiersAttackTheWallWhereTheyStandAndWalkInThroughTheHole()
+        {
+            var m = New(MapLayout.Badlands, 1);
+            var s = m.State; var d = m.Defs;
+            m.Tick();
+            TestWorld.NoHeroes(m);
+            FortSystem.RaiseAll(s, d, 1, 1);
+            m.Tick();
+            Assert.IsTrue(Walls.Enclosed(s, d, 1), "closed");
+            var gates = s.Buildings.FindAll(b => b.Owner == 1 && Walls.IsGateDef(s, b.Def));
+            var spot = OutsideTheWall(m, gates);
             var units = new List<Unit>();
             for (int i = 0; i < 4; i++) { var u = TestWorld.SpawnUnit(m, 0, "deputy", spot); u.MaxHp = u.Hp = 1000000; units.Add(u); }
             for (int i = 0; i < 30; i++) m.Tick();

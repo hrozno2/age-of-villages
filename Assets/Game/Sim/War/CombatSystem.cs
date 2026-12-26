@@ -282,14 +282,14 @@ namespace AgeOfVillages.Sim
                 if (isTower) { tower = i; towerDist = dist; }
                 else hall = i;
             }
-            return tower >= 0 ? tower : hall >= 0 ? hall : PickWall(s, d, u, def, reachSq);
+            return tower >= 0 ? tower : hall >= 0 ? hall : PickWall(s, d, u, def, reachSq, avoid);
         }
 
-        // The core game (owner, 26 Dec 2026): a soldier outside a closed Town Wall attacks the section nearest to it instead of
+        // The core game (owner, 26 Dec 2026): a soldier or a hero outside a closed Town Wall attacks the section nearest to it instead of
         // walking on to a gate; once there is a hole it leaves the wall alone and goes in. -1 for none.
-        static int PickWall(MatchState s, GameDefs d, Unit u, UnitDef def, long reachSq)
+        static int PickWall(MatchState s, GameDefs d, Unit u, UnitDef def, long reachSq, List<int> avoid)
         {
-            if (!Stream.On(s) || u.IsHero || !Walls.Active(s)) return -1;
+            if (!Stream.On(s) || !Walls.Active(s) || (u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle)) return -1;
             int best = -1;
             long bestDist = reachSq + 1;
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -299,6 +299,7 @@ namespace AgeOfVillages.Sim
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
                 if (dist >= bestDist || !Walls.Enclosed(s, d, b.Owner) || Walls.Behind(s, d, b.Owner, u.Pos)) continue;
+                if (avoid != null && HeroAi.UnderTower(s, d, avoid, aim)) continue;
                 if (dist > (long)def.range * def.range && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
                 best = i; bestDist = dist;
             }
