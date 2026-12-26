@@ -340,6 +340,15 @@ namespace AgeOfVillages.Sim
             if (fromOrder) step++;
         }
 
+        // Whether the level's pace allows one more House now.
+        bool HousePace(MatchState s, int house)
+        {
+            if (level == null || level.houseEvery == 0) return true;
+            int has = 0;
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Def == house && b.Hp > 0) has++;
+            return s.Tick >= (has + 1) * level.houseEvery;
+        }
+
         // The building to place next, or -1 when the order is done. fromOrder is false for a farm or house the bot
         // inserted ahead of its order.
         int NextBuilding(MatchState s, GameDefs d, out bool fromOrder)
@@ -358,18 +367,19 @@ namespace AgeOfVillages.Sim
             if (Stream.On(s)) wanted = PopulationSystem.FoodEatenPerMinute(p, d);
             bool shortOfFood = EconomySystem.OutputPerMinute(s, d, player, "Food") < wanted;
             if (shortOfFood && farm >= 0 && !Stream.On(s) && FoodBuildingsStaffed(s, d) && MaySite(s, farm)) return farm; // the core game feeds itself from the Homesteads in its order
-            if (!shortOfFood && p.Population >= p.PopulationCap && house >= 0 && MaySite(s, house)) return house;
+            bool mayHouse = house >= 0 && HousePace(s, house) && MaySite(s, house);
+            if (!shortOfFood && p.Population >= p.PopulationCap && mayHouse) return house;
 
             fromOrder = true;
             while (step < order.Length)
             {
                 int def = DefIndex.Building(d, order[step]);
                 if (def >= 0 && def < d.buildings.Count && d.buildings[def].id != Placement.TownHallId && MaySite(s, def)
-                    && !(def == house && shortOfFood) && (!Stream.On(s) || Stream.Offered(s, d, def, player))) // the core game: what its build opens
+                    && !(def == house && (shortOfFood || !mayHouse)) && (!Stream.On(s) || Stream.Offered(s, d, def, player))) // the core game: what its build opens
                     return def;
                 step++;
             }
-            if (Stream.On(s)) { int more = Stream.BotNextBuilding(s, d, player, def => MaySite(s, def)); if (more >= 0) { fromOrder = false; return more; } } // the core game: past its order, it keeps building
+            if (Stream.On(s)) { int more = Stream.BotNextBuilding(s, d, player, def => def == house ? mayHouse : MaySite(s, def)); if (more >= 0) { fromOrder = false; return more; } } // the core game: past its order, it keeps building
             return -1;
         }
 

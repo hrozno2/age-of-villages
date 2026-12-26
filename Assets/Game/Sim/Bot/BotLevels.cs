@@ -10,13 +10,15 @@ namespace AgeOfVillages.Sim
         public List<BotLevelDef> levels;
     }
 
-    /// <summary>One level of the core game's computer opponent. With soldierEvery 0 it is the plain bot, the level "normal".</summary>
+    /// <summary>One level of the core game's computer opponent. With every number 0 it is the plain bot, the level "normal".</summary>
     [Serializable]
     public class BotLevelDef
     {
         public string id;
         /// <summary>Its n-th soldier building comes no sooner than n times this many ticks.</summary>
         public int soldierEvery;
+        /// <summary>Its n-th House comes no sooner than n times this many ticks.</summary>
+        public int houseEvery;
     }
 
     /// <summary>The level ids the game knows, and lookups.</summary>
@@ -37,7 +39,7 @@ namespace AgeOfVillages.Sim
         {
             if (d.qa == null || d.qa.levels == null) return;
             foreach (var id in new[] { Easy, Normal, Hard, NewPlayer }) if (Get(d, id) == null) errors.Add("qa.levels needs a '" + id + "' entry");
-            foreach (var l in d.qa.levels) if (l.soldierEvery < 0) errors.Add("qa.levels '" + l.id + "': soldierEvery may not be negative");
+            foreach (var l in d.qa.levels) if (l.soldierEvery < 0 || l.houseEvery < 0) errors.Add("qa.levels '" + l.id + "': soldierEvery and houseEvery may not be negative");
         }
 
         /// <summary>Whether this def is a soldier building (it unlocks a unit).</summary>

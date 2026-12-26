@@ -45,6 +45,8 @@ namespace AgeOfVillages.Sim
                 return Place(s, d, player, "house", (p.Population < p.PopulationCap ? "Little" : "No") + " room for more people: " + p.Population + " of " + p.PopulationCap + "." + (opens > 0 ? " The Hero Shop opens at " + opens + "." : ""));
             var help = Unstaffed(s, d, player, unstaffed);
             if (help.Kind != StepKind.None) return help;
+            var land = LandStep(s, d, player);
+            if (land.Kind != StepKind.None) return land;
             var place = PlaceStep(s, d, player);
             if (place.Kind != StepKind.None) return place;
             var hall = HallStep(s, d, player, posts);
@@ -71,6 +73,40 @@ namespace AgeOfVillages.Sim
                 if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there.", Button = "All there" };
             }
             return default(NextStep);
+        }
+
+        // The next field or vein once every one of the town's is used up, and a Depot by a good one that has none near.
+        static NextStep LandStep(MatchState s, GameDefs d, int player)
+        {
+            if (!Land.On(s)) return default(NextStep);
+            foreach (var kind in new[] { Resource.Food, Resource.Gold })
+            {
+                string camp = kind == Resource.Food ? "homestead" : "mine";
+                if (!Fresh(s, d, player, kind) && !Building(s, player, d, camp) && Land.FreeSite(s, d, player, kind) >= 0)
+                    return Place(s, d, player, camp, (kind == Resource.Food ? "Your field is" : "Your vein is") + " used up: open the next one, the small map shows where.");
+                if (FarFromDepot(s, d, player, kind) && !Building(s, player, d, d.gather.depot))
+                    return Place(s, d, player, d.gather.depot, "Your " + d.buildings[DefIndex.Building(d, camp)].name + " is far from home: a Depot beside it brings in much more.");
+            }
+            return default(NextStep);
+        }
+
+        static bool Fresh(MatchState s, GameDefs d, int player, Resource kind)
+        {
+            foreach (var b in s.Buildings) if (b.Owner == player && b.Hp > 0 && Gathering.CampResource(d, b.Def) == kind && Land.YieldPercent(s, d, b) >= 100) return true;
+            return false;
+        }
+
+        /// <summary>Whether a camp of this kind on good land has no Town Hall or Depot within eight tiles.</summary>
+        public static bool FarFromDepot(MatchState s, GameDefs d, int player, Resource kind)
+        {
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != player || !b.Complete || b.Hp <= 0 || Gathering.CampResource(d, b.Def) != kind || Land.YieldPercent(s, d, b) < 100) continue;
+                var at = Gathering.Centre(d, b);
+                var drop = Gathering.Dropoff(s, d, player, at);
+                if (drop != null && Geo.DistSq(at, MovementSystem.NearestPoint(d, drop, at)) > 64L * Geo.Tile * Geo.Tile) return true;
+            }
+            return false;
         }
 
         // The Town Hall grows after three soldier buildings, and again after six; not payable yet, the button puts it in

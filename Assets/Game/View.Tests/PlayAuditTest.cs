@@ -526,6 +526,8 @@ namespace AgeOfVillages.View.Tests
             {
                 // A Generator goes beside what waits for it, as its power circle shows.
                 var cold = s.Buildings.Find(b => b.Owner == me && d.buildings[b.Def].requiresPower && !b.Powered);
+                if (Gathering.IsCamp(d, step.Subject) && s.Buildings.Exists(b => b.Owner == me && b.Def == step.Subject)) { Put(m, me, d.buildings[step.Subject].id, true); return; }
+                if (d.buildings[step.Subject].id == d.gather.depot) return; // it is put by the camp, above
                 var near = d.buildings[step.Subject].powerRadius > 0 && cold != null ? cold.Origin : s.Map.TownHalls[me];
                 if (TownForeman.FirstSite(s, d, me, step.Subject, near, 2, 30, out var at)) runner.Enqueue(new PlaceBuilding { Player = me, Def = step.Subject, Origin = at });
                 else Say("   no room for " + step.Button);

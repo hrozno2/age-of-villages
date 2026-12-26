@@ -88,13 +88,7 @@ namespace AgeOfVillages.View
         static string ForFood(MatchState s, GameDefs d, int player)
         {
             if (!Stream.On(s) || !Land.On(s)) return null;
-            foreach (var b in s.Buildings)
-            {
-                if (b.Owner != player || !b.Complete || b.Hp <= 0 || Gathering.CampResource(d, b.Def) != Resource.Food || Land.YieldPercent(s, d, b) < 100) continue;
-                var at = Gathering.Centre(d, b);
-                var drop = Gathering.Dropoff(s, d, player, at);
-                if (drop != null && Geo.DistSq(at, MovementSystem.NearestPoint(d, drop, at)) > 64L * Geo.Tile * Geo.Tile) return d.gather.depot;
-            }
+            if (StreamStep.FarFromDepot(s, d, player, Resource.Food)) return d.gather.depot;
             return Land.FreeSite(s, d, player, Resource.Food) >= 0 ? "homestead" : null;
         }
 

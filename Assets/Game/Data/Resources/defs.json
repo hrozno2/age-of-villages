@@ -2744,7 +2744,7 @@
   },
   "qa": {
     "levels": [
-      { "id": "easy", "soldierEvery": 3000 },
+      { "id": "easy", "soldierEvery": 3000, "houseEvery": 700 },
       { "id": "normal" },
       { "id": "hard" },
       { "id": "newplayer", "soldierEvery": 1100 }
