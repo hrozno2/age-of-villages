@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim
         public StreamLegend legend;
         /// <summary>The carrier that takes finished items to the front by itself; what it carries is lost with it.</summary>
         public WagonRules carrier;
+        /// <summary>The powers of Death March (see StreamLastStand).</summary>
+        public LastStandRules lastStand;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
         public int brokenWallTicks, towerCap, structurePercent, hallPercent;
         /// <summary>Soldiers (see StreamSoldiers): how many go into an enemy town together and how near they count (0: each alone); 1 when they attack the enemy's soldier buildings; 1 when they shoot the most hurt in range.</summary>
@@ -215,6 +217,7 @@ namespace AgeOfVillages.Sim
             BuildBoard.Init(s);
             StreamStats.Init(s, d);
             StreamRaces.Init(s);
+            StreamLastStand.Init(s);
         }
 
         /// <summary>The trail the building sends to when nothing overrides it, or -1 for a building outside the stream.</summary>
@@ -387,7 +390,7 @@ namespace AgeOfVillages.Sim
                 if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c) || StreamLastStand.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -430,12 +433,14 @@ namespace AgeOfVillages.Sim
             StreamStats.Step(s, d);
             StreamItemEffects.Step(s, d);
             StreamRaces.Step(s, d);
+            StreamLastStand.Count(s, alive);
+            StreamLastStand.Step(s, d);
             BuildBoard.Step(s, d);
             StreamNeighbours.Step(s, d);
             foreach (var post in st.Posts)
             {
                 var b = TownTech.Find(s, post.Building);
-                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner)) continue;
+                if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner) || StreamLastStand.Frozen(s, b.Owner)) continue;
                 if (post.Wait > 0) { post.Wait--; continue; }
                 int lane = LaneNow(s, b);
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
@@ -662,6 +667,7 @@ namespace AgeOfVillages.Sim
             if (!On(s)) return;
             BuildBoard.Bot(s, d, player, output); // the build board: a build at once, the rest as it opens
             StreamRaces.Bot(s, d, player, output);
+            StreamLastStand.Bot(s, d, player, output);
             StreamSpoils.Bot(s, d, player, output);
             StreamUpgrades.Bot(s, d, player, output);
             StreamSquadPath.Bot(s, d, player, output);
@@ -728,6 +734,7 @@ namespace AgeOfVillages.Sim
             StreamRaces.Checksum(s, ref h);
             StreamNeighbours.Checksum(s, ref h);
             StreamDeep.Checksum(s, ref h);
+            StreamLastStand.Checksum(s, ref h);
             foreach (int w in st.WallWait) h.Add(w);
             foreach (var b in s.Buildings) { h.Add(b.PaidWood); h.Add(b.PaidGold); h.Add(b.PaidStone); }
             h.Add(st.Posts.Count);

@@ -189,6 +189,7 @@ namespace AgeOfVillages.Sim
         public static bool Flies(MatchState s, GameDefs d, Unit u)
         {
             if (u.IsHero || u.Owner == Camps.Neutral || !Stream.On(s)) return false;
+            if (StreamLastStand.Ghost(s, u)) return true; // a ghost goes through them
             var k = StreamKinds.Of(d, u.Def);
             return k != null && k.flies;
         }

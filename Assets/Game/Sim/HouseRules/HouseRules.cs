@@ -12,7 +12,9 @@ namespace AgeOfVillages.Sim
         ItemFired,
         BoardStrike, GalleryOpen, GalleryUp, GalleryRazed, BargainOffered, BargainStruck, BargainDue,
         /// <summary>A pair of good neighbours did something (Gold: the pair): soldiers from its door, a chest of gold or a first hit, At where.</summary>
-        Neighbour }
+        Neighbour,
+        /// <summary>The Last Stand: a town bought its soldiers' power (Gold 0) or cast its spell (Gold 1), Hero: the trail.</summary>
+        LastStand }
 
     /// <summary>Something a house rule did, for the log and the view. In the checksum by count only.</summary>
     public struct HouseRuleEvent
@@ -95,6 +97,8 @@ namespace AgeOfVillages.Sim
         public List<Revival> BoardRevivals = new List<Revival>();
         /// <summary>The Glacians' galleries and the Hag Covens' bargains (see StreamDeep).</summary>
         public DeepState Deep = new DeepState();
+        /// <summary>The powers of Death March (see StreamLastStand).</summary>
+        public LastStandState LastStand = new LastStandState();
         /// <summary>Per player, for the balance report: machines that went off (Orcs), Groves planted and lost and the health they gave back (Elves).</summary>
         public int[] Blown = new int[2], GrovesPlanted = new int[2], GrovesFelled = new int[2], GroveHealed = new int[2];
 
@@ -343,7 +347,7 @@ namespace AgeOfVillages.Sim
                 if (t == null) errors.Add("houseRules.stream is missing");
                 else if (t.buildings == null || t.buildings.Count == 0) errors.Add("houseRules.stream.buildings must not be empty"); // some are added only when a match starts (wells, camps)
                 else if (t.everyTicks < 1 || t.hawkApart < 1 || t.perBuilding < 1 || t.rewardPercent < 0 || t.gatherCount < 0 || t.gatherReach < 0 || t.allTicks < 1 || t.allWaitTicks < t.allTicks || t.noonTicks < 1 || t.noonSteps < 1 || t.noonDamagePercent < 0 || t.noonShieldPercent < 0 || t.deathMarchTicks <= t.noonTicks || t.deathMarchPercent < 100 || t.deathMarchGrowPercent < 0 || t.veinGold == null || t.veinGold.Count == 0 || t.fieldFood == null || t.fieldFood.Count == 0 || t.treePercent < 1 || t.groupTicks < 0 || t.lateTicks < t.groupTicks || (d.lane != null && d.lane.sundownTicks > 0 && t.noonTicks >= d.lane.sundownTicks)) errors.Add("houseRules.stream: everyTicks, hawkApart, perBuilding and allTicks must be at least 1, allWaitTicks no less than allTicks, rewardPercent not negative, noonTicks before sundown, noonSteps at least 1, noonDamagePercent and noonShieldPercent not negative, deathMarchTicks after noonTicks, deathMarchPercent at least 100, deathMarchGrowPercent not negative, veinGold and fieldFood an amount each, treePercent at least 1, lateTicks no less than groupTicks");
-                if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamDeep.Validate(d, errors); StreamNeighbours.Validate(d, errors); StreamStone.Validate(d, errors); } // the build board, the stats, the items and the peoples
+                if (t != null) { Stream.ValidateSquads(d, errors); BuildBoard.Validate(d, errors); StreamStats.Validate(d, errors); StreamItems.Validate(d, errors); StreamOrcs.Validate(d, errors); StreamElves.Validate(d, errors); StreamDeep.Validate(d, errors); StreamNeighbours.Validate(d, errors); StreamStone.Validate(d, errors); StreamLastStand.Validate(d, errors); } // the build board, the stats, the items and the peoples
             }
             var c = r.eclipse;
             if ((seen & (int)HouseRule.Eclipse) != 0)

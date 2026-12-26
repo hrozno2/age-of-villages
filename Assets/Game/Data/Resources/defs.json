@@ -3510,6 +3510,28 @@
             {"id": "blackharvest", "name": "Black Harvest", "now": "10 riders charge down the busiest trail.", "later": "In 1 minute the town pays 150 gold, or all it has.", "soldiers": 10, "soldier": "rider", "laterTicks": 600, "goldBack": 150}
           ]}
       },
+      "lastStand": {"waitTicks": 600,
+        "buffCost": {"gold": 1000, "wood": 600, "stone": 600, "food": 600}, "spellCost": {"gold": 1000, "wood": 600, "stone": 600, "food": 600},
+        "races": [
+          {"race": "human",
+            "buff": {"name": "Dynamite Belts", "text": "Your soldiers blow up when they fall and hurt enemies and buildings around them.", "radius": 2000, "unitPercent": 25, "heroPercent": 6, "buildingPercent": 4, "hallPercent": 1},
+            "spell": {"name": "Runaway Train", "text": "A burning train races down a trail and through the enemy town.", "radius": 2500, "unitPercent": 100, "heroPercent": 40, "buildingPercent": 40, "hallPercent": 12, "speed": 500, "ticks": 900, "trail": true}},
+          {"race": "orc",
+            "buff": {"name": "Burning Boots", "text": "Your soldiers' feet are on fire. Every enemy building they run past burns.", "radius": 1500, "buildingPercent": 2, "hallPercent": 1, "ticks": 100},
+            "spell": {"name": "Mad Stampede", "text": "Burning bulls charge down every trail and into the enemy town.", "radius": 2000, "unitPercent": 70, "heroPercent": 25, "buildingPercent": 25, "hallPercent": 6, "speed": 350, "ticks": 1200}},
+          {"race": "elf",
+            "buff": {"name": "Thorn Shots", "text": "Thorns burst out of every fallen enemy and tear at enemies and buildings around it.", "radius": 2000, "unitPercent": 20, "heroPercent": 5, "buildingPercent": 4, "hallPercent": 1},
+            "spell": {"name": "The Forest Walks", "text": "A great tree rises at each of your Groves and marches on the enemy Town Hall.", "radius": 2500, "unitPercent": 60, "heroPercent": 25, "buildingPercent": 35, "hallPercent": 10, "speed": 180, "ticks": 2400}},
+          {"race": "glacian",
+            "buff": {"name": "Shatter", "text": "Every fallen enemy freezes and bursts into ice shards that cut everything around it.", "radius": 2500, "unitPercent": 30, "heroPercent": 8, "buildingPercent": 3, "hallPercent": 1},
+            "spell": {"name": "The Long Night", "text": "Enemy soldier buildings freeze shut: no new soldiers for 30 seconds.", "ticks": 300}},
+          {"race": "ancient_elf",
+            "buff": {"name": "Storm Rounds", "text": "Your ranged soldiers shoot lightning that jumps to two more enemies and a building.", "radius": 3000, "unitPercent": 60, "count": 2},
+            "spell": {"name": "Falling Sky", "text": "A lightning storm crawls across the enemy town to its Town Hall.", "radius": 4000, "unitPercent": 25, "heroPercent": 8, "buildingPercent": 8, "hallPercent": 2, "speed": 100, "ticks": 240}},
+          {"race": "hag",
+            "buff": {"name": "Not Done Yet", "text": "Each fallen soldier gets up once as a ghost that walks through walls.", "unitPercent": 50},
+            "spell": {"name": "Final Bargain", "text": "All enemy soldiers on one trail fight for you for 20 seconds.", "ticks": 200, "trail": true}}
+        ]},
       "guide": [
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Town tab."},
         {"id": "train", "amount": 0, "title": "Off the tracks", "text": "A train is coming. It runs over everybody on the tracks, yours and theirs. The small map shows where. Heroes try to step aside, soldiers do not."},

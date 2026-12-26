@@ -42,6 +42,7 @@ namespace AgeOfVillages.Sim
             for (int i = 0; i < s.Buildings.Count; i++)
                 s.Buildings[i].Hp -= StructureTakes(s, d, s.Buildings[i], hallDef, scratch.Shielded[i] ? LaneShield.ShieldedDamage(s, d, scratch.BuildingDamage[i]) : scratch.BuildingDamage[i]);
 
+            StreamLastStand.Strike(s, d); // the core game: Death March's powers
             RemoveDeadUnits(s, d);
             RemoveDeadBuildings(s, d, hallDef);
             TeamComps.ApplyPins(s, d);
@@ -148,6 +149,7 @@ namespace AgeOfVillages.Sim
                 landed = StreamStats.HitBuilding(s, d, u, s.Buildings[targetBuilding], Walls.Siege(s, d, u, def, s.Buildings[targetBuilding], damage), HitFrom.Attack);
                 scratch.BuildingDamage[targetBuilding] += landed;
             }
+            StreamLastStand.Shot(s, d, u, def, aim, targetUnit, targetBuilding, damage, scratch.UnitDamage, scratch.BuildingDamage); // Storm Rounds
             if (u.IsHero) TeamSystem.NoteDealt(s, u, StreamStats.On(s, d) ? landed : damage);
             if (u.IsHero && targetUnit >= 0 && s.Units[targetUnit].IsHero) MarkForTowers(s, d, u, s.Units[targetUnit]);
             if (def.splashRadius > 0) Splash(s, d, u, u.Owner, aim, def.splashRadius, targetUnit, damage, scratch);
@@ -292,7 +294,7 @@ namespace AgeOfVillages.Sim
         // walking on to a gate; once there is a hole it leaves the wall alone and goes in. -1 for none.
         static int PickWall(MatchState s, GameDefs d, Unit u, UnitDef def, long reachSq, List<int> avoid)
         {
-            if (!Stream.On(s) || !Walls.Active(s) || (u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle)) return -1;
+            if (!Stream.On(s) || !Walls.Active(s) || StreamLastStand.Ghost(s, u) || (u.IsHero && Teams.Of(s, u).Mode == HeroMode.Jungle)) return -1;
             int best = -1;
             long bestDist = reachSq + 1;
             for (int i = 0; i < s.Buildings.Count; i++)
