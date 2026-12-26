@@ -81,6 +81,26 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        [Test] public void TheCityHasItsPowersFromTheStartAndWaitsLonger()
+        {
+            var m = Battle("sworn", 1, "siege.standWaitTicks=900").Match;
+            var s = m.State; var d = m.Defs;
+            m.Tick();
+            Assert.IsTrue(StreamLastStand.Side(s, City).Buff, "its soldiers' power at once");
+            Assert.IsFalse(StreamLastStand.Open(s, d, 0), "the allies wait for Death March");
+            Assert.IsFalse(StreamLastStand.CanCast(s, d, City), "one wait before the first spell");
+            for (int i = 0; i < 900; i++) m.Tick();
+            Assert.IsTrue(StreamLastStand.CanCast(s, d, City));
+            int gold = s.Players[City].Gold;
+            m.Enqueue(new CastLastStand { Player = City, Lane = 0 });
+            m.Tick();
+            Assert.GreaterOrEqual(s.Players[City].Gold, gold, "it pays nothing");
+            Assert.Greater(StreamLastStand.Side(s, City).Wait, 890);
+            m.Enqueue(new BuyLastStand { Player = 0 });
+            m.Tick();
+            Assert.IsFalse(StreamLastStand.Side(s, 0).Buff);
+        }
+
         [Test, Category("Slow")] public void TheFinalBattleCanBeWonAndLost()
         {
             bool won = false, lost = false;

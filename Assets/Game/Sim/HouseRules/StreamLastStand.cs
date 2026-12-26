@@ -86,7 +86,15 @@ namespace AgeOfVillages.Sim
         public static LastStandRules Rules(GameDefs d) { return d.houseRules.stream.lastStand; }
         static LastStandState State(MatchState s) { return s.HouseRules.LastStand; }
 
-        public static bool Open(MatchState s, GameDefs d) { return State(s).Sides.Length > 0 && LaneSystem.DeathMarch(s, d); }
+        /// <summary>Whether this town may use its powers: everybody from Death March on, the final battle's city from the start.</summary>
+        public static bool Open(MatchState s, GameDefs d, int player) { return State(s).Sides.Length > 0 && (LaneSystem.DeathMarch(s, d) || Siege.StandWait(s, d, player) > 0); }
+
+        /// <summary>Whether anybody may.</summary>
+        public static bool Open(MatchState s, GameDefs d)
+        {
+            for (int p = 0; p < State(s).Sides.Length; p++) if (Open(s, d, p)) return true;
+            return false;
+        }
 
         public static StandRace Of(MatchState s, GameDefs d, int player)
         {
@@ -99,6 +107,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The spell's price now: twice the last one's.</summary>
         public static StandCost SpellCost(MatchState s, GameDefs d, int player)
         {
+            if (Siege.StandWait(s, d, player) > 0) return new StandCost();
             var c = Rules(d).spellCost;
             int times = 1 << Math.Min(10, Side(s, player).Casts);
             return new StandCost { gold = c.gold * times, wood = c.wood * times, stone = c.stone * times, food = c.food * times };
@@ -110,9 +119,9 @@ namespace AgeOfVillages.Sim
             return p.Gold / 1000 >= c.gold && p.Wood / 1000 >= c.wood && p.Stone / 1000 >= c.stone && p.Food / 1000 >= c.food;
         }
 
-        public static bool CanBuy(MatchState s, GameDefs d, int player) { return Open(s, d) && !SeatSystem.IsOut(s, player) && !Side(s, player).Buff && CanPay(s, player, Rules(d).buffCost); }
+        public static bool CanBuy(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && !Side(s, player).Buff && CanPay(s, player, Rules(d).buffCost); }
 
-        public static bool CanCast(MatchState s, GameDefs d, int player) { return Open(s, d) && !SeatSystem.IsOut(s, player) && Side(s, player).Wait == 0 && CanPay(s, player, SpellCost(s, d, player)); }
+        public static bool CanCast(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && Side(s, player).Wait == 0 && CanPay(s, player, SpellCost(s, d, player)); }
 
         static bool Has(MatchState s, GameDefs d, int player, string race) { var x = Side(s, player); return x != null && x.Buff && StreamRaces.Is(s, d, player, race); }
 
@@ -136,7 +145,7 @@ namespace AgeOfVillages.Sim
             if (k.Lane < 0 || k.Lane >= Lanes.Count(s.Map) || !CanCast(s, d, k.Player)) return true;
             Pay(s, k.Player, SpellCost(s, d, k.Player));
             Side(s, k.Player).Casts++;
-            Side(s, k.Player).Wait = Rules(d).waitTicks;
+            Side(s, k.Player).Wait = Math.Max(Rules(d).waitTicks, Siege.StandWait(s, d, k.Player));
             Tell(s, k.Player, 1, k.Lane);
             Cast(s, d, k.Player, k.Lane);
             return true;
@@ -233,6 +242,14 @@ namespace AgeOfVillages.Sim
             var st = State(s);
             st.Flashes.RemoveAll(f => f.Tick < s.Tick - Second);
             if (!Open(s, d)) return;
+            for (int p = 0; p < st.Sides.Length; p++)
+            {
+                int wait = st.Sides[p].Buff ? 0 : Siege.StandWait(s, d, p);
+                if (wait == 0) continue;
+                st.Sides[p].Buff = true; // the final battle's city: its soldiers' power at once, the first spell after one wait
+                st.Sides[p].Wait = wait;
+                Tell(s, p, 0, 0);
+            }
             foreach (var x in st.Sides) { if (x.Wait > 0) x.Wait--; if (x.Frozen > 0) x.Frozen--; }
             for (int i = st.Turned.Count - 1; i >= 0; i--)
             {
@@ -399,7 +416,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The bot saves nothing now: the soldiers' power first, then the spell as often as it can, down the trail with the most enemies.</summary>
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
-            if (!Open(s, d)) return;
+            if (!Open(s, d, player)) return;
             if (!Side(s, player).Buff) { if (CanBuy(s, d, player)) output.Add(new BuyLastStand { Player = player }); return; }
             if (!CanCast(s, d, player)) return;
             var foes = new int[Lanes.Count(s.Map)];

@@ -97,7 +97,7 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs;
             int me = runner.HumanPlayer;
             if (boundTo != m) { boundTo = m; shownTick = -1; Open = false; }
-            bool on = StreamLastStand.Open(s, d) && s.Winner == Winner.None && !SeatSystem.IsOut(s, me);
+            bool on = StreamLastStand.Open(s, d, me) && s.Winner == Winner.None && !SeatSystem.IsOut(s, me);
             Show(window, on && Open);
             bool ready = on && (StreamLastStand.CanBuy(s, d, me) || StreamLastStand.CanCast(s, d, me));
             button.EnableInClassList(BuildBoardHud.ReadyClass, ready);
