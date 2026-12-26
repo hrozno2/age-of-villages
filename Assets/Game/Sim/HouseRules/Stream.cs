@@ -61,6 +61,8 @@ namespace AgeOfVillages.Sim
         public WagonRules carrier;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
         public int brokenWallTicks, towerCap, structurePercent, hallPercent;
+        /// <summary>Soldiers (see StreamSoldiers): how many go into an enemy town together and how near they count (0: each alone); 1 when they attack the enemy's soldier buildings; 1 when they shoot the most hurt in range.</summary>
+        public int gatherCount, gatherReach, hitPosts, finishWeak;
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
@@ -230,7 +232,7 @@ namespace AgeOfVillages.Sim
             return s.HouseRules.AllTicks[b.Owner] > 0 ? s.HouseRules.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
         }
 
-        static StreamPost Post(MatchState s, int buildingId)
+        internal static StreamPost Post(MatchState s, int buildingId)
         {
             foreach (var p in s.HouseRules.Posts) if (p.Building == buildingId) return p;
             return null;

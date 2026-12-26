@@ -219,7 +219,7 @@ namespace AgeOfVillages.Sim
         // enemy under those towers; null for none) and, hunting, heroesOnly.
         static int PickUnit(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, bool defending, List<int> avoid, bool heroesOnly)
         {
-            bool backLine = def.targeting == "BackLine";
+            bool backLine = def.targeting == "BackLine", weak = !backLine && StreamSoldiers.FinishesWeak(s, d, u);
             long reachSq = reach * reach, rangeSq = (long)def.range * def.range;
             int best = -1, bestRange = 0;
             long bestDist = 0;
@@ -237,7 +237,8 @@ namespace AgeOfVillages.Sim
                 if (best >= 0)
                 {
                     var b = s.Units[best];
-                    bool better = range != bestRange ? range > bestRange
+                    bool better = weak && dist <= rangeSq && bestDist <= rangeSq && e.Hp != b.Hp ? e.Hp < b.Hp
+                        : range != bestRange ? range > bestRange
                         : dist != bestDist ? dist < bestDist
                         : e.Id < b.Id;
                     if (!better) continue;
@@ -282,7 +283,9 @@ namespace AgeOfVillages.Sim
                 if (isTower) { tower = i; towerDist = dist; }
                 else hall = i;
             }
-            return tower >= 0 ? tower : hall >= 0 ? hall : PickWall(s, d, u, def, reachSq, avoid);
+            if (tower >= 0 || hall >= 0) return tower >= 0 ? tower : hall;
+            int post = StreamSoldiers.PostTarget(s, d, u, def, reachSq);
+            return post >= 0 ? post : PickWall(s, d, u, def, reachSq, avoid);
         }
 
         // The core game (owner, 26 Dec 2026): a soldier or a hero outside a closed Town Wall attacks the section nearest to it instead of

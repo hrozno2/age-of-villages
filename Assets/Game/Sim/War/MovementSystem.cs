@@ -128,6 +128,7 @@ namespace AgeOfVillages.Sim
                     if (Sides.Hostile(s, OwnerOf(s, building), u.Owner)) u.Blocker = building;
                     return;
                 }
+                if (!defending && StreamSoldiers.Waits(s, d, u, next)) return; // the core game: into an enemy town only together
                 budget = StepToward(s, u, Geo.TileCenter(next), budget);
             }
         }
