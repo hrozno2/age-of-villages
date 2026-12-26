@@ -193,12 +193,13 @@ namespace AgeOfVillages.View.Tests
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
             float scale = Time.timeScale; Time.timeScale = Mathf.Min(1f, scale);
-            yield return Frames(8);
-            var top = Read(rt, w, h);
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             var before = cam.targetTexture;
-            cam.targetTexture = ground; cam.Render(); cam.targetTexture = before;
+            cam.targetTexture = ground; // the HUD places its labels by the camera's own picture size
+            yield return Frames(8);
+            var top = Read(rt, w, h);
+            cam.Render(); cam.targetTexture = before;
             var under = Read(ground, w, h);
             var a = under.GetPixels32(); var b = top.GetPixels32();
             for (int i = 0; i < a.Length; i++)

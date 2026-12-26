@@ -12,14 +12,11 @@ down the trails by themselves. Five heroes ride along, and they take orders from
 a better gun, send it out with a carrier and hope nobody shoots the carrier. The first Town Hall to fall loses.
 
 You play against the computer, through a campaign of 32 regions, or with and against up to three friends on the same
-network. Most matches are over in about 20 minutes.
+network. An even match takes about 45 minutes.
 
 **[Download it for Mac, Windows or Linux](https://github.com/hrozno2/age-of-villages/releases/latest)**, unzip it and run
 it. The first time, a Mac blocks it like any stranger, and Windows may too; [here is what to press](#good-to-know). It is
 free, there is no account and there are no ads, and it sends nothing home.
-
-*This page shows version 0.5.0, which is nearly ready. Today you get 0.4.0, an earlier and plainer cut of the same game.
-When 0.5.0 is out, your game fetches it by itself.*
 
 ![Two armies meet at a trail tower](docs/screenshots/battle.jpg)
 
