@@ -197,8 +197,13 @@ namespace AgeOfVillages.View.Tests
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             var before = cam.targetTexture;
             cam.targetTexture = ground; // the HUD places its labels by the camera's own picture size
-            yield return Frames(8);
+            yield return Frames(2);
+            // Unity turns the world's height into the panel's by the window's height, which is not this picture's.
+            var labels = doc.rootVisualElement.Q("world-labels");
+            if (labels != null) labels.style.translate = new Translate(0f, (h - UnityEngine.Screen.height) * labels.panel.visualTree.layout.height / h);
+            yield return Frames(6);
             var top = Read(rt, w, h);
+            if (labels != null) labels.style.translate = StyleKeyword.Null;
             cam.Render(); cam.targetTexture = before;
             var under = Read(ground, w, h);
             var a = under.GetPixels32(); var b = top.GetPixels32();

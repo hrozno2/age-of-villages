@@ -43,11 +43,10 @@ free, there is no account and there are no ads, and it sends nothing home.
   grizzly. Your play style decides which of them you get. They walk by themselves; you choose the trail.
 - **Arm the heroes.** There are 36 items, and your play style decides which of the big ones your Hero Shop makes: the
   Buffalo Gun, the Undertaker's Flask, or a Pine Box for the day a hero should have died.
-- **Take the land outside.** A mine far from home brings up to twice the gold a load, if the hauler makes it back. Break a
-  trail tower and your soldiers for that trail start farther forward.
-- **Play dirty.** Have a train drop 16 soldiers at the front. Lock up an enemy hero who falls in your town: the jail keeps
-  them twice as long as usual, unless friends break in. Or stay honest and build a monastery: every relic your heroes bring
-  home pays gold.
+- **Take the land outside.** The fields and gold veins far from home hold several times as much as the ones by your town, if
+  the haulers make it back. Break a trail tower and your soldiers for that trail start farther forward.
+- **Play dirty.** Send a whole train of soldiers down one trail. Come up out of the ice halfway to the enemy. Or sign a hag's
+  bargain: power now, the bill later.
 
 ![A town with its wall up](docs/screenshots/town.jpg)
 
@@ -86,7 +85,7 @@ what they say: with Dead Enemies Join You, one in eight of them does.
 | Ancient Elves | The Grid: linked buildings give soldiers a spark that jumps to a second enemy | Lightning Soldiers, Shielded Soldiers, Jumping Soldiers |
 | Hag Covens | Bargains: 300 gold now, 400 back in three minutes | Curses and Cures, Dead Enemies Join You, Gold for Your Dead |
 
-![Choosing a play style](docs/screenshots/choice.jpg)
+![Choosing a people and its faction](docs/screenshots/choice.jpg)
 
 ## Five maps
 
