@@ -594,7 +594,7 @@ namespace AgeOfVillages.Sim
         }
 
         // The trail where the enemy has the most soldiers near the bot's own next tower, if that is more than its own there; -1 for none.
-        static int Pushed(MatchState s, GameDefs d, int player)
+        internal static int Pushed(MatchState s, GameDefs d, int player)
         {
             int best = -1, bestGap = 0;
             long near = 16L * Geo.Tile * 16L * Geo.Tile;

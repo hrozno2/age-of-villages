@@ -69,6 +69,8 @@ namespace AgeOfVillages.Sim
             }
             if (posts >= 3 && s.HouseRules.AllWait[player] == 0)
             {
+                int pushed = Stream.Pushed(s, d, player); // defend first: an empty trail costs the Town Hall
+                if (pushed >= 0) return new NextStep { Kind = StepKind.All, Subject = pushed, Text = PlayHints.LaneNames[pushed] + " is being overrun: send everybody there.", Button = "All there" };
                 int lane = Stream.WeakTrail(s, d, player);
                 if (lane >= 0) return new NextStep { Kind = StepKind.All, Subject = lane, Text = PlayHints.LaneNames[lane] + " looks weakest: send everybody there.", Button = "All there" };
             }
@@ -76,9 +78,13 @@ namespace AgeOfVillages.Sim
         }
 
         // The next field or vein once every one of the town's is used up, and a Depot by a good one that has none near.
+        const int ShortStone = 100000, PlentyElse = 800000; // milli-units: 100 stone, 800 wood and gold
         static NextStep LandStep(MatchState s, GameDefs d, int player)
         {
             if (!Land.On(s)) return default(NextStep);
+            var p = s.Players[player];
+            if (p.Stone < ShortStone && p.Wood > PlentyElse && p.Gold > PlentyElse && !Building(s, player, d, "quarry") && Land.FreeSite(s, d, player, Resource.Stone) >= 0)
+                return Place(s, d, player, "quarry", "Stone is all you lack: another Quarry brings more.");
             foreach (var kind in new[] { Resource.Food, Resource.Gold })
             {
                 string camp = kind == Resource.Food ? "homestead" : "mine";
