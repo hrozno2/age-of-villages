@@ -305,12 +305,13 @@ namespace AgeOfVillages.View
                 case "Chain":
                 {
                     var from = chest + Vector3.up * 0.9f;
-                    effects.Spark(from, 0.9f, Palette.Electric);
+                    var glow = heroId == PlaceholderModels.DrifterId ? Horror : Palette.Electric;
+                    effects.Spark(from, 0.9f, glow);
                     for (int k = 0; k < n; k++)
                     {
                         var target = points[k];
-                        effects.Shot(from, target, CombatEffects.Kind.Arc, Palette.Electric, k * 0.08f);
-                        effects.Spark(target, 0.7f, Palette.Electric, k * 0.08f);
+                        effects.Shot(from, target, CombatEffects.Kind.Arc, glow, k * 0.08f);
+                        effects.Spark(target, 0.7f, glow, k * 0.08f);
                         var ground = target; ground.y = WorldGround.Height(target.x, target.z);
                         effects.Scorch(ground, 0.4f, k * 0.08f);
                         from = target;
@@ -321,6 +322,13 @@ namespace AgeOfVillages.View
                 {
                     var target = n > 0 ? Ground(points[0]) : at;
                     float r = Mathf.Max(1f, radius);
+                    if (heroId == PlaceholderModels.SmithId) // a hammer on the ground, nothing thrown
+                    {
+                        effects.Ring(target, r, Rope, 0.5f);
+                        effects.Dust(target, 1f, 10);
+                        effects.Spark(target + Vector3.up * 0.3f, 0.9f, Brass);
+                        break;
+                    }
                     effects.Dynamite(muzzle + Vector3.up * 0.3f, target, r, 0.55f);
                     break;
                 }
@@ -363,6 +371,7 @@ namespace AgeOfVillages.View
 
         static Vector3 Ground(Vector3 p) { p.y = WorldGround.Height(p.x, p.z); return p; }
 
+        static readonly Color Horror = new Color(0.45f, 1f, 0.55f); // the Haunted Wizard's green
         static readonly Color Brass = new Color(1f, 0.78f, 0.3f);
         static readonly Color Rope = new Color(1f, 0.85f, 0.5f);
 

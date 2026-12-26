@@ -36,8 +36,8 @@ namespace AgeOfVillages.View.Tests
             foreach (var w in d.frontier.wells.kinds) Assert.IsTrue(t.Well(w.building.id, out _), "well " + w.building.id);
             foreach (var e in d.mapEvents.events) Assert.IsTrue(t.MapEvent(e.id, out _), "map event " + e.id);
             var cast = new HashSet<Sound>();
-            // The five heroes from the 26 Dec round cast abilities of a kind another hero has, and sound like it.
-            var alike = new HashSet<string> { "drifter", "singer", "riverpirate", "peacekeeper", "wantedman" };
+            // The seven heroes from the 26 Dec round cast abilities of a kind another hero has, and sound like it.
+            var alike = new HashSet<string> { "drifter", "singer", "riverpirate", "peacekeeper", "wantedman", "smith", "oathkeeper" };
             foreach (var h in d.heroes)
             {
                 var sound = t.AbilityOf(h.ability.id, h.ability.kind);

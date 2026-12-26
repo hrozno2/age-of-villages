@@ -14,7 +14,7 @@ namespace AgeOfVillages.View
         {
             PlaceholderModels.MarshalId, PlaceholderModels.PreacherId, PlaceholderModels.TinkererId, PlaceholderModels.ProspectorId,
             PlaceholderModels.OutlawId, PlaceholderModels.WranglerId, PlaceholderModels.SapperId, PlaceholderModels.SawbonesId,
-            PlaceholderModels.DrifterId, PlaceholderModels.SingerId, PlaceholderModels.RiverPirateId, PlaceholderModels.PeacekeeperId, PlaceholderModels.WantedManId,
+            PlaceholderModels.DrifterId, PlaceholderModels.SingerId, PlaceholderModels.RiverPirateId, PlaceholderModels.PeacekeeperId, PlaceholderModels.WantedManId, PlaceholderModels.SmithId, PlaceholderModels.OathkeeperId,
         };
 
         /// <summary>Who stands for a people on its plate: the hero that suits its tale best.</summary>

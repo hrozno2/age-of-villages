@@ -57,7 +57,7 @@ namespace AgeOfVillages.View
             {
                 case "marshal": case "preacher": case "tinkerer": case "prospector": case "outlaw":
                 case "wrangler": case "sapper": case "sawbones":
-                case "drifter": case "singer": case "riverpirate": case "peacekeeper": case "wantedman": return "icon-p-" + id;
+                case "drifter": case "singer": case "riverpirate": case "peacekeeper": case "wantedman": case "smith": case "oathkeeper": return "icon-p-" + id;
                 default: return "icon-i-people";
             }
         }
@@ -67,12 +67,13 @@ namespace AgeOfVillages.View
             switch (HeroId(d, heroDef))
             {
                 case "marshal": case "wantedman": return "icon-ab-fan";
-                case "preacher": case "singer": return "icon-ab-hymn";
+                case "preacher": case "singer": case "oathkeeper": return "icon-ab-hymn";
                 case "tinkerer": case "drifter": return "icon-ab-chain";
                 case "prospector": return "icon-ab-dyn";
                 case "outlaw": case "riverpirate": return "icon-ab-ambush";
                 case "wrangler": case "peacekeeper": return "icon-ab-lasso";
                 case "sapper": return "icon-ab-keg";
+                case "smith": return "icon-ab-hammer";
                 case "sawbones": return "icon-ab-surgery";
                 default: return "icon-i-sun";
             }
@@ -114,11 +115,13 @@ namespace AgeOfVillages.View
                 case "wrangler": return Hex(0xD2589E);
                 case "sapper": return Hex(0x93A043);
                 case "sawbones": return Hex(0xEDE6D6);
-                case "drifter": return Hex(0xE08A3C);
-                case "singer": return Hex(0xE8A0C0);
+                case "drifter": return Hex(0x5B7BD0);
+                case "singer": return Hex(0xB07AC8);
                 case "riverpirate": return Hex(0x3FA58C);
                 case "peacekeeper": return Hex(0xB9C4CF);
                 case "wantedman": return Hex(0xA8744A);
+                case "smith": return Hex(0xD08050);
+                case "oathkeeper": return Hex(0xF0D27A);
                 default: return Neutral;
             }
         }

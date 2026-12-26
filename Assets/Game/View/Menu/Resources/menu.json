@@ -58,17 +58,17 @@
     },
     {
       "id": "drifter",
-      "role": "Mage - loose fire",
-      "fights": "Fragile and quick on the feet. Wild spark jumps between two foes and burns them badly.",
-      "town": "The Drifter never learned magic, it just comes out. A Tesla Workshop and the ability power items give it somewhere to go.",
-      "enemy": "Their Drifter burns whoever stands still: spread out, then ride the Drifter down."
+      "role": "Mage - old horrors",
+      "fights": "Fragile and quick on the feet. Old horror leaps from one mind to the next and hurts both badly.",
+      "town": "Ability power first: the stronger the Wizard, the bigger the thing that answers.",
+      "enemy": "Their Wizard punishes a crowd: spread out, then ride the Wizard down."
     },
     {
       "id": "singer",
-      "role": "Support - healer",
+      "role": "Support - bard",
       "fights": "Stays close and sings Last call: smaller mending than the Preacher's Hymn, but far more often.",
       "town": "Coats and mana keep the song going; the Hero Shop does the rest.",
-      "enemy": "Their Singer keeps a losing fight alive: catch the voice first."
+      "enemy": "Their Bard keeps a losing fight alive: catch the voice first."
     },
     {
       "id": "riverpirate",
@@ -90,6 +90,20 @@
       "fights": "Shorter reach than the Marshal and more punch: Both barrels tears into two targets at once.",
       "town": "Weapons, and a tank to walk behind. Gold spent here comes back as fallen towers.",
       "enemy": "Their Wanted Man has to come close to shoot: make him pay for the walk."
+    },
+    {
+      "id": "smith",
+      "role": "Diver - hammer",
+      "fights": "Runs in on coffee and swings: Hammer blow stuns everybody round it, and a Fresh pot scalds soldiers and mends friends.",
+      "town": "Health and boots first, so the Smith arrives and stays. After that, anything that makes the hammer heavier.",
+      "enemy": "Their Smith has to reach you to matter: shoot early, and do not stand in a bunch."
+    },
+    {
+      "id": "oathkeeper",
+      "role": "Tank - paladin",
+      "fights": "Holds the front with sword and shield, and mends hurt friends close by with Lay on hands.",
+      "town": "Health and armour first. The longer the Oathkeeper stands, the more friends walk home.",
+      "enemy": "Their Oathkeeper heals only from close by: pull the others away, or bring the sword down first."
     }
   ],
   "fallback": {

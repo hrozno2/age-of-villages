@@ -169,22 +169,25 @@ def sawbones():
 
 
 def drifter():
-    # The torn hat with its drooping brim, the high scarf, a ball of fire over the hand.
-    i = Icon(); i.shoulders(14, 31); i.oval(18, 25, 5.8, 6.4)
-    i.poly([(9, 29), (18, 27.5), (27, 29), (28, 34), (18, 36), (8, 34)], (224, 138, 60), 0.6)
-    i.poly([(11.5, 17), (13.5, 6), (17.5, 8), (22, 4.5), (24.5, 17)]); i.brim(17, 14.5, -3.2, 2.6)
-    i.oval(34, 25, 4.6, 5, (224, 138, 60), 0.8); i.poly([(30.5, 23), (33, 12), (35, 17), (38, 13.5), (37.8, 23)], (255, 206, 84), 0)
+    # The Haunted Wizard: the tall hat bent at the top, pointed ears, the green eye over the hand, a feeler behind.
+    i = Icon(); i.shoulders(14, 32)
+    i.line([(5, 40), (2.6, 30), (5.5, 21), (9.5, 19)], 2.4, (150, 110, 190))
+    i.poly([(10.5, 24), (4.6, 20.4), (11, 27.6)], WHITE, 0.4); i.poly([(25.5, 24), (31.4, 20.4), (25, 27.6)], WHITE, 0.4)
+    i.oval(18, 26, 5.8, 6.4)
+    i.poly([(11, 18.5), (14.6, 7.5), (13, 3.4), (6, 2.6), (15.5, 0.6), (20.5, 4), (25, 18.5)]); i.poly([(11.8, 15.6), (24.2, 15.6), (25, 18.6), (11, 18.6)], (91, 123, 208), 0)
+    i.brim(18.4, 15, -1.6, 2.4)
+    i.oval(34, 30, 5.2, 5.2, (120, 230, 130), 0.9); i.oval(34, 30, 1.3, 3.8, DARK, 0)
     return i
 
 
 def singer():
-    # The piled hair with a fan of feathers, the boa round the neck, a beauty spot.
-    i = Icon(); i.shoulders(12, 33); i.oval(20, 24, 5.8, 6.6)
-    for x, y in ((27, 3), (33, 6), (36.5, 12)):
-        i.line([(25, 15), (x, y)], 3.2, (232, 160, 192), 0.6)
-    i.oval(20, 14, 8.4, 6, WHITE, 0.6); i.oval(15, 9, 5, 4.4, WHITE, 0.3); i.oval(23, 8, 5.4, 4.8, WHITE, 0.3)
-    i.line([(8, 34), (14, 31.5), (20, 33.6), (26, 31.5), (32, 34)], 4.6, (232, 160, 192), 0.6)
-    i.oval(23.4, 27, 0.8, 0.8, DARK, 0)
+    # The Bard: the wide hat pulled down on one side, its long feather, white hair, the lute's neck.
+    i = Icon(); i.shoulders(13, 32.5)
+    i.line([(27, 41), (36, 19)], 2.2, COPPER); i.line([(34, 19.6), (38.6, 21.4)], 1.2, COPPER, 0.2); i.line([(35, 16.6), (39, 18.2)], 1.2, COPPER, 0.2)
+    i.poly([(9.4, 18), (26.6, 18), (28, 33), (23, 31), (18, 34), (13, 31), (8, 33)]); i.oval(18, 25, 5.4, 6.4, WHITE, 1.0)
+    i.line([(23, 10), (30, 3.4), (37.6, 5)], 3.4, (236, 176, 70), 0.7)
+    i.poly([(2, 21.4), (6, 13), (14, 8), (22, 7.4), (27, 11), (33.6, 14.6), (26, 17.6), (14, 19.4)])
+    i.line([(8.6, 16.6), (26, 12.6)], 1.8, (176, 122, 200), 0)
     return i
 
 
@@ -218,8 +221,34 @@ def wantedman():
     return i
 
 
+def smith():
+    # The Coffee Smith: goggles up on a cap, the great moustache, the boiler's pipe steaming, the hammer.
+    i = Icon(); i.shoulders(16, 32)
+    i.line([(6, 40), (6, 12)], 3, COPPER); i.line([(3, 11), (9, 11)], 1.8, COPPER, 0.2)
+    i.line([(6, 7.6), (4.4, 5.4), (7, 3.4), (5.6, 1.4)], 1.3, WHITE, 0.4)
+    i.line([(34, 41), (34, 14)], 1.8, ROPE); i.poly([(28.4, 5), (39.4, 5), (39.4, 14.6), (28.4, 14.6)], (175, 184, 194), 0.8)
+    i.oval(19, 24, 6.8, 6.6)
+    i.poly([(19 + 8.2 * math.cos(t), 19 - 9 * math.sin(t)) for t in np.linspace(0, math.pi, 30)], WHITE, 0.8)
+    for x in (15.6, 22.4):
+        i.oval(x, 16, 3.1, 3.1, DARK, 0); i.oval(x, 16, 2, 2, BRASS, 0)
+    i.line([(19, 27.4), (13.4, 30), (8.8, 27.4)], 3, COPPER, 0.5); i.line([(19, 27.4), (24.6, 30), (29.2, 27.4)], 3, COPPER, 0.5)
+    return i
+
+
+def oathkeeper():
+    # The Oathkeeper: the winged helmet with its nose guard, the braided beard, the sword up.
+    i = Icon(); i.shoulders(17, 32)
+    i.line([(35.6, 26), (35.6, 6)], 3, WHITE); i.poly([(34.1, 6.4), (35.6, 2.4), (37.1, 6.4)], WHITE, 0); i.line([(31.4, 27), (39.4, 27)], 2, BRASS, 0.4); i.line([(35.6, 28.6), (35.6, 34)], 1.8, ROPE, 0.2)
+    i.poly([(10, 19), (2.4, 5), (8.6, 7), (13, 13)]); i.poly([(27, 19), (31.6, 5), (27.6, 7), (24, 13)])
+    i.oval(18.5, 24, 6.4, 6)
+    i.poly([(11, 24.6), (15, 27.4), (18.5, 26.4), (22, 27.4), (26, 24.6), (25, 32), (22.6, 39.5), (19.4, 33), (17.6, 33), (14.4, 39.5), (12, 32)], COPPER, 0.6)
+    i.poly([(18.5 + 8.4 * math.cos(t), 20 - 11 * math.sin(t)) for t in np.linspace(0, math.pi, 30)])
+    i.poly([(10, 17.6), (27, 17.6), (27, 20.2), (10, 20.2)], BRASS, 0); i.poly([(17.4, 20), (19.6, 20), (19.2, 26), (17.8, 26)], BRASS, 0.2)
+    return i
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "Assets/Game/View/Art/Icons"
     for fn in (marshal, preacher, tinkerer, prospector, outlaw, wrangler, sapper, sawbones,
-               drifter, singer, riverpirate, peacekeeper, wantedman):
+               drifter, singer, riverpirate, peacekeeper, wantedman, smith, oathkeeper):
         fn().save(os.path.join(out, "p-%s.png" % fn.__name__))

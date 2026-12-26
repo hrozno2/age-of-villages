@@ -22,7 +22,7 @@ namespace AgeOfVillages.View.Tests
     public class UnitSheetTest
     {
         static readonly string[] Soldiers = { "deputy", "gunslinger", "rider", "sparker", "builder" };
-        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones", "drifter", "singer", "riverpirate", "peacekeeper", "wantedman" };
+        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones", "drifter", "singer", "riverpirate", "peacekeeper", "wantedman", "smith", "oathkeeper" };
         static readonly string[] Wild = { "coyote", "grizzly", "lanterneye", "mudjaw", "hollowback", "thunderbird" };
 
         static string Folder { get { return System.Environment.GetEnvironmentVariable("AOV_UNIT_SHEETS"); } }

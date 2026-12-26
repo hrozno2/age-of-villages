@@ -19,7 +19,7 @@ namespace AgeOfVillages.View.Tests
     //   <tag>verts.txt   vertex counts
     public class HeroSheetTest
     {
-        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones", "drifter", "singer", "riverpirate", "peacekeeper", "wantedman" };
+        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones", "drifter", "singer", "riverpirate", "peacekeeper", "wantedman", "smith", "oathkeeper" };
         static readonly string[] Races = { "", "elf", "orc", "glacian" };
         const int ShotLayer = 30;
 

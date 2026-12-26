@@ -50,7 +50,7 @@ free, there is no account and there are no ads, and it sends nothing home.
 
 ![A town with its wall up](docs/screenshots/town.jpg)
 
-## Thirteen heroes
+## Fifteen heroes
 
 The match deals each side a posse of five, and they pick their own fights.
 
@@ -64,11 +64,13 @@ The match deals each side a posse of five, and they pick their own fights.
 | The Preacher | Sings a hymn that mends everybody nearby |
 | The Sawbones | Patches up the badly hurt behind the line |
 | The Sapper | Walks up to your tower and leaves a powder keg under it |
-| The Drifter | Throws a wild spark that jumps from one enemy to the next |
-| The Saloon Singer | Calls last orders, and everybody nearby feels better |
+| The Haunted Wizard | Lets an old horror leap from one mind to the next |
+| The Bard | Plays one more song, and everybody nearby feels better |
 | The River Pirate | Lies in wait beside the trail, then boards you |
 | The Peacekeeper | Claps an enemy hero in irons and pulls them in |
 | The Wanted Man | Gives one target both barrels |
+| The Coffee Smith | Runs in on the ninth cup and stuns a crowd with a hammer |
+| The Oathkeeper | Holds the front with a sword and heals whoever stands close |
 
 ## Six peoples, eighteen play styles
 

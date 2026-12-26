@@ -103,7 +103,10 @@ namespace AgeOfVillages.View
                 case PlaceholderModels.WranglerId: eyes = 0.76f; span = 0.46f; return;
                 case PlaceholderModels.SapperId: eyes = 0.74f; span = 0.46f; return;
                 case PlaceholderModels.SawbonesId: eyes = 0.72f; span = 0.50f; return;
-                case PlaceholderModels.SingerId: eyes = 0.70f; span = 0.50f; return;
+                case PlaceholderModels.DrifterId: eyes = 0.67f; span = 0.54f; return;
+                case PlaceholderModels.SingerId: eyes = 0.72f; span = 0.50f; return;
+                case PlaceholderModels.SmithId: eyes = 0.77f; span = 0.52f; return;
+                case PlaceholderModels.OathkeeperId: eyes = 0.70f; span = 0.52f; return;
                 case PlaceholderModels.RiverPirateId: eyes = 0.76f; span = 0.48f; return;
                 default: eyes = 0.75f; span = 0.48f; return;
             }

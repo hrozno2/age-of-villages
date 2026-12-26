@@ -1426,6 +1426,14 @@
    "sound": "weapon.rifle"
   },
   {
+   "id": "smith",
+   "sound": "hit.pick"
+  },
+  {
+   "id": "oathkeeper",
+   "sound": "hit.sabre"
+  },
+  {
    "id": "coyote",
    "sound": "monster.coyote"
   },

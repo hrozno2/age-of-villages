@@ -60,7 +60,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The carrier that takes finished items to the front by itself; what it carries is lost with it.</summary>
         public WagonRules carrier;
         /// <summary>Ticks a broken town wall cannot be rebuilt, and the town's building ground by hall tier.</summary>
-        public int brokenWallTicks, towerCap, structurePercent;
+        public int brokenWallTicks, towerCap, structurePercent, hallPercent;
         /// <summary>Soldier buildings and workshops: at most kindCap of each, and each further copy copyPercent dearer than the one before.</summary>
         public int kindCap, copyPercent;
         /// <summary>Heroes: how far and how much their shots hit the soldiers round the target, the percent their abilities do more, and how near a hero leads soldiers and by how much.</summary>
