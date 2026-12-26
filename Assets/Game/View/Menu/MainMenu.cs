@@ -88,7 +88,7 @@ namespace AgeOfVillages.View
             nav.Moved = tip.Follow;
             FrontendUi.Nav = nav;
             ShowTitle();
-            if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowLessons(); } // a lesson goes back to the list
+            if (MatchLaunch.OpenLessons) { MatchLaunch.OpenLessons = false; ShowTutorials(); } // a lesson goes back to the list
             if (MatchLaunch.OpenLan) { MatchLaunch.OpenLan = false; if (LanGame.State == LanGame.Phase.Lobby) ShowLanLobby(); else ShowLanJoin(); } // a LAN match back to its people
             if (CampaignBattle.ReturnToCampaign && CampaignScreens.Factory != null) ShowCampaign(); // the campaign screen takes the flag
             // The scene opens from black.
@@ -176,7 +176,7 @@ namespace AgeOfVillages.View
             list.Add(FrontendUi.Button("menu-quit", "Quit", MatchLaunch.Quit, false, "fe-item"));
             // The smaller things, two a row under the board's rule.
             var links = MenuUi.Box("fe-links", board);
-            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", StartGuided, false, "fe-link")); // the guided match; the old lessons are off the menu
+            links.Add(FrontendUi.Button("menu-tutorial", "Tutorial", ShowTutorials, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-testing", "Testing map", ShowTesting, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-load", "Load a save", ShowLoad, false, "fe-link"));
             links.Add(FrontendUi.Button("menu-lan", "Join a LAN game", ShowLanJoin, false, "fe-link"));

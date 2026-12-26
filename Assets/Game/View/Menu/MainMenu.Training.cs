@@ -1,5 +1,6 @@
 using AgeOfVillages.Sim;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View
 {
@@ -46,15 +47,57 @@ namespace AgeOfVillages.View
             });
         }
 
-        /// <summary>The title's Tutorial: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
-        public void StartGuided()
+        /// <summary>The title's Tutorial: the first match, and under it the advanced lessons, one for each people.</summary>
+        public void ShowTutorials()
+        {
+            if (defs == null) return;
+            Showing = Screen.Lessons;
+            var card = OpenCenter("fe-sheet fe-campaign campaign-pick", "menu-tutorials");
+            FrontendArt.Trim(card);
+            Head(card, "Tutorial", "Real matches with a list of things to try. Nothing on the list is an order.");
+            var first = Lessons.Find(Lessons.First);
+            var top = FrontendUi.Card("lesson-" + first.id, "fe-race sk-people ls-first", () => StartLesson(first));
+            MenuUi.Text(first.name, "ls-name", top);
+            MenuUi.Text(first.learn + (Lessons.Won(first.id) ? "  You have won it." : ""), "ls-text", top);
+            card.Add(top);
+            MenuUi.Text("Advanced: one way to win for each people", "fe-key-label sk-raceline", card);
+            var grid = MenuUi.Box("ls-grid", card);
+            foreach (var l in Lessons.All)
+            {
+                if (l == first) continue;
+                var lesson = l;
+                var b = FrontendUi.Card("lesson-" + l.id, "fe-race sk-people ls-card", () => StartLesson(lesson));
+                var head = MenuUi.Box("ls-head", b);
+                var emblem = new StyleEmblem("sk-faction__emblem");
+                emblem.Set(FactionCards.Find(defs, l.race, l.faction));
+                head.Add(emblem);
+                var names = MenuUi.Box("sk-faction__names", head);
+                MenuUi.Text(l.name, "ls-name", names);
+                MenuUi.Text(RaceUnlocks.Name(l.race) + ", " + FactionName(l.faction) + (Lessons.Won(l.id) ? "  (won)" : ""), "ls-who", names);
+                MenuUi.Text(l.idea, "ls-idea", b);
+                MenuUi.Text(l.learn, "ls-text", b);
+                MenuUi.Text("What beats it: " + l.weak, "ls-weak", b);
+                foreach (var e in b.Query<VisualElement>().ToList()) if (e != b) e.pickingMode = PickingMode.Ignore;
+                grid.Add(b);
+            }
+            var foot = MenuUi.Box("menu-row menu-row--end campaign-own__foot", card);
+            foot.Add(FrontendUi.Button("menu-lessons-back", "Back", ShowTitle, false));
+            FrontendArt.Skin(card);
+        }
+
+        /// <summary>The first match straight away (the offer before the first Skirmish).</summary>
+        public void StartGuided() { StartLesson(Lessons.Find(Lessons.First)); }
+
+        void StartLesson(Lesson l)
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             const int seed = 1;
-            var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", "Against an easy town.  Saddling the posse...");
-            info.Heading = "Tutorial";
-            info.Objective = "Win a real match. The deputy explains one thing at a time, when it comes up; skip the tips whenever you like.";
-            Leave(() => MatchLaunch.StartGuided(seed), info);
+            bool first = l.id == Lessons.First;
+            var info = LoadingScreen.ForMatch(this, MapLayout.Badlands, seed, "", "", l.idea);
+            info.Heading = first ? "Tutorial" : "Advanced lesson";
+            info.Title = l.name;
+            info.Objective = l.learn;
+            Leave(() => MatchLaunch.StartLesson(l, seed), info);
         }
 
         /// <summary>The testing map: pick a people, one of its factions and a map (<see cref="TestMatch"/>); the enemy does nothing there.</summary>

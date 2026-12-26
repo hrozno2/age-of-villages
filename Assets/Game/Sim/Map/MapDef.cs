@@ -80,6 +80,23 @@ namespace AgeOfVillages.Sim
         /// <summary>The same map with a copy of its tiles, for a match that changes them.</summary>
         internal MapDef WithOwnTiles() { var m = (MapDef)MemberwiseClone(); m.Tiles = (Terrain[])Tiles.Clone(); return m; }
 
+        /// <summary>The core game's map: no great monster (set aside by the owner, docs/superpowers/LATER.md). Where a camp stands on
+        /// its mirror spot, one like it takes its place, so both towns have as many; else the spot stays empty.</summary>
+        internal MapDef WithoutBoss()
+        {
+            if (Camps == null) return this;
+            var m = (MapDef)MemberwiseClone();
+            var camps = new System.Collections.Generic.List<CampSite>();
+            foreach (var c in Camps)
+            {
+                string kind = c.Kind;
+                if (kind == BadlandsFamily.Boss) kind = System.Array.Find(Camps, t => t.Pos.X == Width - 1 - c.Pos.X && t.Pos.Y == Height - 1 - c.Pos.Y).Kind;
+                if (kind != null && kind != BadlandsFamily.Boss) camps.Add(new CampSite { Pos = c.Pos, Kind = kind });
+            }
+            m.Camps = camps.ToArray();
+            return m;
+        }
+
         public bool InBounds(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < Height; }
 
         public Terrain At(int x, int y) { return Tiles[y * Width + x]; }

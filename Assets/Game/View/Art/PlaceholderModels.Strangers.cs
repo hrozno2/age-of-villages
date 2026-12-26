@@ -21,7 +21,7 @@ namespace AgeOfVillages.View
             var coat = new Cloth { At = new Vector3(0f, 0.1f, 0f), Hem = new Vector2(0.225f, 0.19f), Top = new Vector2(0.14f, 0.095f), Height = 0.42f, Sides = 12, From = 26f, To = 334f, Sweep = 0.12f, Ragged = 0.05f };
             Hang(coat, Swatch.Weathered);
             var poncho = new Cloth { At = new Vector3(0f, 0.31f, 0f), Hem = new Vector2(0.3f, 0.26f), Top = new Vector2(0.09f, 0.08f), Height = 0.28f, Sides = 12, Sweep = 0.05f, Ragged = 0.05f };
-            Hang(poncho, team);
+            Hang(poncho, Swatch.Copper);
             Stripe(poncho, 0.22f, 0.32f, Swatch.Hay);
             if (!lite) Stripe(poncho, 0.5f, 0.56f, dark);
             // The scarf wound high, one end blown behind.
@@ -55,11 +55,11 @@ namespace AgeOfVillages.View
             // The skirts: three tiers of a wide bell, and a train behind.
             for (int i = 0; i < 3; i++)
             {
-                var tier = new Cloth { At = new Vector3(0f, 0.05f + i * 0.085f, 0f), Hem = new Vector2(0.29f - i * 0.05f, 0.27f - i * 0.05f), Top = new Vector2(0.2f - i * 0.05f, 0.18f - i * 0.05f), Height = 0.13f, Sides = 14, Sweep = i == 0 ? 0.1f : 0.04f };
-                Hang(tier, i == 1 ? dark : team);
+                var tier = new Cloth { At = new Vector3(0f, 0.05f + i * 0.085f, 0f), Hem = new Vector2(0.34f - i * 0.06f, 0.32f - i * 0.06f), Top = new Vector2(0.2f - i * 0.05f, 0.18f - i * 0.05f), Height = 0.13f, Sides = 14, Sweep = i == 0 ? 0.1f : 0.04f };
+                Hang(tier, i == 1 ? Swatch.FeltBlack : Swatch.PlumCanvas);
                 Stripe(tier, 0f, 0.14f, Swatch.Canvas);
             }
-            Trunk(0.31f, new Vector2(0.092f, 0.072f), new Vector2(0.125f, 0.085f), 0.24f, team);
+            Trunk(0.31f, new Vector2(0.092f, 0.072f), new Vector2(0.125f, 0.085f), 0.24f, Swatch.PlumCanvas);
             Belt(0.315f, 0.1f, 0.08f, 0.045f, Swatch.FeltBlack);
             if (!lite) Loops(new Vector3(0f, 0.5f, 0.09f), new Vector3(0f, 0.38f, 0.082f), 4, new Vector3(0.03f, 0.008f, 0.012f), Swatch.Canvas);
             // The boa: a fat ring of feathers on the shoulders, its ends hanging in front.
@@ -96,7 +96,7 @@ namespace AgeOfVillages.View
             Belt(0.31f, 0.125f, 0.09f, 0.07f, Swatch.Cactus, Swatch.GoldFleck);
             f.Beam(new Vector3(0.1f, 0.33f, 0.07f), new Vector3(0.14f, 0.14f, 0.09f), 0.045f, Swatch.Cactus);
             var coat = new Cloth { At = new Vector3(0f, 0.12f, 0f), Hem = new Vector2(0.29f, 0.24f), Top = new Vector2(0.155f, 0.1f), Height = 0.45f, Sides = 12, From = 34f, To = 326f, Sweep = 0.16f };
-            Hang(coat, team);
+            Hang(coat, Swatch.Cactus);
             Stripe(coat, 0f, 0.1f, Swatch.GoldFleck);
             if (!lite)
             {
@@ -108,8 +108,8 @@ namespace AgeOfVillages.View
             f.Beam(new Vector3(0.12f, 0.54f, 0.085f), new Vector3(-0.11f, 0.34f, 0.1f), 0.04f, Swatch.Leather);
             f.Beam(new Vector3(-0.2f, 0.3f, 0.02f), new Vector3(-0.215f, 0.16f, -0.06f), 0.046f, Swatch.Brass);
             Scarf(0.6f, 0.085f, Swatch.Cactus);
-            HeroArm(-1, new Vector3(-0.16f, 0.53f, 0), new Vector3(-0.27f, 0.42f, -0.02f), new Vector3(-0.23f, 0.33f, 0.1f), 0.066f, team, Swatch.GoldFleck, Swatch.Leather);
-            HeroArm(1, new Vector3(0.16f, 0.53f, 0), new Vector3(0.29f, 0.6f, 0.03f), new Vector3(0.29f, 0.76f, 0.1f), 0.066f, team, Swatch.GoldFleck, Swatch.Leather);
+            HeroArm(-1, new Vector3(-0.16f, 0.53f, 0), new Vector3(-0.27f, 0.42f, -0.02f), new Vector3(-0.23f, 0.33f, 0.1f), 0.066f, Swatch.Cactus, Swatch.GoldFleck, Swatch.Leather);
+            HeroArm(1, new Vector3(0.16f, 0.53f, 0), new Vector3(0.29f, 0.6f, 0.03f), new Vector3(0.29f, 0.76f, 0.1f), 0.066f, Swatch.Cactus, Swatch.GoldFleck, Swatch.Leather);
             // The cutlass: a brass bowl at the fist, a broad blade curving back.
             f.Blob(new Vector3(0.29f, 0.8f, 0.11f), new Vector3(0.05f, 0.022f, 0.05f), 8, 4, Swatch.GoldFleck);
             f.Beam(new Vector3(0.29f, 0.8f, 0.11f), new Vector3(0.3f, 0.98f, 0.12f), 0.05f, Swatch.Stone);
@@ -142,7 +142,7 @@ namespace AgeOfVillages.View
             Trunk(0.28f, new Vector2(0.175f, 0.12f), new Vector2(0.215f, 0.13f), 0.31f, Swatch.Stone, 10);
             // The surcoat in front and behind, a star hammered on the breast.
             var tabard = new Cloth { At = new Vector3(0f, 0.1f, 0f), Hem = new Vector2(0.23f, 0.18f), Top = new Vector2(0.19f, 0.135f), Height = 0.3f, Sides = 12 };
-            Hang(tabard, team);
+            Hang(tabard, Swatch.Canvas);
             Stripe(tabard, 0f, 0.14f, dark);
             Belt(0.36f, 0.2f, 0.145f, 0.055f, Swatch.Leather);
             f.Push(At(0f, 0.5f, 0.142f, -8f, 180f));

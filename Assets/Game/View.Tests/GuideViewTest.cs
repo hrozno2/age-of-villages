@@ -11,9 +11,9 @@ using UnityEngine.UIElements;
 
 namespace AgeOfVillages.View.Tests
 {
-    // The tutorial: the menu's Tutorial starts one ordinary core-game match on Badlands against the easiest town; the
-    // deputy's tips come one at a time when the match gives a reason, Esc
-    // opens the pause menu, and "Skip all tips" leaves a normal match running. With AOV_GUIDE_SHOTS=<folder> (or by
+    // The tutorial: the menu's Tutorial lists the first match and the advanced lessons; the first match is an ordinary
+    // core-game match on Badlands against the easiest town with a list of goals that tick themselves, Esc opens the pause
+    // menu, and after the basics the player goes on with the list or alone. With AOV_GUIDE_SHOTS=<folder> (or by
     // default ~/.cache/age-of-villages/guide-shots) the tips are written as PNGs.
     public class GuideViewTest
     {
@@ -113,19 +113,8 @@ namespace AgeOfVillages.View.Tests
             Assert.IsTrue(arrived, "the key press reached the game");
         }
 
-        // Runs the match on in small steps, a frame between, until the tip is on screen.
-        static IEnumerator Until(MatchRunner runner, string tip, int most)
-        {
-            for (int i = 0; i < most && GuideHud.Now != tip; i += 5)
-            {
-                runner.DebugFastForward(5);
-                yield return null; yield return null;
-            }
-            Assert.AreEqual(tip, GuideHud.Now, "the tip comes; shown so far: " + string.Join(", ", GuideHud.History));
-        }
-
         [UnityTest, Timeout(600000)]
-        public IEnumerator TheTutorialIsOneMatchWhoseTipsComeInTurnAndCanAllBeSkipped()
+        public IEnumerator TheTutorialIsOneMatchWithAListOfGoalsAndAChoiceAfterTheBasics()
         {
             PlayerPrefs.SetInt(GameSettings.TutorialOfferedKey, 1);
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(MatchLaunch.MenuScene);
@@ -134,6 +123,10 @@ namespace AgeOfVillages.View.Tests
             var entry = menu.GetComponent<UIDocument>().rootVisualElement.Q<Button>("menu-tutorial");
             Assert.IsNotNull(entry, "the title has its Tutorial");
             Click(entry);
+            yield return null; yield return null;
+            var page = menu.GetComponent<UIDocument>().rootVisualElement;
+            Assert.AreEqual(6, Lessons.All.Count(l => l.id != Lessons.First && page.Q<Button>("lesson-" + l.id) != null), "a lesson for each people");
+            Click(page.Q<Button>("lesson-" + Lessons.First));
             MatchRunner runner = null;
             float giveUp = Time.realtimeSinceStartup + 60f;
             while (Time.realtimeSinceStartup < giveUp && (runner == null || runner.Match == null)) { yield return null; runner = Object.FindAnyObjectByType<MatchRunner>(); }
@@ -147,24 +140,11 @@ namespace AgeOfVillages.View.Tests
             var hud = Object.FindAnyObjectByType<HudController>();
             var doc = hud.GetComponent<UIDocument>();
             var end = Object.FindAnyObjectByType<EndScreen>();
-            var guide = hud.Root.Q(GuideHud.PanelName);
-            Assert.IsNotNull(guide);
-
-            // The first tip comes with the first soldier building; until then the Next step has the word.
-            int sheriff = DefIndex.Building(d, "sheriff");
-            Assert.IsTrue(TownForeman.FirstSite(s, d, me, sheriff, s.Map.TownHalls[me], 3, 30, out TilePos at), "room for the Sheriff's Office");
-            runner.Enqueue(new PlaceBuilding { Player = me, Def = sheriff, Origin = at });
-            yield return Until(runner, "economy", 200);
             for (int f = 0; f < 4; f++) yield return null;
-            // The core screen (owner, 23 Dec): the tip is a line in the one message list, with its buttons on it.
-            Assert.IsFalse(Shown(guide), "no box of its own at the top right");
-            Assert.IsTrue(Shown(hud.Root.Q<Button>("guide-next")), "the deputy's tip shows, with its Got it");
-            bool tipListed = false;
-            for (int i = 0; i < EventFeed.Current.Count; i++) tipListed |= EventFeed.Current.TextOf(i).StartsWith(TrainingOverlay.Speaker);
-            Assert.IsTrue(tipListed, "the tip is in the list");
-            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)) && Shown(hud.Root.Q("build-tab-support")), "every panel is there from the start");
-            Assert.Greater(hud.Root.Q("event-feed").Query<Label>(className: "news__text").ToList().Max(l => l.worldBound.width), 180f, "a tip's words take the list's width, its buttons stand under them");
-            yield return Shot(doc, "guide-economy", 1366, 768);
+            var list = LessonHud.Current;
+            Assert.IsTrue(Shown(hud.Root.Q(LessonHud.PanelName)), "the list is there from the start");
+            Assert.IsTrue(Shown(hud.Root.Q(StreamControls.StripName)) && Shown(hud.Root.Q("build-tab-support")), "and every panel of the game");
+            yield return Shot(doc, "guide-start", 1366, 768);
 
             // Esc opens the pause menu over the tutorial, and closes it again (an old bug of the lessons).
             yield return PressEscape();
@@ -174,33 +154,63 @@ namespace AgeOfVillages.View.Tests
             Assert.IsFalse(end.MenuOpen);
             Assert.IsFalse(runner.Paused);
 
-            // One tip skipped; the next comes when the building stands.
-            Click(hud.Root.Q<Button>("guide-next"));
+            // The round i: the match waits while a page is open.
+            Click(hud.Root.Q<Button>(InfoMode.ButtonName));
             yield return null;
-            Assert.IsNull(GuideHud.Now, "Got it closes the tip");
-            yield return Until(runner, "trails", 3000);
-            for (int f = 0; f < 4; f++) yield return null;
-            yield return Shot(doc, "guide-trails", 1366, 768);
-            CollectionAssert.AreEqual(new[] { "economy", "trails" }, GuideHud.History.GetRange(0, 2), "the first two tips in turn");
+            Assert.IsTrue(InfoMode.On && runner.Paused, "it waits for the click");
+            yield return PressEscape();
+            Assert.IsFalse(InfoMode.On || runner.Paused || end.MenuOpen, "Esc ends it and nothing else");
 
-            // All skipped: every panel shows, no tip comes again, and the match plays on as a normal one.
-            Click(hud.Root.Q<Button>("guide-skip-all"));
-            for (int f = 0; f < 4; f++) yield return null;
-            Assert.IsTrue(GuideHud.Skipped);
-            Assert.IsFalse(Shown(guide));
-            var left = hud.Root.Q<Button>("guide-next");
-            Assert.IsTrue(left == null || !Shown(left), "the answered tip keeps its words, not its buttons");
-            Assert.IsFalse(Shown(hud.Root.Q("team-calls")), "no hero calls in the core game (owner, 23 Dec)");
-            int seen = GuideHud.History.Count, tick = s.Tick;
+            // The goals of the first two chapters, met in the match's own state or by hand; the bot builds.
             runner.DebugBotPlaysHuman = true;
-            for (int i = 0; i < 60; i++) { runner.DebugFastForward(20); yield return null; Assert.IsNull(GuideHud.Now, "no tip after Skip all"); }
-            runner.DebugBotPlaysHuman = false;
-            yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(seen, GuideHud.History.Count);
+            Click(hud.Root.Q<Button>("lesson-show-3"));
+            for (int i = 0; i < 1500 && list.Chapter == 0; i++)
+            {
+                if (i % 50 == 0) Click(hud.Root.Q<Button>("trail-all-1"));
+                runner.DebugFastForward(10); yield return null;
+            }
+            Assert.AreEqual(1, list.Chapter, "the first chapter is done and the next one opens");
+            for (int i = 0; i < 3000 && !list.Choosing; i++)
+            {
+                if (i == 1) hud.State.SetHero(true);
+                if (i == 5) hud.State.SetHero(false);
+                if (i == 10) Click(hud.Root.Q<Button>("lesson-show-4"));
+                if (i == 20) { Object.FindAnyObjectByType<PlacementController>().Select(0); InfoMode.Asked = true; }
+                runner.DebugFastForward(10); yield return null;
+                if (list.Met(1, 1)) continue;
+                Beside(runner, "smithy"); // the bot need not look for this one
+            }
+            Assert.IsTrue(list.Choosing, "after the basics the player picks");
+            Assert.IsTrue(runner.Paused, "and the match waits");
+            yield return null;
+            Assert.IsTrue(Shown(hud.Root.Q(LessonHud.ChoiceName)));
+            yield return Shot(doc, "guide-choice", 1366, 768);
+            Click(hud.Root.Q<Button>("lesson-alone"));
+            for (int f = 0; f < 4; f++) yield return null;
+            Assert.IsFalse(runner.Paused || Shown(hud.Root.Q(LessonHud.PanelName)), "alone: no list, and the match runs");
+            int tick = s.Tick;
+            for (int i = 0; i < 60; i++) { runner.DebugFastForward(20); yield return null; Assert.IsNull(GuideHud.Now, "and no tips"); }
             Assert.Greater(s.Tick, tick + 1000, "the match runs on");
-            Assert.AreEqual(Winner.None, s.Winner, "still being played");
-            Assert.IsFalse(Shown(guide));
-            Debug.Log("guide test: tips shown " + string.Join(", ", GuideHud.History) + ", tick " + s.Tick);
+        }
+
+        // One of these against a friend, once it can be paid.
+        static void Beside(MatchRunner runner, string id)
+        {
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer, def = DefIndex.Building(d, id);
+            if (s.Tick % 100 != 0) return;
+            var sites = new StreamNeighbours.Sites();
+            sites.Prepare(s, d, me, def);
+            var links = new System.Collections.Generic.List<NeighbourLink>();
+            var hall = s.Map.TownHalls[me];
+            for (int y = hall.Y - 20; y <= hall.Y + 20; y++)
+                for (int x = hall.X - 20; x <= hall.X + 20; x++)
+                {
+                    links.Clear();
+                    sites.At(x, y, links);
+                    if (links.Count == 0 || Placement.Validate(s, d, me, def, new TilePos(x, y)) != PlacementResult.Ok) continue;
+                    runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = new TilePos(x, y) });
+                    return;
+                }
         }
     }
 }

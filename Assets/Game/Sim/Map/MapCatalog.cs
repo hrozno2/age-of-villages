@@ -33,7 +33,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.Splitwater, Name = "Splitwater",
                 Line = "A living river splits the badlands: hold the two bridges, wade the middle ford, or sneak over the side fords.",
-                Chips = new[] { "3 trails", "River", "2 bridges", "Fords", "Boss on a sandbar" },
+                Chips = new[] { "3 trails", "River", "2 bridges", "Fords" },
             },
             new MapInfo
             {
@@ -66,7 +66,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.ThunderheadStrand, Name = "Thunderhead Strand",
                 Line = "Bare shore under a black sky: three wide roads far apart, no trees to hide in, and the Thunderbird out on a tidal island you wade to. Plant Lightning Rods, and keep out of the fords while it storms.",
-                Chips = new[] { "3 wide trails", "Open ground", "Two bays", "Shallows", "Boss on an island" },
+                Chips = new[] { "3 wide trails", "Open ground", "Two bays", "Shallows" },
                 Weather = "thunder", // open shore, nowhere to hide from lightning
             },
             new MapInfo
@@ -80,7 +80,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.AshfallCaldera, Name = "Ashfall Caldera",
                 Line = "Both roads squeeze through gates in a crater rim and cross the bowl, where the great monster sits and lava rings the gold. Hold a gate and you hold the road.",
-                Chips = new[] { "2 short trails", "Crater rim", "4 gates", "Boss in the bowl", "Lava round the gold" },
+                Chips = new[] { "2 short trails", "Crater rim", "4 gates", "Lava round the gold" },
                 Weather = "ash", // the mountain is still smoking
             },
             // Hazards round: a snowed-in map and a night swamp.
@@ -88,7 +88,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.LongwinterHollow, Name = "Longwinter Hollow",
                 Line = "Snowed in to the eaves. Only the three ploughed roads and a few cleared yards are quick going; the frozen creek is the fast way between them, and firewood is a long haul.",
-                Chips = new[] { "3 ploughed trails", "Deep snow", "Frozen creek", "Scarce wood", "Boss up the creek" },
+                Chips = new[] { "3 ploughed trails", "Deep snow", "Frozen creek", "Scarce wood" },
                 Weather = "snowfall", // quiet, heavy snow: everything takes longer
             },
             new MapInfo
@@ -110,7 +110,7 @@ namespace AgeOfVillages.Sim
             {
                 Layout = MapLayout.Wheelhouse, Name = "The Wheelhouse",
                 Line = "Two long roads round a gambling hall on a mill pond, with the Thunderbird in the middle of the floor. Every time it falls the great Wheel turns and one of six things happens to everyone.",
-                Chips = new[] { "2 long trails", "The Wheel", "6 events", "Mill pond", "Boss at the hub" },
+                Chips = new[] { "2 long trails", "The Wheel", "6 events", "Mill pond" },
             },
             // Not in Menu: only the campaign's final battle is fought here.
             new MapInfo

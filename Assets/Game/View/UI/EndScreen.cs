@@ -272,6 +272,7 @@ namespace AgeOfVillages.View
         {
             if (CardUp()) return;
             if (MenuOpen) { Resume(); return; }
+            if (InfoMode.CloseOnEscape()) return;
             if (placement != null && placement.EscapeUsedFrame == frame) return;
             if (board != null && board.EscapeUsedFrame == frame) return;
             if (HandView.CancelOnEscape(frame)) return; // the Sheriff's Hand: Esc drops the aim first

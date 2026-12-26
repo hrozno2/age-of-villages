@@ -499,3 +499,14 @@
 /* What opens a page: a building or a perk on a faction's card. */
 .fe .sk-faction__one--page { padding: 2px 4px; margin: 0 0 2px -4px; border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 3px; background-color: rgba(0, 0, 0, 0); }
 .fe .sk-faction__one--page:hover { background-color: rgba(247, 236, 210, 0.14); border-color: var(--w-brass); }
+
+/* ---------- The tutorial and the advanced lessons (MainMenu.Training.cs) ---------- */
+.fe .ls-grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.fe .fe-race.sk-people.ls-card { width: 32.6%; flex-grow: 0; flex-basis: auto; margin: 0 0 8px 0; padding: 12px; justify-content: flex-start; align-items: stretch; }
+.fe .fe-race.sk-people.ls-first { width: 100%; flex-grow: 0; flex-basis: auto; flex-shrink: 0; margin: 0 0 6px 0; padding: 14px; align-items: stretch; border-color: #C9A043; }
+.fe .ls-head { flex-direction: row; align-items: center; margin: 0 0 6px 0; }
+.fe .ls-name { font-size: 20px; -unity-font-style: bold; color: var(--w-brass-light); margin: 0; padding: 0; white-space: normal; }
+.fe .ls-who { font-size: 13px; color: var(--w-dim); margin: 0; padding: 0; }
+.fe .ls-idea { font-size: 15px; -unity-font-style: bold; color: var(--w-text); margin: 0 0 4px 0; padding: 0; white-space: normal; }
+.fe .ls-text { font-size: 14px; color: var(--w-text); margin: 0 0 4px 0; padding: 0; white-space: normal; }
+.fe .ls-weak { font-size: 13px; color: var(--w-dim); margin: 0; padding: 0; white-space: normal; }

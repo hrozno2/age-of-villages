@@ -15,8 +15,8 @@ namespace AgeOfVillages.View
     }
 
     /// <summary>
-    /// The tutorial: an ordinary core-game match (<see cref="MatchLaunch.Guided"/>) in which the deputy says one thing at
-    /// a time, when the match gives a reason. The
+    /// The tutorial and the lessons (<see cref="MatchLaunch.Guided"/>): beside the list of goals (<see cref="LessonHud"/>) the
+    /// deputy says one thing at a time that only the match can bring up: a raid, a worn-out mine, High Noon. The
     /// match never waits: a tip goes when what it asks is done, on "Got it", or after a while. "Skip all tips" leaves
     /// the match as a normal one. It reads the match only; its buttons give the same orders as the HUD's.
     /// On the core screen (<see cref="CoreScreen"/>) the tip is a line in the message list, with its buttons on it, and
@@ -59,8 +59,8 @@ namespace AgeOfVillages.View
         int current = -1, shownAt, closedAt = -100000, lastTick = -1;
         Match boundTo;
         MatchSession listening;
-        // What the tip on screen is about: a building, a trail, a hero, a number; and whether its order was given.
-        int subject, lane, number, hero = -1;
+        // What the tip on screen is about: a building, a trail, a number; and whether its order was given.
+        int subject, lane, number;
         bool ordered;
         // The core screen: the tip's line in the list, and the words it said there last.
         bool listed;
@@ -185,9 +185,7 @@ namespace AgeOfVillages.View
             if (current < 0 || c == null || c.Player != runner.HumanPlayer) return;
             var m = runner.Match;
             string id = tips[current].id;
-            if (id == "trails" && c is SetBuildingLane) ordered = true;
-            else if (id == "upgrades" && (c is BuyLevel || c is BuyUpgrade)) ordered = true;
-            else if (id == "brew" && c is BrewBuff) ordered = true;
+            if (id == "brew" && c is BrewBuff) ordered = true;
             else if (id == "raid" && c is PlaceBuilding pb && m != null && pb.Def >= 0 && pb.Def < m.Defs.buildings.Count && m.Defs.buildings[pb.Def].category == "Defence") ordered = true;
         }
 
@@ -239,6 +237,9 @@ namespace AgeOfVillages.View
             Now = null;
         }
 
+        /// <summary>The player goes on alone (<see cref="LessonHud"/>): no more tips.</summary>
+        public static void Stop() { Skipped = true; Now = null; }
+
         // ---------------- When a tip comes, and when it is done ----------------
 
         bool Ready(Match m, GuideTip t)
@@ -246,87 +247,33 @@ namespace AgeOfVillages.View
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             switch (t.id)
             {
-                case "boardtown": return BuildBoard.CanPickBranch(s, d, me, 0);
-                case "economy": return Posts(s, d, me, false) > 0;
-                case "trails": subject = FirstPost(s, d, me, true); return subject != 0;
-                case "heroes": return s.Tick >= t.amount;
-                case "neighbour":
-                    if (s.Tick < t.amount) return false;
-                    int smithy = DefIndex.Building(d, "smithy");
-                    foreach (var b in s.Buildings) if (b.Owner == me && b.Complete && Trains(d, b.Def) && StreamNeighbours.Friends(s, d, me, b.Def).Contains(smithy)) { subject = b.Id; return true; }
-                    return false;
                 case "raid": return Raid(s, d, me, t.amount);
-                case "upgrades":
-                    if (s.Players[me].Gold / 1000 < t.amount) return false;
-                    foreach (var b in s.Buildings)
-                        if (b.Owner == me && b.Complete && Trains(d, b.Def) && TownTech.CheckLevel(s, d, me, b.Id) == TechResult.Ok) { subject = b.Id; return true; }
-                    return false;
-                case "shop":
-                    var shop = ShopSystem.BuildingOf(s, me);
-                    if (shop == null) return false;
-                    if (s.Players[me].Gold / 1000 < t.amount) return false; // no hero gold: the town pays for gear
-                    foreach (var h in s.Heroes)
-                        if (h.Owner == me && ShopSystem.NextWanted(s, d, h, false) >= 0) { subject = shop.Id; hero = h.Index; number = s.Players[me].Gold / 1000; return true; }
-                    return false;
                 case "brew":
                     if (me >= s.HouseRules.Spoils.Length || ShopSystem.BuildingOf(s, me) == null) return false;
                     foreach (int n in s.HouseRules.Spoils[me].Stock) if (n > 0) { subject = ShopSystem.BuildingOf(s, me).Id; return true; }
                     return false;
-                case "bugle": return s.HouseRules.AllWait[me] == 0 && Pushed(s, d, me, t.amount);
-                case "ghost": return s.HouseRules.GhostCame;
                 case "tower":
                     for (int l = 0; l < Lanes.Count(s.Map); l++) if (Stream.FallenTowers(s, d, me, l) > 0) { lane = l; return true; }
                     return false;
+                case "spent":
+                    foreach (var b in s.Buildings)
+                    {
+                        if (b.Owner != me || !b.Complete || !Gathering.IsCamp(d, b.Def) || Gathering.CampResource(d, b.Def) == Resource.Stone) continue;
+                        Land.LeftFor(s, d, b, out int percent);
+                        if (percent <= t.amount) { subject = b.Id; return true; }
+                    }
+                    return false;
+                case "noon": return LaneSystem.HighNoonSteps(s, d) > 0 && !LaneSystem.DeathMarch(s, d);
+                case "marchsoon": return s.Tick >= d.houseRules.stream.deathMarchTicks - t.amount && !LaneSystem.DeathMarch(s, d);
                 default: return false;
             }
         }
 
         bool Done(Match m, string id)
         {
-            var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
             var sel = UnityEngine.Object.FindAnyObjectByType<PlacementController>();
             int picked = sel != null ? sel.SelectedBuildingId : 0;
-            switch (id)
-            {
-                case "boardtown": return BuildBoard.BranchOf(s, me, 0) >= 0;
-                case "economy": return Has(s, d, me, "homestead") && Has(s, d, me, "lumbercamp") && Has(s, d, me, "mine");
-                case "trails": return ordered || (picked != 0 && IsPost(s, d, picked));
-                case "upgrades": return ordered;
-                case "shop": return picked != 0 && picked == subject;
-                case "brew": return ordered || (picked != 0 && picked == subject);
-                case "bugle": return s.HouseRules.AllWait[me] > 0;
-                case "raid": return ordered;
-                case "neighbour": return StreamNeighbours.Links(s, d).Exists(l => StreamNeighbours.Pairs(d)[l.Pair].effect == StreamNeighbours.SoldierDamage && s.Buildings.Exists(b => b.Id == l.A && b.Owner == me));
-                case "ghost": foreach (var side in s.HouseRules.Spoils) if (side.LegendWon) return true; return false;
-                default: return false;
-            }
-        }
-
-        static bool Trains(GameDefs d, int def) { return !string.IsNullOrEmpty(d.buildings[def].unlocksUnit); }
-
-        static int Posts(MatchState s, GameDefs d, int me, bool complete)
-        {
-            int n = 0;
-            foreach (var b in s.Buildings) if (b.Owner == me && Trains(d, b.Def) && (!complete || b.Complete)) n++;
-            return n;
-        }
-
-        static int FirstPost(MatchState s, GameDefs d, int me, bool complete)
-        {
-            foreach (var b in s.Buildings) if (b.Owner == me && Trains(d, b.Def) && (!complete || b.Complete)) return b.Id;
-            return 0;
-        }
-
-        static bool IsPost(MatchState s, GameDefs d, int id)
-        {
-            foreach (var b in s.Buildings) if (b.Id == id) return Trains(d, b.Def);
-            return false;
-        }
-
-        static bool Has(MatchState s, GameDefs d, int me, string id)
-        {
-            foreach (var b in s.Buildings) if (b.Owner == me && d.buildings[b.Def].id == id) return true;
-            return false;
+            return ordered || (id == "brew" && picked != 0 && picked == subject);
         }
 
         // Soldiers of the given side near a spot, heroes and camps left out.
@@ -355,44 +302,18 @@ namespace AgeOfVillages.View
             return false;
         }
 
-        // A trail pushed: at least `most` of the town's soldiers at the enemy's next building there, twice theirs.
-        bool Pushed(MatchState s, GameDefs d, int me, int most)
-        {
-            int post = FirstPost(s, d, me, true);
-            if (post == 0) return false;
-            for (int l = 0; l < Lanes.Count(s.Map); l++)
-            {
-                var next = Lanes.NextEnemyStructure(s, d, me, l);
-                if (next == null) continue;
-                var at = Geo.TileCenter(next.Origin);
-                int ours = Near(s, at, me, false);
-                if (ours >= most && ours >= 2 * Near(s, at, me, true)) { lane = l; subject = post; number = ours; return true; }
-            }
-            return false;
-        }
-
         string Fill(Match m, string text)
         {
-            var s = m.State; var d = m.Defs; var r = d.houseRules.stream;
-            string building = "", heroName = "";
-            foreach (var b in s.Buildings) if (b.Id == subject) { building = d.buildings[b.Def].name; break; }
-            if (hero >= 0 && hero < s.Heroes.Length && s.Heroes[hero].Def >= 0 && s.Heroes[hero].Def < d.heroes.Count) heroName = d.heroes[s.Heroes[hero].Def].name;
-            return (text ?? "")
-                .Replace("{trail}", StreamActions.LaneName(lane))
-                .Replace("{building}", building)
-                .Replace("{hero}", heroName)
-                .Replace("{gold}", number.ToString())
-                .Replace("{count}", number.ToString())
-                .Replace("{percent}", r.levelPercent.ToString())
-                .Replace("{seconds}", (r.allTicks / 10).ToString())
-                .Replace("{all}", StreamControls.TrailWord(Lanes.Count(s.Map), Lanes.Count(s.Map)));
+            string building = "";
+            foreach (var b in m.State.Buildings) if (b.Id == subject) { building = m.Defs.buildings[b.Def].name; break; }
+            return (text ?? "").Replace("{trail}", StreamActions.LaneName(lane)).Replace("{building}", building).Replace("{count}", number.ToString());
         }
 
         // ---------------- Show me ----------------
 
         static bool CanShow(string id)
         {
-            return id == "trails" || id == "upgrades" || id == "shop" || id == "brew" || id == "bugle" || id == "raid" || id == "neighbour";
+            return id == "brew" || id == "raid" || id == "spent";
         }
 
         void Show()

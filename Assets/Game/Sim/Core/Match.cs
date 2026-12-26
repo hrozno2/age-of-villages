@@ -218,7 +218,7 @@ namespace AgeOfVillages.Sim
             Walls.AddPieces(defs, setup.Map);
             var r = defs.rules;
             bool core = (HouseRules.Read(defs, setup.HouseRules) & HouseRule.Stream) != 0;
-            var map = StreamStone.WithRocks(Land.Own(setup.Map, defs), defs, core); // land round: its own tiles, as trees fall
+            var map = StreamStone.WithRocks(Land.Own(core ? setup.Map.WithoutBoss() : setup.Map, defs), defs, core); // land round: its own tiles, as trees fall
             int teamSize = Teams.Clamp(setup.TeamSize);
             int PlayerCount = map.TownHalls.Length; // a seat per town hall on the map
             var roster = new HeroState[PlayerCount * teamSize];

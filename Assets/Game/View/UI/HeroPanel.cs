@@ -229,6 +229,18 @@ namespace AgeOfVillages.View
             Slot = 0;
         }
 
+        /// <summary>A hero's page for the round i: what they are, and what they do by themselves.</summary>
+        public static CardInfo About(Match m, HeroState h)
+        {
+            var hero = m.Defs.heroes[h.Def];
+            var c = new CardInfo { Title = hero.name, IconClass = HudArt.Portrait(m.Defs, h.Def) };
+            c.Effects.Add(HudArt.RoleWords(m.Defs, h.Def));
+            c.Effects.Add(hero.ability.name + ": " + AbilityText(hero.ability, false).Replace("  ·  ", ", "));
+            CoreAbilities(m, h, c);
+            c.Effects.Add("Level " + h.Level + ", " + h.Items.Count + " pieces of gear. Heroes ride, fight and go home to heal by themselves.");
+            return c;
+        }
+
         CardInfo AbilityCard()
         {
             var m = runner != null ? runner.Match : null;

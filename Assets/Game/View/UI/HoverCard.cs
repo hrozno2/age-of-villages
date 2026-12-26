@@ -138,9 +138,26 @@ namespace AgeOfVillages.View
         /// <summary>Gives the element a hover card filled by the provider each time it shows.</summary>
         public static void Attach(VisualElement target, Func<CardInfo> info)
         {
+            cards.Remove(target);
+            cards.Add(target, info);
             target.RegisterCallback<PointerEnterEvent>(_ => Wait(target, info));
             target.RegisterCallback<PointerLeaveEvent>(_ => Leave(target));
             target.RegisterCallback<DetachFromPanelEvent>(_ => Leave(target));
+        }
+
+        // Which card an element has, for the round i (InfoMode); goes with the element.
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, Func<CardInfo>> cards = new System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, Func<CardInfo>>();
+
+        /// <summary>The card of what is drawn at this point of the panel: the element's own, or that of the nearest thing it is part of; null for none.</summary>
+        public static CardInfo For(VisualElement e, Vector2 at)
+        {
+            for (; e != null; e = e.parent)
+            {
+                if (cards.TryGetValue(e, out var info) && info() is CardInfo c) return c;
+                var tip = TipAt(e, at);
+                if (tip != null) return TipCard(tip);
+            }
+            return null;
         }
 
         /// <summary>

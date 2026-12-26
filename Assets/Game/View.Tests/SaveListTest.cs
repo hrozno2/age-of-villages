@@ -217,38 +217,29 @@ namespace AgeOfVillages.View.Tests
         {
             MatchLaunch.StartGuided(7);
             yield return InMatch();
-            var st = runner.Match.State; var d = runner.Match.Defs;
-            int sheriff = DefIndex.Building(d, "sheriff");
-            Assert.IsTrue(TownForeman.FirstSite(st, d, runner.HumanPlayer, sheriff, st.Map.TownHalls[runner.HumanPlayer], 3, 30, out TilePos site));
-            runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = sheriff, Origin = site }); // the first tip comes with it
-            for (int i = 0; i < 40 && GuideHud.Now == null; i++) { runner.DebugFastForward(5); yield return null; yield return null; }
-            Assert.AreEqual("economy", GuideHud.Now);
-            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("guide-next"));
-            Assert.IsNull(GuideHud.Now);
+            Object.FindAnyObjectByType<HudController>().State.SetTown(false);
+            Object.FindAnyObjectByType<PlacementController>().Select(0);
+            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("lesson-show-3")); // their Town Hall: looked at
+            for (int i = 0; i < 20 && !LessonHud.Current.Met(0, 3); i++) { runner.DebugFastForward(5); yield return null; yield return null; }
+            Assert.IsTrue(LessonHud.Current.Met(0, 3), "the goal ticks itself");
             string slot = SaveSlots.New();
             Assert.IsTrue(runner.Save(slot, false));
 
-            // The tip answered does not come again; the next one does, and one that was open when the match was saved.
-            string next = null;
-            for (int load = 0; load < 2; load++)
-            {
-                MatchLaunch.StartLoad(slot);
-                yield return InMatch();
-                Assert.IsTrue(MatchLaunch.Guided, "it is the tutorial again");
-                for (int i = 0; i < 600 && GuideHud.Now == null; i++) { runner.DebugFastForward(5); yield return null; yield return null; }
-                Assert.IsNotNull(GuideHud.Now, "the deputy goes on");
-                CollectionAssert.DoesNotContain(GuideHud.History, "economy");
-                if (load == 1) Assert.AreEqual(next, GuideHud.History[0]);
-                next = GuideHud.History[0];
-                Assert.IsTrue(runner.Save(slot, false));
-            }
+            MatchLaunch.StartLoad(slot);
+            yield return InMatch();
+            for (int f = 0; f < 5; f++) yield return null;
+            Assert.IsTrue(MatchLaunch.Guided, "it is the tutorial again");
+            Assert.AreEqual(Lessons.First, MatchLaunch.LessonId);
+            Assert.IsTrue(LessonHud.Current.Met(0, 3), "the goal stays met");
+            Assert.IsFalse(LessonHud.Current.Met(0, 0), "the others are open");
 
-            // Skipped stays skipped.
-            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("guide-skip-all"));
+            // On their own stays so.
+            LessonHud.Current.Alone();
             Assert.IsTrue(runner.Save(slot, false));
             MatchLaunch.StartLoad(slot);
             yield return InMatch();
             Assert.IsTrue(GuideHud.Skipped);
+            Assert.IsNull(MatchLaunch.LessonId);
 
             Forget(slot, "guide");
             MatchLaunch.StartLoad(slot);

@@ -125,7 +125,7 @@
 .hud--core #roster-mount .roster-tile__order { left: 1px; top: 1px; width: 14px; height: 14px; font-size: 11px; }
 
 /* A hero's full card opens beside the message list, over the bottom bar. */
-.hud--core .region.selection-slot { left: 272px; top: auto; bottom: 136px; max-height: 560px; }
+.hud--core .region.selection-slot { left: 306px; top: auto; bottom: 136px; max-height: 560px; }
 
 /* ---------- The message list: five lines tall and no wider than the minimap (owner, 23 Dec), the newest at the
    bottom, scrollable back; under it the next step, always there with its button ---------- */
@@ -180,7 +180,7 @@
    column, the open tab's buildings, the Perks, the soldiers. 106 high inside, everywhere ---------- */
 .hud--core .region.build-dock { height: 130px; min-height: 130px; max-height: 206px; }
 .hud--core #build-dock > .build-bar { flex-direction: row; padding: 5px; }
-.hud--core #build-bar .build-tabs { flex-direction: column; align-items: stretch; width: 104px; height: auto; margin: 0 6px 0 0; }
+.hud--core #build-bar .build-tabs { flex-direction: column; align-items: stretch; width: 120px; height: auto; margin: 0 6px 0 0; }
 .hud--core #build-bar .build-tab, .hud--core #build-bar .build-tab.current { flex-grow: 1; flex-basis: 0; height: auto; margin: 0; padding: 0 5px 0 8px; justify-content: space-between; border-width: 0 0 0 3px; border-radius: 0; }
 .hud--core #build-bar .build-tab.current { border-left-color: var(--brass); background-color: #4A2E16; }
 .hud--core #build-bar .build-tab:hover { border-left-color: var(--brass-light); }
@@ -418,3 +418,44 @@
 
 /* The speed button while the match runs at double speed. */
 #tools-row > .tool-button.current { border-color: #F0D48A; background-color: #CFA24C; }
+
+/* ---------- A lesson's list of goals, top left (LessonHud.cs) ---------- */
+#lesson-list { position: absolute; left: 4px; top: 4px; width: 292px; flex-direction: column; }
+.lesson__head { flex-direction: row; align-items: center; height: 26px; flex-shrink: 0; }
+.lesson__title { flex-grow: 1; margin: 0; padding: 0; font-size: 17px; -unity-font-style: bold; color: var(--brass-light); }
+.lesson__chapter { margin: 2px 0 0 0; padding: 0; font-size: 14px; -unity-font-style: bold; color: var(--text-bright); }
+.lesson__line { margin: 1px 0 3px 0; padding: 0; font-size: 13px; color: #D9C49A; white-space: normal; }
+.lesson-goal { flex-direction: column; align-items: stretch; margin: 0 0 3px 0; padding: 3px 5px; background-color: #24170D; border-width: 1px; border-color: #432C18; border-radius: 3px; }
+.lesson-goal:hover { background-color: #3B2415; border-color: var(--brass); }
+.lesson-goal__top { flex-direction: row; align-items: center; min-height: 20px; }
+.lesson-goal__tick { width: 13px; height: 13px; flex-shrink: 0; margin: 0 8px 0 0; border-width: 2px; border-color: #A67C35; border-radius: 3px; }
+.lesson-goal--met .lesson-goal__tick { background-color: #A6D98A; border-color: #5E8A48; }
+.lesson-goal__title { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; font-size: 14px; color: var(--text-bright); white-space: normal; }
+.lesson-goal--met .lesson-goal__title { color: #A6D98A; }
+.lesson-goal__count { margin: 0 0 0 6px; padding: 0; font-size: 13px; color: var(--brass-light); }
+.lesson-goal__text { display: none; margin: 2px 0 2px 21px; padding: 0; font-size: 13px; color: #EBDDBD; white-space: normal; }
+.lesson-goal__show { display: none; align-self: flex-end; }
+.lesson-goal--open .lesson-goal__text, .lesson-goal--open .lesson-goal__show { display: flex; }
+.lesson-goal--met .lesson-goal__show { display: none; }
+#lesson-choice { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 4, 2, 0.6); }
+#lesson-choice-card { width: 620px; padding: 20px; }
+.lesson-choice__title { margin: 0 0 4px 0; padding: 0; font-size: 26px; -unity-font-style: bold; color: var(--brass-light); }
+.lesson-choice__text { margin: 0 0 14px 0; padding: 0; font-size: 16px; color: var(--text-bright); white-space: normal; }
+.lesson-choice__row { flex-direction: row; }
+.lesson-choice__pick { flex-grow: 1; flex-basis: 0; margin: 0 5px; padding: 12px; flex-direction: column; align-items: stretch; background-color: #3A2414; border-width: 2px; border-color: #A67C35; border-radius: 4px; }
+.lesson-choice__pick:hover { background-color: #5A3A1E; border-color: #F3D891; }
+.lesson-choice__word { margin: 0 0 4px 0; padding: 0; font-size: 19px; -unity-font-style: bold; color: #F3D891; }
+.lesson-choice__small { margin: 0; padding: 0; font-size: 14px; color: var(--text-bright); white-space: normal; }
+
+/* ---------- The round i beside the small map, and its page (InfoMode.cs) ---------- */
+.info-button { position: absolute; left: 270px; bottom: 138px; width: 30px; height: 30px; margin: 0; padding: 0; border-width: 2px; border-color: #C9A043; border-radius: 15px; background-color: #24170D; color: #F3D891; font-size: 19px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.info-button:hover { background-color: #5A3A1E; }
+.info-button--on { background-color: #CFA24C; color: #231405; }
+#info-catch { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.info-hint { position: absolute; left: 50%; top: 96px; width: 520px; margin: 0 0 0 -260px; padding: 6px 12px; font-size: 16px; -unity-text-align: middle-center; white-space: normal; color: #231405; background-color: #E6BF69; border-radius: 4px; }
+#info-page { position: absolute; left: 50%; top: 150px; width: 440px; margin-left: -220px; padding: 14px; }
+.info-page__head { flex-direction: row; align-items: center; margin: 0 0 8px 0; }
+.info-page__icon { width: 48px; height: 48px; flex-shrink: 0; margin: 0 12px 0 0; }
+.info-page__title { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; font-size: 22px; -unity-font-style: bold; color: var(--brass-light); white-space: normal; }
+.info-page__text { margin: 0 0 7px 0; padding: 0; font-size: 16px; color: var(--text-bright); white-space: normal; }
+.info-page__note { margin: 0 0 5px 0; padding: 0; font-size: 14px; color: #D9C49A; white-space: normal; }

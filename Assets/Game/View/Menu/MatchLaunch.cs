@@ -41,6 +41,9 @@ namespace AgeOfVillages.View
         /// deputy's tips (see <see cref="GuideHud"/>). Play again keeps it, and so does a save.</summary>
         public static bool Guided { get; internal set; }
 
+        /// <summary>The lesson whose list the match shows (<see cref="LessonHud"/>), or null. The tutorial is the lesson <see cref="Lessons.First"/>.</summary>
+        public static string LessonId { get; internal set; }
+
         /// <summary>The main menu opens on the list of missions (a lesson left or done), once.</summary>
         public static bool OpenLessons;
         /// <summary>It opens on the LAN lobby, or on the join page when there is none any more (Play again after a LAN match), once.</summary>
@@ -55,6 +58,7 @@ namespace AgeOfVillages.View
             loadAsked = false;
             Tutorial = false;
             Guided = false;
+            LessonId = null;
             MatchRunner.StartLayout = null;
             MatchRunner.StartSeed = null;
             MatchRunner.StartMission = null;
@@ -76,6 +80,7 @@ namespace AgeOfVillages.View
             loadAsked = false;
             Tutorial = false;
             Guided = false;
+            LessonId = null;
             SceneManager.LoadScene(MatchSceneName);
         }
 
@@ -96,6 +101,7 @@ namespace AgeOfVillages.View
             loadAsked = false;
             Tutorial = false;
             Guided = false;
+            LessonId = null;
             MatchRunner.StartMission = null;
             SceneManager.LoadScene(MatchSceneName);
         }
@@ -114,6 +120,7 @@ namespace AgeOfVillages.View
             loadAsked = false;
             Tutorial = true;
             Guided = false;
+            LessonId = null;
             SceneManager.LoadScene(MatchSceneName);
         }
 
@@ -136,10 +143,15 @@ namespace AgeOfVillages.View
         }
 
         /// <summary>The menu's Tutorial: one ordinary core-game match on Badlands against the easiest town, with the deputy's tips.</summary>
-        public static void StartGuided(int seed)
+        public static void StartGuided(int seed) { StartLesson(Lessons.Find(Lessons.First), seed); }
+
+        /// <summary>The tutorial or an advanced lesson: a real match as its people and faction; only the tutorial's rival is the easiest.</summary>
+        public static void StartLesson(Lesson l, int seed)
         {
-            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, Difficulty = Difficulty.Tenderfoot });
-            Guided = true; // after StartNew, which clears it; the scene loads on the next frame
+            StartSkirmish(new SkirmishSetup { Layout = MapLayout.Badlands, Seed = seed, PlayerRace = l.race, PlayerFaction = l.faction, RivalRace = "human", Weather = MapCatalog.Weather(DefsLoader.Load(), MapLayout.Badlands),
+                Difficulty = l.id == Lessons.First ? Difficulty.Tenderfoot : Difficulty.Regular });
+            Guided = true; // after StartNew, which clears them; the scene loads on the next frame
+            LessonId = l.id;
         }
 
         public static void StartLoad(string slot)
@@ -153,6 +165,7 @@ namespace AgeOfVillages.View
             loadAsked = true;
             Tutorial = false;
             Guided = false;
+            LessonId = null;
             SceneManager.LoadScene(MatchSceneName);
         }
 
@@ -165,6 +178,7 @@ namespace AgeOfVillages.View
             LanGame.Clear();
             Tutorial = false;
             Guided = false;
+            LessonId = null;
             SceneManager.LoadScene(MenuScene);
         }
 

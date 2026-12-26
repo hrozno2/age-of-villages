@@ -334,6 +334,9 @@ namespace AgeOfVillages.View.Tests
         {
             yield return OpenMenu();
             Click(doc.rootVisualElement.Q<Button>("menu-tutorial"));
+            yield return Screen("tutorials");
+            string which = System.Environment.GetEnvironmentVariable("AOV_LESSON") ?? Lessons.First;
+            Click(doc.rootVisualElement.Q<Button>("lesson-" + which));
             yield return Frames(1);
             Words("loading", doc.rootVisualElement);
             menu = null;
@@ -342,11 +345,39 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("guided-0-start");
             Words("guided start", doc.rootVisualElement);
             Time.maximumDeltaTime = 0.5f; Time.timeScale = 8f;
-            string tip = null; int act = 0, minute = 0, shots = 0;
-            while (s.Winner == Winner.None && s.Tick < 24000)
+            string tip = null; int act = 0, minute = 0, shots = 0, chapter = -1;
+            var root = doc.rootVisualElement;
+            var list = LessonHud.Current;
+            var lesson = Lessons.Find(which);
+            var ticked = new HashSet<string>();
+            // The round i: a page of a building on the map, of a button and of a hero, and the match waits.
+            InfoMode.CloseOnEscape();
+            Click(root.Q<Button>(InfoMode.ButtonName)); yield return Frames(3);
+            Say("i pressed: on " + InfoMode.On + ", paused " + runner.Paused);
+            yield return ClickAt(OnScreen(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])))); yield return Frames(5);
+            Words("page of the hall", root.Q(InfoMode.PageName));
+            yield return Shot("guided-info");
+            Click(root.Q<Button>("info-page-close")); yield return Frames(3);
+            Say("page closed: on " + InfoMode.On + ", paused " + runner.Paused);
+            while (s.Winner == Winner.None && s.Tick < 42000)
             {
                 yield return null;
                 Listen();
+                if (list.Chapter != chapter)
+                {
+                    chapter = list.Chapter;
+                    Say("** chapter " + (chapter + 1) + " " + lesson.chapters[chapter].title);
+                    yield return Frames(3);
+                    yield return Shot("guided-chapter-" + (chapter + 1));
+                }
+                for (int i = 0; i < lesson.chapters[chapter].goals.Count; i++) if (list.Met(chapter, i) && ticked.Add(chapter + "." + i)) Say("   met: " + lesson.chapters[chapter].goals[i].title);
+                if (list.Choosing)
+                {
+                    yield return Shot("guided-choice");
+                    Words("choice", root.Q(LessonHud.ChoiceName));
+                    Click(root.Q<Button>("lesson-go-on")); yield return Frames(3);
+                    Say("goes on with the list: paused " + runner.Paused + ", chapter " + (list.Chapter + 1));
+                }
                 if (GuideHud.Now != tip)
                 {
                     tip = GuideHud.Now;
@@ -360,6 +391,7 @@ namespace AgeOfVillages.View.Tests
                 if (s.Tick / 600 != minute) { minute = s.Tick / 600; Status(m, me); }
                 if (s.Tick < act) continue;
                 act = s.Tick + 50;
+                yield return Goals(m, me, lesson.chapters[chapter], chapter, list);
                 Follow(m, me);
             }
             Listen();
@@ -368,6 +400,86 @@ namespace AgeOfVillages.View.Tests
             yield return Frames(60);
             yield return Shot("guided-end");
             Words("guided end", doc.rootVisualElement);
+        }
+
+        // What the lesson's list asks for, one open goal at a time, as a player with these words in hand would do it.
+        IEnumerator Goals(Match m, int me, LessonChapter ch, int chapter, LessonHud list)
+        {
+            var s = m.State; var d = m.Defs;
+            var root = doc.rootVisualElement;
+            for (int i = 0; i < ch.goals.Count; i++)
+            {
+                var g = ch.goals[i];
+                if (list.Met(chapter, i)) continue;
+                switch (g.kind)
+                {
+                    case "look": Click(root.Q<Button>("lesson-show-" + i)); yield return Frames(10); Object.FindAnyObjectByType<RtsCamera>().FocusOnHome(); break;
+                    case "hero": Click(root.Q<Button>("roster-tile-0")); yield return Frames(5); hud.State.SetHero(false); break;
+                    case "shop": Click(root.Q<Button>("lesson-show-" + i)); yield return Frames(5); Object.FindAnyObjectByType<PlacementController>().Select(0); break;
+                    case "info": Click(root.Q<Button>(InfoMode.ButtonName)); yield return Frames(2); root.Q<Button>("build-tab-town"); LessonInfo(root); yield return Frames(2); InfoMode.CloseOnEscape(); break;
+                    case "trail": case "all": Click(root.Q<Button>("trail-all-1")); yield return Frames(3); break;
+                    case "hall": runner.Enqueue(new BuyHallTier { Player = me, Wait = true }); break;
+                    case "level": foreach (int id in StreamOrders.SoldierBuildings(s, me)) if (TownTech.CheckLevel(s, d, me, id) == TechResult.Ok) { runner.Enqueue(new BuyLevel { Player = me, BuildingId = id }); break; } break;
+                    case "gallery": for (int l = 0; l < 3; l++) if (StreamGlacians.CanOpen(s, d, me, l)) { runner.Enqueue(new OpenGallery { Player = me, Lane = l }); break; } break;
+                    case "bargain": if (StreamHags.Waits(s, d, me)) runner.Enqueue(new StrikeBargain { Player = me, Place = 0 }); break;
+                    case "own": foreach (var id in g.what.Split(',')) if (g.amount > 1 || !s.Buildings.Exists(b => b.Owner == me && d.buildings[b.Def].id == id)) { Put(m, me, id, false); if (ch.any) break; } break;
+                    case "site": Put(m, me, g.what, true); break;
+                    case "posts": case "kinds": foreach (var id in new[] { "range", "stable", "wagonworks", "teslaworkshop", "sheriff" }) if (!s.Buildings.Exists(b => b.Owner == me && d.buildings[b.Def].id == id) && Put(m, me, id, false)) break; break;
+                    case "link": foreach (var id in g.what == StreamNeighbours.SoldierDamage ? new[] { "smithy" } : g.what == StreamNeighbours.Growth ? new[] { "house", "saloon" } : new[] { "windmill", "oremill", "timbermill", "stonecutter" }) PutBeside(m, me, id); break;
+                }
+            }
+        }
+
+        static void LessonInfo(VisualElement root)
+        {
+            var at = root.Q("roster-tile-0").worldBound.center;
+            using (var e = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = at, button = 0 })) { e.target = root.Q(InfoMode.CatchName); root.Q(InfoMode.CatchName).SendEvent(e); }
+        }
+
+        readonly HashSet<string> refused = new HashSet<string>();
+        bool Put(Match m, int me, string id, bool far)
+        {
+            var s = m.State; var d = m.Defs;
+            int def = DefIndex.Building(d, id);
+            if (def < 0 || s.Buildings.Exists(b => b.Owner == me && b.Def == def && !b.Complete)) return false;
+            FactionSystem.BuildingCost(s, d, me, def, out int wood, out int gold, out int stone);
+            var p = s.Players[me];
+            if (!Stream.NextIsFree(s, d, me, def) && (p.Wood < wood * 1000 || p.Gold < gold * 1000 || p.Stone < stone * 1000)) return false;
+            var near = s.Map.TownHalls[me];
+            if (far)
+            {
+                var kind = Gathering.CampResource(d, def);
+                var home = near;
+                var points = Enumerable.Range(0, s.Map.ResourcePoints.Length).Where(i => s.Map.ResourcePoints[i].Kind == kind && !s.Buildings.Exists(b => b.Hp > 0 && Gathering.IsCamp(d, b.Def) && Gathering.PointOf(s, d, b) == i)).OrderBy(i => { var q = s.Map.ResourcePoints[i].Pos; return (q.X - home.X) * (q.X - home.X) + (q.Y - home.Y) * (q.Y - home.Y); }).ToList();
+                if (points.Count == 0) return false;
+                near = s.Map.ResourcePoints[points[0]].Pos;
+            }
+            if (TownForeman.FirstSite(s, d, me, def, near, far ? 1 : 2, far ? 12 : 30, out var at)) { runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = at }); Say("-> places " + d.buildings[def].name + " at " + at.X + "," + at.Y); return true; }
+            if (refused.Add(id)) Say("   NO ROOM for " + id + " near " + near.X + "," + near.Y);
+            return false;
+        }
+
+        // Against a friend, where the gold tiles show.
+        void PutBeside(Match m, int me, string id)
+        {
+            var s = m.State; var d = m.Defs;
+            int def = DefIndex.Building(d, id);
+            if (def < 0 || s.Buildings.Exists(b => b.Owner == me && b.Def == def && !b.Complete)) return;
+            FactionSystem.BuildingCost(s, d, me, def, out int wood, out int gold, out int stone);
+            var p = s.Players[me];
+            if (p.Wood < wood * 1000 || p.Gold < gold * 1000 || p.Stone < stone * 1000) return;
+            var sites = new StreamNeighbours.Sites();
+            sites.Prepare(s, d, me, def);
+            var links = new List<NeighbourLink>(); int best = 0; var spot = default(TilePos);
+            var hall = s.Map.TownHalls[me];
+            for (int y = hall.Y - 25; y <= hall.Y + 25; y++)
+                for (int x = hall.X - 25; x <= hall.X + 25; x++)
+                {
+                    links.Clear(); sites.At(x, y, links);
+                    if (links.Count > best && AgeOfVillages.Sim.Placement.Validate(s, d, me, def, new TilePos(x, y)) == PlacementResult.Ok) { best = links.Count; spot = new TilePos(x, y); }
+                }
+            if (best > 0) { runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = spot }); Say("-> places " + d.buildings[def].name + " beside " + best); }
+            else if (refused.Add("beside " + id)) Say("   NO GOLD TILES for " + id);
         }
 
         // What the glowing Build button and the next-step line ask for, done as a click would.
@@ -456,11 +568,6 @@ namespace AgeOfVillages.View.Tests
             yield return Shot("match-02-buildboard");
             yield return Key(UnityEngine.InputSystem.Key.Escape);
             Say("Esc closes it: " + !BuildBoardHud.Open + ", pause menu stays away: " + !end.MenuOpen);
-            Click(root.Q<Button>(BuildBoardHud.ButtonName)); yield return Frames(3);
-            Click(root.Q<Button>("build-board-build-0"));
-            yield return SimWait.Ticks(runner, 5);
-            Say("build picked: " + BuildBoard.BuildOf(s, me));
-            BuildBoardHud.SetOpen(false);
 
             // Placing with the mouse: the ghost, a refusal, Esc, then a real one.
             var hall = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));

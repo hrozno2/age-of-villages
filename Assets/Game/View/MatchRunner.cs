@@ -463,6 +463,7 @@ namespace AgeOfVillages.View
             SkirmishSetup.Write(save);
             FogOfWar.Write(save);
             GuideHud.Write(save);
+            LessonHud.Write(save);
             if (logFile != null && logFile.Path != null) save.Extras["log"] = System.IO.Path.GetFileName(logFile.Path);
             try { if (soon) SaveSlots.WriteSoon(slot, save); else SaveSlots.Write(slot, save); }
             catch (Exception e) { return CouldNot(e); }
@@ -661,6 +662,7 @@ namespace AgeOfVillages.View
             else SkirmishSetup.Last = null;
             FogOfWar.Read(save);
             GuideHud.Read(save);
+            LessonHud.Read(save);
             MatchStarted?.Invoke();
             var cam = FindAnyObjectByType<RtsCamera>();
             var parts = save.Extra("camera")?.Split(',');
