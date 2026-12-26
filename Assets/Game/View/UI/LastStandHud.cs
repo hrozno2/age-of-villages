@@ -129,7 +129,7 @@ namespace AgeOfVillages.View
         {
             Say(names[i], p.name);
             Say(texts[i], p.text);
-            Say(costs[i], c.gold + " gold, " + c.wood + " wood, " + c.stone + " stone, " + c.food + " food");
+            Say(costs[i], c.gold + " gold, " + c.wood + " wood, " + c.stone + " stone" + (c.food > 0 ? ", " + c.food + " food" : ""));
             costs[i].style.color = StreamLastStand.CanPay(s, me, c) ? CanPay : CannotPay;
         }
     }

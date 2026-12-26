@@ -3512,7 +3512,7 @@
           ]}
       },
       "lastStand": {"waitTicks": 600,
-        "buffCost": {"gold": 1000, "wood": 600, "stone": 600, "food": 600}, "spellCost": {"gold": 1000, "wood": 600, "stone": 600, "food": 600},
+        "buffCost": {"gold": 1500, "wood": 1500, "stone": 1500, "food": 0}, "spellCost": {"gold": 1000, "wood": 1000, "stone": 1000, "food": 0},
         "races": [
           {"race": "human",
             "buff": {"name": "Dynamite Belts", "text": "Your soldiers blow up when they fall and hurt enemies and buildings around them.", "radius": 2000, "unitPercent": 25, "heroPercent": 6, "buildingPercent": 4, "hallPercent": 1},
