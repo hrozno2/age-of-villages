@@ -95,7 +95,7 @@
     "sundownTeam": 1,
     "wardPercent": [5, 10, 25, 50, 100], "towerPercent": 20, "bannerTicks": 6000, "bannerPercent": 20, "tithesGold": 600, "tithesFood": 600, "weather": "fog",
     "musterStartTicks": 3000, "musterEveryTicks": 1800, "musterTicks": 900,
-    "standWaitTicks": 3000,
+    "standWaitTicks": 3000, "standSoldiersTicks": 6000,
     "teamSize": 5, "cityBotLevel": "", "allyBotLevel": "",
     "cityRaces": ["hag", "orc"],
     "city": {
@@ -105,7 +105,7 @@
         { "id": "saloon", "count": 1 }, { "id": "sheriff", "count": 2 }, { "id": "range", "count": 2 }, { "id": "stable", "count": 1 },
         { "id": "smithy", "count": 1 }, { "id": "generator", "count": 1 }, { "id": "teslaworkshop", "count": 1 }, { "id": "market", "count": 1 }
       ],
-      "text": "A finished city behind black water: its wall stands, its streets are full, its champions are grown, and its fallen get up once more as ghosts"
+      "text": "A finished city behind black water: its wall stands, its streets are full, its champions are grown, and once the first ten minutes are over its fallen get up again as ghosts"
     },
     "volunteers": { "gold": 50, "wood": 0, "food": 0, "people": 2, "text": "Volunteers from the free towns: willing, and not much else" },
     "nations": [

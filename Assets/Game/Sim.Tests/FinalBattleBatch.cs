@@ -81,12 +81,13 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        [Test] public void TheCityHasItsPowersFromTheStartAndWaitsLonger()
+        [Test] public void TheCityHasItsSpellEarlyAndItsGhostsLater()
         {
-            var m = Battle("sworn", 1, "siege.standWaitTicks=900").Match;
+            var m = Battle("sworn", 1, "siege.standWaitTicks=900;siege.standSoldiersTicks=1200").Match;
             var s = m.State; var d = m.Defs;
             m.Tick();
-            Assert.IsTrue(StreamLastStand.Side(s, City).Buff, "its soldiers' power at once");
+            Assert.IsFalse(StreamLastStand.Side(s, City).Buff, "no ghosts at the start");
+            Assert.IsFalse(StreamLastStand.CanBuy(s, d, City), "and it cannot buy them sooner");
             Assert.IsFalse(StreamLastStand.Open(s, d, 0), "the allies wait for Death March");
             Assert.IsFalse(StreamLastStand.CanCast(s, d, City), "one wait before the first spell");
             for (int i = 0; i < 900; i++) m.Tick();
@@ -96,6 +97,9 @@ namespace AgeOfVillages.Sim.Tests
             m.Tick();
             Assert.GreaterOrEqual(s.Players[City].Gold, gold, "it pays nothing");
             Assert.Greater(StreamLastStand.Side(s, City).Wait, 890);
+            Assert.IsFalse(StreamLastStand.Side(s, City).Buff);
+            while (s.Tick < 1202) m.Tick();
+            Assert.IsTrue(StreamLastStand.Side(s, City).Buff, "the ghosts come later");
             m.Enqueue(new BuyLastStand { Player = 0 });
             m.Tick();
             Assert.IsFalse(StreamLastStand.Side(s, 0).Buff);

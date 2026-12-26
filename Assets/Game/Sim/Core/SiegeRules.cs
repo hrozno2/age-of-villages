@@ -24,9 +24,9 @@ namespace AgeOfVillages.Sim
         public int bannerTicks, bannerPercent;
         /// <summary>What the covens' tithes bring the city every minute, on top of its own trade.</summary>
         public int tithesGold, tithesFood;
-        /// <summary>The city has its people's powers of Death March (see StreamLastStand) from the first tick and pays nothing
-        /// for them, but waits this long before each spell. 0: it gets them like everybody else.</summary>
-        public int standWaitTicks;
+        /// <summary>The city has its people's powers of Death March (see StreamLastStand) early and pays nothing for them: the
+        /// spell with this long a wait before each cast, its soldiers' power from standSoldiersTicks on. 0: like everybody else.</summary>
+        public int standWaitTicks, standSoldiersTicks;
         /// <summary>The muster: from start, every musterEvery ticks the allied heroes ride together for musterTicks
         /// down the city's weakest lane. 0 turns it off.</summary>
         public int musterStartTicks, musterEveryTicks, musterTicks;
@@ -204,7 +204,7 @@ namespace AgeOfVillages.Sim
             if (!string.IsNullOrEmpty(r.weather) && d.weather != null && d.weather.weather != null && !d.weather.weather.Exists(w => w != null && w.id == r.weather)) errors.Add("siege.weather: no weather " + r.weather);
             if (r.bannerTicks < 0 || r.bannerPercent < 0 || r.bannerPercent > 100) errors.Add("siege.banner: ticks 0 or more, percent 0 to 100");
             if (r.tithesGold < 0 || r.tithesFood < 0) errors.Add("siege.tithes must be 0 or more");
-            if (r.standWaitTicks < 0) errors.Add("siege.standWaitTicks must be 0 or more");
+            if (r.standWaitTicks < 0 || r.standSoldiersTicks < 0) errors.Add("siege.standWaitTicks and standSoldiersTicks must be 0 or more");
             if (r.teamSize < 1 || r.teamSize > Teams.MaxSize) errors.Add("siege.teamSize must be 1 to " + Teams.MaxSize);
             if (r.sundownTeam < -1 || r.sundownTeam >= Sides.MaxSeats) errors.Add("siege.sundownTeam must be a team, or -1");
             Town(d, r.city, "siege.city", errors);

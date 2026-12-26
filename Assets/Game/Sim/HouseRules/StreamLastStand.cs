@@ -119,9 +119,9 @@ namespace AgeOfVillages.Sim
             return p.Gold / 1000 >= c.gold && p.Wood / 1000 >= c.wood && p.Stone / 1000 >= c.stone && p.Food / 1000 >= c.food;
         }
 
-        public static bool CanBuy(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && !Side(s, player).Buff && CanPay(s, player, Rules(d).buffCost); }
+        public static bool CanBuy(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && !Side(s, player).Buff && Siege.StandWait(s, d, player) == 0 && CanPay(s, player, Rules(d).buffCost); }
 
-        public static bool CanCast(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && Side(s, player).Wait == 0 && CanPay(s, player, SpellCost(s, d, player)); }
+        public static bool CanCast(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && Side(s, player).Wait == 0 && s.Tick >= Siege.StandWait(s, d, player) && CanPay(s, player, SpellCost(s, d, player)); }
 
         static bool Has(MatchState s, GameDefs d, int player, string race) { var x = Side(s, player); return x != null && x.Buff && StreamRaces.Is(s, d, player, race); }
 
@@ -244,10 +244,8 @@ namespace AgeOfVillages.Sim
             if (!Open(s, d)) return;
             for (int p = 0; p < st.Sides.Length; p++)
             {
-                int wait = st.Sides[p].Buff ? 0 : Siege.StandWait(s, d, p);
-                if (wait == 0) continue;
-                st.Sides[p].Buff = true; // the final battle's city: its soldiers' power at once, the first spell after one wait
-                st.Sides[p].Wait = wait;
+                if (st.Sides[p].Buff || Siege.StandWait(s, d, p) == 0 || s.Tick < d.siege.standSoldiersTicks) continue;
+                st.Sides[p].Buff = true; // the final battle's city is given it
                 Tell(s, p, 0, 0);
             }
             foreach (var x in st.Sides) { if (x.Wait > 0) x.Wait--; if (x.Frozen > 0) x.Frozen--; }
@@ -417,7 +415,7 @@ namespace AgeOfVillages.Sim
         internal static void Bot(MatchState s, GameDefs d, int player, List<Command> output)
         {
             if (!Open(s, d, player)) return;
-            if (!Side(s, player).Buff) { if (CanBuy(s, d, player)) output.Add(new BuyLastStand { Player = player }); return; }
+            if (!Side(s, player).Buff && Siege.StandWait(s, d, player) == 0) { if (CanBuy(s, d, player)) output.Add(new BuyLastStand { Player = player }); return; }
             if (!CanCast(s, d, player)) return;
             var foes = new int[Lanes.Count(s.Map)];
             foreach (var u in s.Units) if (!u.IsHero && u.Hp > 0 && u.Lane >= 0 && u.Lane < foes.Length && BuildBoard.IsFoe(s, u, player)) foes[u.Lane]++;
