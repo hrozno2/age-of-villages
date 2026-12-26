@@ -5,9 +5,10 @@ using UnityEngine;
 
 namespace AgeOfVillages.View
 {
-    /// <summary>One thing to try in a lesson: what counts (kind, what, amount: <see cref="Lessons.Have"/>) and its words.</summary>
+    /// <summary>One thing to try in a lesson: what counts (kind, what, amount: <see cref="Lessons.Have"/>) and its words. For the guide
+    /// (<see cref="LessonGuide"/>): the buttons to light (the first on screen of a|b|c), the buildings its spot is near, and the town's "front" or "back".</summary>
     [Serializable]
-    public class LessonGoal { public string kind, what, title, text; public int amount; }
+    public class LessonGoal { public string kind, what, title, text, point, near, side; public int amount; }
 
     /// <summary>Goals that belong together, in any order. Any: of a list of buildings one is enough. Choice: when it is done, the player picks to go on with the list or alone.</summary>
     [Serializable]
@@ -62,6 +63,9 @@ namespace AgeOfVillages.View
                 case "towers": int fallen = 0; for (int l = 0; l < Lanes.Count(s.Map); l++) fallen += Stream.FallenTowers(s, d, me, l); return fallen;
                 case "roar": return me < s.Peoples.Ruckus.Roars.Length ? s.Peoples.Ruckus.Roars[me] : 0;
                 case "gallery": case "bargain": return me < s.HouseRules.Deep.Sides.Length ? s.HouseRules.Deep.Sides[me].Uses : 0;
+                case "perk": return BuildBoard.BranchOf(s, me, 0) >= 0 ? 1 : 0;
+                case "priority": return s.Buildings.Exists(b => b.Owner == me && b.Priority) ? 1 : 0;
+                case "wall": return FortSystem.WallLevel(s, me);
                 case "sparks": return Linked(s, d, me);
                 case "noon": return LaneSystem.HighNoonSteps(s, d) > 0 ? 1 : 0;
                 case "march": return LaneSystem.DeathMarch(s, d) ? 1 : 0;

@@ -3512,6 +3512,9 @@
       },
       "guide": [
         {"id": "raid", "amount": 6, "title": "Riders coming", "text": "{count} enemy soldiers are at your tower on the {trail}. Send soldiers down that trail, or build a tower from the Town tab."},
+        {"id": "train", "amount": 0, "title": "Off the tracks", "text": "A train is coming. It runs over everybody on the tracks, yours and theirs. The small map shows where. Heroes try to step aside, soldiers do not."},
+        {"id": "pile", "amount": 1000, "title": "Piling up", "text": "You have plenty of {much} and hardly any {little}. The Marketplace swaps one for the other. A second camp for what you lack helps for longer."},
+        {"id": "camps", "amount": 6000, "title": "Wild camps", "text": "Off the trails live wild creatures. When your heroes clear a camp, you win what a strong drink is made of. The Hero Shop makes it."},
         {"id": "brew", "amount": 0, "title": "A strong drink", "text": "You cleared a camp and won what a strong drink is made of. Open the Hero Shop, make it and choose the hero who drinks it."},
         {"id": "tower", "amount": 0, "title": "A tower down", "text": "Their tower on the {trail} fell. Each of their towers down lets your soldiers for that trail start one tower farther forward, beside your own. Burn their Town Hall to win."},
         {"id": "spent", "amount": 30, "title": "Running dry", "text": "Your {building} is nearly dug out. Open the next one before it is empty: the small map shows where there is more."},
@@ -3519,34 +3522,57 @@
         {"id": "marchsoon", "amount": 1800, "title": "Night is coming", "text": "In three minutes the Death March begins: no towers, no armour, and every hit grows until a Town Hall falls. Have your soldiers on the road by then."}
       ],
       "lessons": [
-        {"id": "first", "name": "The first match", "race": "human", "faction": "ironhorse", "idea": "From the first camp to the last tower.", "learn": "Start here. A real match against a slow rival, with a list of things to try. Nothing on it is an order.", "weak": "", "chapters": [
-          {"title": "Your town", "line": "Any order you like. The match does not wait, but the rival is slow.", "goals": [
-            {"kind": "own", "what": "homestead,lumbercamp,mine,quarry", "amount": 1, "title": "Food, wood, gold, stone", "text": "Economy tab (F2). A Homestead goes on the field, a Lumber camp beside trees, a Mine on the gold and a Quarry on the big grey rock."},
-            {"kind": "own", "what": "sheriff", "amount": 1, "title": "Soldiers", "text": "Military tab (F3). Your first soldier building is free. Soldiers come out by themselves and walk to the enemy."},
-            {"kind": "own", "what": "house", "amount": 1, "title": "Room for people", "text": "People work your camps. No free bed, no new people; no food, and they leave. One House always pays."},
-            {"kind": "look", "what": "", "amount": 1, "title": "What you have to burn", "text": "Their Town Hall stands in the far corner. Click it on the small map. When it falls, you win."},
-            {"kind": "trail", "what": "", "amount": 1, "title": "Pick a trail", "text": "Bottom right: North, Middle, South or all three. Everybody on one trail breaks a tower sooner. All three keeps an eye on each."}]},
-          {"title": "Make it strong", "line": "This is where matches are won: a few good buildings, not many.", "choice": true, "goals": [
-            {"kind": "own", "what": "range", "amount": 1, "title": "Somebody who shoots", "text": "Deputies take the hits, Gunslingers do the harm. A Shooting Range behind your Sheriff's Office gives you both."},
-            {"kind": "link", "what": "soldierDamage", "amount": 1, "title": "Good neighbours", "text": "Some buildings help each other when they touch. Pick the Smithy, look for the gold tiles and put it against a soldier building."},
-            {"kind": "level", "what": "", "amount": 1, "title": "Better, not more", "text": "Press B for the town board. Everything you own is there. Raise your soldiers to level 2."},
-            {"kind": "hero", "what": "", "amount": 1, "title": "Your five heroes", "text": "They ride and fight on their own. Click one of the faces above the small map to see who it is and what they carry."},
-            {"kind": "shop", "what": "", "amount": 1, "title": "Gear for a hero", "text": "The Hero Shop (G) makes gear by itself and the town pays in gold. Click an item in it to have that one made next."},
-            {"kind": "hall", "what": "", "amount": 2, "title": "A bigger Town Hall", "text": "Raise the Town Hall to level 2 on the town board. Then the Perks button glows: pick one of two."},
-            {"kind": "info", "what": "", "amount": 1, "title": "Ask about anything", "text": "Press the round i beside the small map and click whatever you wonder about. The match waits while you read."}]},
+        {"id": "first", "name": "The first match", "race": "human", "faction": "ironhorse", "idea": "From the first camp to the last tower.", "learn": "Start here. A real match against a slow rival, that shows you where to build and why. You can leave the list whenever you like.", "weak": "", "chapters": [
+          {"title": "The first minutes", "line": "Move the view with the arrow keys or the screen's edge, zoom with the wheel, P pauses. The light shows what to press, the pale building where to put it.", "goals": [
+            {"kind": "own", "what": "homestead", "amount": 1, "title": "Food first", "text": "A Homestead goes on the field. Food is what brings people. Close to the Town Hall, because everything is carried there on foot."},
+            {"kind": "own", "what": "lumbercamp", "amount": 1, "title": "Wood", "text": "A Lumber camp goes where trees stand on every side. Nearly every building costs wood."},
+            {"kind": "own", "what": "mine", "amount": 1, "title": "Gold", "text": "A Mine goes against the gold. Soldiers, gear and the big upgrades cost gold, and you will always want more of it."},
+            {"kind": "own", "what": "quarry", "amount": 1, "title": "Stone", "text": "A Quarry goes on the big grey rock. It is the only thing that never runs out."},
+            {"kind": "own", "what": "sheriff", "amount": 1, "title": "The front line", "text": "Deputies are tough and hold a trail. Your first soldier building is free. Leave room beside it.", "side": "front"},
+            {"kind": "look", "what": "", "amount": 1, "title": "What you have to burn", "text": "Their Town Hall stands in the far corner. Click it on the small map. When it falls, you win.", "point": "minimap-map"}
+          ]},
+          {"title": "Your people", "line": "People are what a town runs on: no people, no wood, no gold, no soldiers.", "goals": [
+            {"kind": "own", "what": "house", "amount": 2, "title": "Beds", "text": "The top bar shows your people and your beds. When the two are equal, nobody new comes. A House has 5 beds, and each one also brings people sooner. Build the next before the town is full.", "near": "house", "side": "back"},
+            {"kind": "link", "what": "growth", "amount": 1, "title": "The Saloon in the middle", "text": "A House that touches the Saloon fills twice as fast. So put the Saloon between your Houses and later ones round it. That is your living quarter: at the back, away from the fighting.", "near": "house", "side": "back"},
+            {"kind": "own", "what": "house", "amount": 3, "title": "One more", "text": "People eat, so more people need more food. They find work by themselves: a camp takes up to 4, a soldier building 1 or 2. If the town is full, soldier buildings take their people from your camps.", "near": "saloon", "side": "back"},
+            {"kind": "priority", "what": "", "amount": 1, "title": "Who gets people first", "text": "You never move people by hand. Press B for the town board and click the star at your Mine: it is filled before the others. Click it again to undo.", "point": "board-priority-mine|board-tab-economy|board-open"}
+          ]},
+          {"title": "Soldiers", "line": "Soldier buildings go at the front, close together. Soldiers come out by themselves.", "goals": [
+            {"kind": "own", "what": "range", "amount": 1, "title": "Somebody who shoots", "text": "Gunslingers do the harm while Deputies take the hits. Put the Shooting Range right beside the Sheriff's Office: one building will soon help them both.", "near": "sheriff", "side": "front"},
+            {"kind": "link", "what": "soldierDamage", "amount": 1, "title": "The Smithy between them", "text": "Soldiers from a building that touches the Smithy hit 40% harder. Put it where it touches both. Gold tiles always show which neighbours help each other.", "near": "sheriff", "side": "front"},
+            {"kind": "trail", "what": "", "amount": 1, "title": "Pick a trail", "text": "Bottom right: North, Middle, South or all three. Everybody on one trail breaks a tower sooner. All three keeps an eye on each.", "point": "trail-strip"}
+          ]},
+          {"title": "Your five heroes", "line": "They hold the trails. You never steer them: you give them gear, and soldiers beside them.", "goals": [
+            {"kind": "hero", "what": "", "amount": 1, "title": "Meet them", "text": "Click a face. The card shows the hero's ability, health and gear. Heroes gain levels when enemies fall near them. Badly hurt, they ride home to heal; if they fall, they come back by themselves.", "point": "roster-tile-0"},
+            {"kind": "shop", "what": "", "amount": 1, "title": "The Hero Shop", "text": "Press G. The shop makes each hero's next item by itself, and the town's gold pays. Click an item to read about it, or to order it yourself. Small items are parts of big ones. A hero's first big item makes their ability stronger, the third again.", "point": "tool-shop"},
+            {"kind": "brew", "what": "", "amount": 1, "title": "A strong drink", "text": "The shop never makes these by itself. Heroes clear wild camps off the trails and bring back what a drink is made of. At the bottom of the shop, click the hero who gets it: more damage, or less damage taken, for 90 seconds.", "point": "tool-shop"},
+            {"kind": "gear", "what": "", "amount": 1, "title": "See it on them", "text": "A wagon takes finished items to heroes in the field. If enemies stop it, the load is lost. A hero in town takes the item from the shop. Click a hero who has one: it is on the card, under Items."}
+          ]},
+          {"title": "A stronger town", "line": "A few good buildings beat many poor ones.", "choice": true, "goals": [
+            {"kind": "link", "what": "mill", "amount": 1, "title": "A helper for each camp", "text": "A Windmill touching its Homestead brings half as much food again. Wood, gold and stone have their own: Sawmill, Stamp Mill, Stonecutter. One helper for each camp.", "near": "homestead"},
+            {"kind": "hall", "what": "", "amount": 2, "title": "Town Hall level 2", "text": "It opens level 2 for everything else, new buildings and your first perk, and the town's edge moves out. Press B: the Town Hall is on the board.", "point": "board-hall-up|board-tab-town|board-open"},
+            {"kind": "perk", "what": "", "amount": 1, "title": "Your first perk", "text": "A perk is a gift from your faction, for the rest of the match. You get two cards and keep one; the other is gone. Here: Gatling Line sends Gatling Wagons twice as often, Rail Raiders gives you a free Railroad Station and more trains. The next pair comes at Town Hall level 3.", "point": "build-board|build-board-button"},
+            {"kind": "level", "what": "", "amount": 1, "title": "Better soldiers", "text": "Now that the Town Hall is level 2, your soldier buildings can follow. On the town board, raise one to level 2.", "point": "board-level-sheriff|board-level-range|board-tab-military|board-open"},
+            {"kind": "own", "what": "market", "amount": 1, "title": "Too much of one, too little of the other", "text": "The Marketplace swaps wood, stone or food for gold, and gold for any of them. One is enough.", "side": "back"},
+            {"kind": "info", "what": "", "amount": 1, "title": "Ask about anything", "text": "Press the round i beside the small map and click whatever you wonder about. The match waits while you read.", "point": "info-button"}
+          ]},
           {"title": "Win a trail", "line": "Heroes hold a trail. Soldiers win it.", "any": true, "goals": [
-            {"kind": "all", "what": "", "amount": 1, "title": "Everybody there", "text": "Pick a trail where your heroes do well and send every soldier down it."},
+            {"kind": "own", "what": "watchtower", "amount": 1, "title": "Guard your door", "text": "A Watchtower where a trail comes into town shoots whoever gets through. Touching a Shooting Range it does half as much harm again. Level 2 of the Town Hall lets you turn it into a Gatling or a Sharpshooter Tower on the board.", "near": "innertower,outertower"},
+            {"kind": "all", "what": "", "amount": 1, "title": "Everybody there", "text": "Pick a trail where your heroes do well and send every soldier down it.", "point": "trail-strip"},
             {"kind": "towers", "what": "", "amount": 1, "title": "Their first tower", "text": "Towers fall to Iron Wagons and cannons. Yours come from the Wagon Works and, later, the Cannon Foundry."},
-            {"kind": "own", "what": "watchtower", "amount": 1, "title": "Hold the other trails", "text": "While you push one, they push another. A Watchtower where a trail enters your town buys you time."},
-            {"kind": "site", "what": "homestead", "amount": 2, "title": "A second field", "text": "Your first field is used up after about a quarter of an hour. Put a Homestead on another one, with a Depot beside it: without one your people walk too far and bring little."},
-            {"kind": "site", "what": "mine", "amount": 2, "title": "Before the gold runs out", "text": "Your first vein is spent at about the same time. Open a second Mine out in the country before that, with its own Depot. Rock never runs out."},
-            {"kind": "own", "what": "windmill,timbermill,oremill,stonecutter", "amount": 1, "title": "A helper beside a camp", "text": "A Windmill, Sawmill, Stamp Mill or Stonecutter touching its camp brings in half as much again. One is enough to see it."}]},
+            {"kind": "site", "what": "homestead", "amount": 2, "title": "A second field", "text": "Your first field is used up after about a quarter of an hour. Put a Homestead on another one."},
+            {"kind": "own", "what": "depot", "amount": 1, "title": "A Depot for the far camps", "text": "People carry everything to the Town Hall, or to a Depot if that is closer. Put one beside a far camp. Next to the Town Hall it is useless.", "near": "homestead"},
+            {"kind": "site", "what": "mine", "amount": 2, "title": "Before the gold runs out", "text": "Your first vein is spent at about the same time. Open a second Mine before that, with a Depot if it is far out."},
+            {"kind": "own", "what": "bathhouse,livery,powderhouse", "amount": 1, "title": "A stop for heroes", "text": "These three help heroes who come home: one heals them, one gives a fresh horse, one makes them hit harder. They work anywhere in town, so put them where nothing else wants to go.", "side": "back"}
+          ]},
           {"title": "The end game", "line": "Now it is about when, not how much.", "goals": [
-            {"kind": "hall", "what": "", "amount": 3, "title": "The last big choice", "text": "Town Hall level 3 opens the strongest buildings and your second perk."},
-            {"kind": "kinds", "what": "", "amount": 4, "title": "An army of many kinds", "text": "Tough ones in front, shooters behind, something that breaks walls, somebody who heals. Four kinds of soldier buildings."},
+            {"kind": "hall", "what": "", "amount": 3, "title": "The last big choice", "text": "Town Hall level 3 opens the strongest buildings and your second perk.", "point": "board-hall-up|board-tab-town|board-open"},
+            {"kind": "kinds", "what": "", "amount": 4, "title": "An army of many kinds", "text": "Tough ones in front, shooters behind, something that breaks walls, somebody who heals. A second building of the same kind costs half as much again and you can have three, so mix. Magic soldiers need a Generator close by.", "near": "sheriff", "side": "front"},
+            {"kind": "wall", "what": "", "amount": 1, "title": "A wall round the town", "text": "On the town board, in the Town tab: one wall round everything, with gates for your own people. Broken pieces and buildings are repaired from the same board.", "point": "board-level-townwall|board-tab-town|board-open"},
             {"kind": "noon", "what": "", "amount": 1, "title": "High Noon, minute 25", "text": "For ten minutes soldiers hit harder and walk faster, a little more every minute, and towers and halls get softer. Save your big attack for it."},
             {"kind": "march", "what": "", "amount": 1, "title": "Death March, minute 45", "text": "Night falls. Towers are chained, no armour counts and every hit grows until a Town Hall falls. Do not sit and wait for it."},
-            {"kind": "win", "what": "", "amount": 1, "title": "Burn their Town Hall", "text": "Three towers down on one trail opens the road. Walls and gates stand in the way: wagons and cannons first."}]}]},
+            {"kind": "win", "what": "", "amount": 1, "title": "Burn their Town Hall", "text": "Three towers down on one trail opens the road. Walls and gates stand in the way: wagons and cannons first."}
+          ]}]},
         {"id": "grow", "name": "Grow first", "race": "human", "faction": "openrange", "idea": "More people early means more of everything later.", "learn": "Humans have no special rule, so their town has to do it: beds, helpers and trade before soldiers.", "weak": "An early attack. Keep one Watchtower on the trail they use.", "chapters": [
           {"title": "Beds and bread", "line": "Soldiers can wait a few minutes. People cannot.", "goals": [
             {"kind": "own", "what": "homestead,lumbercamp,mine,quarry", "amount": 1, "title": "All four camps", "text": "Food first, then wood: everything else is made of it."},
@@ -3570,11 +3596,11 @@
             {"kind": "roar", "what": "", "amount": 1, "title": "Fill the Ruckus", "text": "The meter at the top grows with every blow given and taken. Full, the town roars."}]},
           {"title": "Lean on it", "line": "Now make the one trail unstoppable.", "goals": [
             {"kind": "link", "what": "soldierDamage", "amount": 2, "title": "A Smithy for two", "text": "Put it where it touches two soldier buildings: both hit much harder."},
-            {"kind": "level", "what": "", "amount": 2, "title": "Two at level 2", "text": "Strength over number: they all walk the same road."},
             {"kind": "towers", "what": "", "amount": 1, "title": "The first tower", "text": "From now on your soldiers start one tower farther forward."},
             {"kind": "own", "what": "watchtower", "amount": 1, "title": "Something at home", "text": "One Watchtower on the trail you left empty."}]},
           {"title": "Do not let go", "line": "The same trail, to the end.", "goals": [
             {"kind": "hall", "what": "", "amount": 2, "title": "Town Hall 2 and a perk", "text": "Ring the Bell turns every roar into a charge."},
+            {"kind": "level", "what": "", "amount": 2, "title": "Two at level 2", "text": "Strength over number: they all walk the same road."},
             {"kind": "towers", "what": "", "amount": 3, "title": "Three towers", "text": "Then nothing but the wall stands between you and their Town Hall."}]}]},
         {"id": "hold", "name": "Hold and heal", "race": "elf", "faction": "heartwood", "idea": "Who does not die does not have to be replaced.", "learn": "Elves plant Groves beside the trails. Soldiers near one heal, and your heroes learn faster than theirs.", "weak": "Cannons, which outrange a Grove and a tower.", "chapters": [
           {"title": "Put down roots", "line": "Let them come to you.", "goals": [

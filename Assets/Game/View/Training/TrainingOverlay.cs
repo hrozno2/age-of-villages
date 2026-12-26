@@ -236,7 +236,7 @@ namespace AgeOfVillages.View
 
         // ---------------- The glow ----------------
 
-        static bool OnScreen(VisualElement e)
+        internal static bool OnScreen(VisualElement e)
         {
             for (var p = e; p != null; p = p.parent)
                 if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden) return false;

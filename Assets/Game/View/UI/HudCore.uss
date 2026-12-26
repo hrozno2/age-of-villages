@@ -435,6 +435,9 @@
 .lesson-goal--met .lesson-goal__title { font-size: 13px; color: #A6D98A; }
 .lesson-goal__count { margin: 0 0 0 6px; padding: 0; font-size: 13px; color: var(--brass-light); }
 .lesson-goal__text { display: none; margin: 2px 0 2px 21px; padding: 0; font-size: 13px; color: #EBDDBD; white-space: normal; }
+.lesson-goal__waits { display: none; margin: 0 0 2px 21px; padding: 0; font-size: 13px; -unity-font-style: bold; color: #FFD978; white-space: normal; }
+.lesson-goal--open .lesson-goal__waits--on { display: flex; }
+.lesson-glow { position: absolute; border-width: 4px; border-color: #FFD978; border-radius: 4px; background-color: rgba(255, 217, 120, 0.14); }
 .lesson-goal__show { display: none; align-self: flex-end; }
 .lesson-goal--open .lesson-goal__text, .lesson-goal--open .lesson-goal__show { display: flex; }
 .lesson-goal--met .lesson-goal__show { display: none; }

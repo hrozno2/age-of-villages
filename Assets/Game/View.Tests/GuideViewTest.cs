@@ -20,7 +20,7 @@ namespace AgeOfVillages.View.Tests
         KeptPrefs kept;
 
         [SetUp]
-        public void Keep() { kept = new KeptPrefs(GameSettings.TutorialOfferedKey); }
+        public void Keep() { kept = new KeptPrefs(GameSettings.TutorialOfferedKey, MatchAudio.MutedKey); PlayerPrefs.SetInt(MatchAudio.MutedKey, 1); AudioListener.volume = 0f; } // silent: the owner may be at the Mac
 
         [TearDown]
         public void PutBack()
@@ -59,6 +59,9 @@ namespace AgeOfVillages.View.Tests
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             settings.targetTexture = rt; settings.clearColor = true; settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
             for (int f = 0; f < 6; f++) yield return null;
+            var lit = LessonHud.Current != null && LessonHud.Current.Guide != null ? LessonHud.Current.Guide.Lit : null;
+            var scroll = lit != null ? lit.GetFirstAncestorOfType<ScrollView>() : null;
+            if (scroll != null) Assert.IsTrue(scroll.contentViewport.worldBound.Contains(lit.worldBound.center), name + ": the lit button is in sight");
             var top = Read(rt, w, h);
             var cam = Camera.main;
             var ground = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
@@ -161,30 +164,38 @@ namespace AgeOfVillages.View.Tests
             yield return PressEscape();
             Assert.IsFalse(InfoMode.On || runner.Paused || end.MenuOpen, "Esc ends it and nothing else");
 
-            // The goals of the first two chapters, met in the match's own state or by hand; the bot builds.
-            runner.DebugBotPlaysHuman = true;
-            Click(hud.Root.Q<Button>("lesson-show-3"));
-            for (int i = 0; i < 1500 && list.Chapter == 0; i++)
+            // The basics, done only by what the guide shows: its building on its spot, its lit button.
+            string was = "";
+            for (int i = 0; i < 9000 && !list.Choosing; i++)
             {
-                if (i % 50 == 0) Click(hud.Root.Q<Button>("trail-all-1"));
+                var g = list.Now;
+                string lit = g != null && list.Guide.Def < 0 && list.Guide.Lit != null ? " " + list.Guide.Lit.name : "", key = list.Chapter + " " + (g != null ? g.title : "done") + lit;
+                if (key != was)
+                {
+                    was = key;
+                    for (int f = 0; f < 3; f++) yield return null;
+                    Debug.Log("[guide] " + s.Tick / 600 + ":" + (s.Tick / 10 % 60).ToString("00") + " " + key + (list.Guide.HasSpot ? " -> " + d.buildings[list.Guide.Def].id + " at " + list.Guide.Spot.X + "," + list.Guide.Spot.Y : ""));
+                    if (g != null && LessonGuide.Waits(s, d, me, g).Length == 0 && (list.Guide.Def >= 0 || !string.IsNullOrEmpty(g.point))) Assert.IsTrue(Shown(hud.Root.Q("lesson-glow")), key + ": a button is lit");
+                    yield return Shot(doc, "step-" + list.Chapter + "-" + (g != null ? (g.title + lit).Replace(' ', '-').Replace(",", "").Replace("'", "") : "done"), 1366, 768);
+                }
+                if (g == null) { for (float until = Time.realtimeSinceStartup + 6f; list.Now == null && !list.Choosing && Time.realtimeSinceStartup < until;) yield return null; continue; } // the breath between two chapters
+                if (i % 5 == 0) Do(runner, hud, list, g);
                 runner.DebugFastForward(10); yield return null;
-            }
-            Assert.AreEqual(1, list.Chapter, "the first chapter is done and the next one opens");
-            for (int i = 0; i < 3000 && !list.Choosing; i++)
-            {
-                if (i == 1) hud.State.SetHero(true);
-                if (i == 5) hud.State.SetHero(false);
-                if (i == 10) Click(hud.Root.Q<Button>("lesson-show-4"));
-                if (i == 20) { Object.FindAnyObjectByType<PlacementController>().Select(0); InfoMode.Asked = true; }
-                runner.DebugFastForward(10); yield return null;
-                if (list.Met(1, 1)) continue;
-                Beside(runner, "smithy"); // the bot need not look for this one
+                Assert.AreEqual(Winner.None, s.Winner, "the match still runs");
             }
             Assert.IsTrue(list.Choosing, "after the basics the player picks");
             Assert.IsTrue(runner.Paused, "and the match waits");
             yield return null;
             Assert.IsTrue(Shown(hud.Root.Q(LessonHud.ChoiceName)));
             yield return Shot(doc, "guide-choice", 1366, 768);
+            // The two chapters after the choice: every building they ask for has a spot in the town as it stands.
+            foreach (var g in Lessons.Find(Lessons.First).chapters.Skip(5).SelectMany(c => c.goals))
+            {
+                list.Guide.Point(g, false);
+                Debug.Log("[guide] later: " + g.title + (list.Guide.HasSpot ? " -> " + d.buildings[list.Guide.Def].id + " at " + list.Guide.Spot.X + "," + list.Guide.Spot.Y : "") + " " + LessonGuide.Waits(s, d, me, g));
+                if (list.Guide.Def >= 0) Assert.IsTrue(list.Guide.HasSpot, g.title + ": a spot");
+            }
+            list.Guide.Clear();
             Click(hud.Root.Q<Button>("lesson-alone"));
             for (int f = 0; f < 4; f++) yield return null;
             Assert.IsFalse(runner.Paused || Shown(hud.Root.Q(LessonHud.PanelName)), "alone: no list, and the match runs");
@@ -193,24 +204,36 @@ namespace AgeOfVillages.View.Tests
             Assert.Greater(s.Tick, tick + 1000, "the match runs on");
         }
 
-        // One of these against a friend, once it can be paid.
-        static void Beside(MatchRunner runner, string id)
+        // What a player does who follows the light and nothing else.
+        static void Do(MatchRunner runner, HudController hud, LessonHud list, LessonGoal g)
         {
-            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer, def = DefIndex.Building(d, id);
-            if (s.Tick % 100 != 0) return;
-            var sites = new StreamNeighbours.Sites();
-            sites.Prepare(s, d, me, def);
-            var links = new System.Collections.Generic.List<NeighbourLink>();
-            var hall = s.Map.TownHalls[me];
-            for (int y = hall.Y - 20; y <= hall.Y + 20; y++)
-                for (int x = hall.X - 20; x <= hall.X + 20; x++)
-                {
-                    links.Clear();
-                    sites.At(x, y, links);
-                    if (links.Count == 0 || Placement.Validate(s, d, me, def, new TilePos(x, y)) != PlacementResult.Ok) continue;
-                    runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = new TilePos(x, y) });
-                    return;
-                }
+            var s = runner.Match.State; var d = runner.Match.Defs; int me = runner.HumanPlayer;
+            if (LessonGuide.Waits(s, d, me, g).Length > 0) return;
+            if (list.Guide.Lit != null && list.Guide.Lit.name == "board-close") { Click(list.Guide.Lit as Button); return; }
+            if (list.Guide.Def >= 0)
+            {
+                Assert.IsTrue(list.Guide.HasSpot, g.title + ": the guide has a spot");
+                runner.Enqueue(new PlaceBuilding { Player = me, Def = list.Guide.Def, Origin = list.Guide.Spot });
+                return;
+            }
+            switch (g.kind)
+            {
+                case "look": Click(hud.Root.Q<Button>("lesson-show-5")); break;
+                case "trail": Click(hud.Root.Q<Button>("trail-all-1")); break;
+                case "hero": hud.State.SetHero(true); break;
+                case "shop": hud.State.SetHero(false); Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id); break;
+                case "info": Object.FindAnyObjectByType<PlacementController>().Select(0); InfoMode.Asked = true; break;
+                case "perk":
+                    if (list.Guide.Lit != null && list.Guide.Lit.name == BuildBoardHud.WindowName) Click(hud.Root.Q<Button>("build-board-town-0-0"));
+                    else Click(list.Guide.Lit as Button);
+                    break;
+                case "brew":
+                    if (list.Guide.Lit.name == "tool-shop") Object.FindAnyObjectByType<PlacementController>().Select(ShopSystem.BuildingOf(s, me).Id);
+                    else Click(list.Guide.Lit as Button);
+                    break;
+                case "gear": Click(list.Guide.Lit as Button); break;
+                case "priority": case "hall": case "level": Click(list.Guide.Lit as Button); break; // the board, its tab, then the button
+            }
         }
     }
 }

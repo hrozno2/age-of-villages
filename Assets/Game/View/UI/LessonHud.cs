@@ -43,7 +43,7 @@ namespace AgeOfVillages.View
             public LessonGoal Goal;
             public string Key;
             public Button Row, Show;
-            public Label Count;
+            public Label Count, Waits;
         }
 
         MatchRunner runner;
@@ -53,6 +53,8 @@ namespace AgeOfVillages.View
         Label title, sub, rest;
         Button fold;
         Lesson lesson;
+        LessonGuide guide;
+        HeroPanel heroes;
         readonly HashSet<string> met = new HashSet<string>();
         readonly List<Line> lines = new List<Line>();
         Match boundTo;
@@ -96,6 +98,8 @@ namespace AgeOfVillages.View
             Pick(row, "lesson-go-on", "Keep the list", "Winning a trail, holding the others and the end game, one goal at a time.", GoOn);
             Pick(row, "lesson-alone", "On my own", "The list and the tips go away. You find the rest out yourself.", Alone);
             choice.style.display = DisplayStyle.None;
+            guide = new LessonGuide(runner, placement, hud, parent);
+            choice.BringToFront();
             boundTo = null;
         }
 
@@ -132,6 +136,7 @@ namespace AgeOfVillages.View
         void OnCommand(int tick, Command c)
         {
             if (c == null || c.Player != runner.HumanPlayer) return;
+            if (c is BrewBuff) Did("brew");
             if (c is SetBuildingLane || c is SendAll) { trailSet = true; Did("trail"); }
         }
 
@@ -157,6 +162,7 @@ namespace AgeOfVillages.View
                 HudArt.Text(g.title, "lesson-goal__title", top);
                 l.Count = HudArt.Text("", "lesson-goal__count", top);
                 HudArt.Text(g.text, "lesson-goal__text", row);
+                l.Waits = HudArt.Text("", "lesson-goal__waits", row, "lesson-waits-" + i);
                 if (CanShow(g)) { l.Show = StreamControls.Small(row, "lesson-show-" + i, "Show me", () => Show(g)); l.Show.AddToClassList("lesson-goal__show"); }
                 body.Add(row);
                 lines.Add(l);
@@ -191,20 +197,45 @@ namespace AgeOfVillages.View
             if (lesson != null && s.Winner != Winner.None && Sides.Won(s, runner.HumanPlayer) && !Lessons.Won(lesson.id)) Lessons.SetWon(lesson.id);
             bool on = lesson != null && s.Winner == Winner.None;
             panel.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!on) { choice.style.display = DisplayStyle.None; return; }
-            if (Choosing) { if (!runner.MenuUp) runner.Paused = true; return; } // Esc and back: it still waits
+            if (!on) { choice.style.display = DisplayStyle.None; guide.Clear(); return; }
+            if (Choosing) { guide.Clear(); if (!runner.MenuUp) runner.Paused = true; return; } // Esc and back: it still waits
             Hand(s);
-            if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick && hand.Count == 0) { Next(); return; }
+            if (s.Tick < shownTick + RefreshTicks && s.Tick >= shownTick && hand.Count == 0) { Next(); if (Guiding && !Choosing) guide.Frame(); return; }
             shownTick = s.Tick;
             Check();
             Next();
+            if (lesson == null || Choosing) return;
+            var now = open >= 0 && open < lines.Count && !met.Contains(lines[open].Key) ? lines[open] : null;
+            if (now != null) Say(now.Waits, LessonGuide.Waits(s, m.Defs, runner.HumanPlayer, now.Goal));
+            if (!Guiding) return;
+            guide.Point(now != null ? now.Goal : null, true);
+            guide.Frame();
+        }
+
+        /// <summary>The first match shows every step by itself; the advanced lessons leave the spots to the player.</summary>
+        bool Guiding { get { return lesson != null && lesson.id == Lessons.First; } }
+        public LessonGuide Guide { get { return guide; } }
+        /// <summary>The open goal, or null (tests).</summary>
+        public LessonGoal Now { get { return lesson != null && open >= 0 && open < lines.Count ? lines[open].Goal : null; } }
+
+        static void Say(Label l, string words)
+        {
+            if (l.text == words) return;
+            l.text = words;
+            l.EnableInClassList("lesson-goal__waits--on", words.Length > 0);
         }
 
         // What the player's hand does that leaves no mark on the match.
         void Hand(MatchState s)
         {
             if (InfoMode.Asked) { InfoMode.Asked = false; Did("info"); }
-            if (hud != null && hud.State != null && hud.State.HeroOpen) Did("hero");
+            if (hud != null && hud.State != null && hud.State.HeroOpen)
+            {
+                Did("hero");
+                if (heroes == null) heroes = UnityEngine.Object.FindAnyObjectByType<HeroPanel>();
+                var h = heroes != null ? Teams.At(s, runner.HumanPlayer, heroes.Slot) : null;
+                if (h != null && h.Items.Count > 0) Did("gear");
+            }
             if (placement != null && placement.SelectedBuildingId != 0 && ShopSystem.BuildingOf(s, runner.HumanPlayer) is Building shop && shop.Id == placement.SelectedBuildingId) Did("shop");
             if (Waits("look") && UnityEngine.Object.FindAnyObjectByType<RtsCamera>() is RtsCamera rig && (rig.Focus - EnemyHall(s)).sqrMagnitude < 14f * 14f) Did("look");
         }
@@ -266,7 +297,7 @@ namespace AgeOfVillages.View
             Turn();
         }
 
-        void Turn() { Chapter++; doneAt = -1f; Fill(); }
+        void Turn() { Chapter++; doneAt = -1f; shownTick = int.MinValue; Fill(); } // the guide looks at once
 
         void EndChoice() { Choosing = false; choice.style.display = DisplayStyle.None; runner.Paused = false; }
 
@@ -277,6 +308,7 @@ namespace AgeOfVillages.View
         {
             EndChoice();
             lesson = null;
+            guide.Clear();
             MatchLaunch.LessonId = null;
             GuideHud.Stop();
         }
@@ -285,7 +317,7 @@ namespace AgeOfVillages.View
 
         static bool CanShow(LessonGoal g)
         {
-            switch (g.kind) { case "own": case "site": case "link": case "level": case "hall": case "item": case "shop": case "look": case "posts": case "kinds": return true; default: return false; }
+            switch (g.kind) { case "own": case "site": case "link": case "level": case "hall": case "item": case "shop": case "brew": case "look": case "posts": case "kinds": return true; default: return false; }
         }
 
         void Show(LessonGoal g)
@@ -297,7 +329,7 @@ namespace AgeOfVillages.View
             {
                 case "look": var rig = UnityEngine.Object.FindAnyObjectByType<RtsCamera>(); if (rig != null) rig.LookAt(EnemyHall(s), 24f); return;
                 case "level": case "hall": StreamBoard.SetOpen(true); return;
-                case "item": case "shop": var shop = ShopSystem.BuildingOf(s, me); if (shop != null && placement != null) placement.Select(shop.Id); return;
+                case "item": case "shop": case "brew": var shop = ShopSystem.BuildingOf(s, me); if (shop != null && placement != null) placement.Select(shop.Id); return;
                 case "posts": case "kinds": Reveal(m, "range"); return;
                 case "link": Reveal(m, g.what == StreamNeighbours.SoldierDamage ? "smithy" : g.what == StreamNeighbours.Growth ? "saloon" : "windmill"); return;
             }

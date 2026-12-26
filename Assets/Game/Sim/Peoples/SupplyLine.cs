@@ -491,7 +491,7 @@ namespace AgeOfVillages.Sim
         }
 
         // How far along the lane (from the owner's end) the point's nearest spot on it lies, and whether the point is within halfWidth of the lane.
-        internal static bool OnLane(MatchState s, int owner, int lane, Vec2i p, long halfWidth, out long along)
+        public static bool OnLane(MatchState s, int owner, int lane, Vec2i p, long halfWidth, out long along)
         {
             int n = s.Map.Lanes[lane].Waypoints.Length;
             long bestSq = long.MaxValue, run = 0;

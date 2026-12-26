@@ -219,9 +219,9 @@ namespace AgeOfVillages.View.Tests
             yield return InMatch();
             Object.FindAnyObjectByType<HudController>().State.SetTown(false);
             Object.FindAnyObjectByType<PlacementController>().Select(0);
-            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("lesson-show-3")); // their Town Hall: looked at
-            for (int i = 0; i < 20 && !LessonHud.Current.Met(0, 3); i++) { runner.DebugFastForward(5); yield return null; yield return null; }
-            Assert.IsTrue(LessonHud.Current.Met(0, 3), "the goal ticks itself");
+            Click(Object.FindAnyObjectByType<HudController>().Root.Q<Button>("lesson-show-5")); // their Town Hall: looked at
+            for (int i = 0; i < 20 && !LessonHud.Current.Met(0, 5); i++) { runner.DebugFastForward(5); yield return null; yield return null; }
+            Assert.IsTrue(LessonHud.Current.Met(0, 5), "the goal ticks itself");
             string slot = SaveSlots.New();
             Assert.IsTrue(runner.Save(slot, false));
 
@@ -230,7 +230,7 @@ namespace AgeOfVillages.View.Tests
             for (int f = 0; f < 5; f++) yield return null;
             Assert.IsTrue(MatchLaunch.Guided, "it is the tutorial again");
             Assert.AreEqual(Lessons.First, MatchLaunch.LessonId);
-            Assert.IsTrue(LessonHud.Current.Met(0, 3), "the goal stays met");
+            Assert.IsTrue(LessonHud.Current.Met(0, 5), "the goal stays met");
             Assert.IsFalse(LessonHud.Current.Met(0, 0), "the others are open");
 
             // On their own stays so.

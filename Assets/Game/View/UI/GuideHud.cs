@@ -62,6 +62,7 @@ namespace AgeOfVillages.View
         // What the tip on screen is about: a building, a trail, a number; and whether its order was given.
         int subject, lane, number;
         bool ordered;
+        string much = "", little = "";
         // The core screen: the tip's line in the list, and the words it said there last.
         bool listed;
         string saidWords = "";
@@ -248,6 +249,9 @@ namespace AgeOfVillages.View
             if (t.id != "raid" && MatchLaunch.LessonId != null && LessonHud.Current != null && LessonHud.Current.Chapter == 0) return false; // the first goals come first
             switch (t.id)
             {
+                case "train": return s.Lane.Train.Phase == TrainPhase.Warning && TrainSystem.Active(s, d);
+                case "pile": return Chapter > 1 && Piling(s, me, t.amount * 1000);
+                case "camps": return Chapter > 1 && s.Tick >= t.amount;
                 case "raid": return Raid(s, d, me, t.amount);
                 case "brew":
                     if (me >= s.HouseRules.Spoils.Length || ShopSystem.BuildingOf(s, me) == null) return false;
@@ -275,6 +279,20 @@ namespace AgeOfVillages.View
             var sel = UnityEngine.Object.FindAnyObjectByType<PlacementController>();
             int picked = sel != null ? sel.SelectedBuildingId : 0;
             return ordered || (id == "brew" && picked != 0 && picked == subject);
+        }
+
+        static int Chapter { get { return LessonHud.Current != null && MatchLaunch.LessonId != null ? LessonHud.Current.Chapter : 99; } }
+
+        // One store full while another is nearly empty.
+        bool Piling(MatchState s, int me, int most)
+        {
+            var p = s.Players[me];
+            int[] have = { p.Food, p.Wood, p.Gold, p.Stone };
+            string[] words = { "food", "wood", "gold", "stone" };
+            int high = 0, low = 0;
+            for (int i = 1; i < have.Length; i++) { if (have[i] > have[high]) high = i; if (have[i] < have[low]) low = i; }
+            much = words[high]; little = words[low];
+            return have[high] >= most && have[low] < most / 8;
         }
 
         // Soldiers of the given side near a spot, heroes and camps left out.
@@ -307,7 +325,7 @@ namespace AgeOfVillages.View
         {
             string building = "";
             foreach (var b in m.State.Buildings) if (b.Id == subject) { building = m.Defs.buildings[b.Def].name; break; }
-            return (text ?? "").Replace("{trail}", StreamActions.LaneName(lane)).Replace("{building}", building).Replace("{count}", number.ToString());
+            return (text ?? "").Replace("{trail}", StreamActions.LaneName(lane)).Replace("{building}", building).Replace("{count}", number.ToString()).Replace("{much}", much).Replace("{little}", little);
         }
 
         // ---------------- Show me ----------------
