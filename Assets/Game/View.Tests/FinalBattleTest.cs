@@ -18,10 +18,15 @@ namespace AgeOfVillages.View.Tests
         static string Folder { get { return Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".cache/age-of-villages/teams-shots"); } }
 
         PanelSettings settings;
+        KeptPrefs kept;
+
+        [SetUp]
+        public void Silence() { kept = new KeptPrefs(MatchAudio.MutedKey, GameSettings.TutorialOfferedKey); PlayerPrefs.SetInt(MatchAudio.MutedKey, 1); AudioListener.volume = 0f; } // the owner may be at the Mac
 
         [TearDown]
         public void PutThePanelBack()
         {
+            kept.Dispose();
             if (settings != null) { settings.targetTexture = null; settings.clearColor = false; }
             settings = null;
         }
