@@ -245,6 +245,7 @@ namespace AgeOfVillages.View
         bool Ready(Match m, GuideTip t)
         {
             var s = m.State; var d = m.Defs; int me = runner.HumanPlayer;
+            if (t.id != "raid" && MatchLaunch.LessonId != null && LessonHud.Current != null && LessonHud.Current.Chapter == 0) return false; // the first goals come first
             switch (t.id)
             {
                 case "raid": return Raid(s, d, me, t.amount);

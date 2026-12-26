@@ -162,7 +162,7 @@ namespace AgeOfVillages.View
 
         static string Spent(Resource kind, bool home)
         {
-            if (kind == Resource.Food) return "The herds are gone: a field, which gives a little for ever";
+            if (kind == Resource.Food) return "The best ground is used up: this field gives a little for ever";
             if (home) return kind == Resource.Gold ? "The vein is spent: it still gives a little" : "The trees are cut: brushwood gives a little";
             return kind == Resource.Gold ? "The vein is spent" : "No trees left in reach";
         }
@@ -214,7 +214,7 @@ namespace AgeOfVillages.View
                 warned.Add(key);
                 var site = WorldSpace.TileCenter(b.Origin);
                 int free = Land.FreeSite(s, d, me, kind);
-                string words = Side(s.Map.TownHalls[me], b.Origin) + (kind == Resource.Wood ? " woods nearly cut" : kind == Resource.Gold ? " vein nearly spent" : " herds nearly gone");
+                string words = Side(s.Map.TownHalls[me], b.Origin) + (kind == Resource.Wood ? " woods nearly cut" : kind == Resource.Gold ? " vein nearly spent" : " fields nearly used up");
                 MatchEvents.Current.Post(new MatchEvent
                 {
                     Kind = MatchEventKind.Call, Side = me, HeroDef = -1, AskItem = -1, AskBuilding = -1, AskUnit = -1, Jump = true,

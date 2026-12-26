@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             shade.style.display = DisplayStyle.None; // out of the way of the look underneath
             var under = root.panel.Pick(at);
             shade.style.display = DisplayStyle.Flex;
-            var c = under != null ? HoverCard.For(under, at) : OnMap();
+            var c = under == null ? OnMap() : FaceAt(under) ?? HoverCard.For(under, at);
             if (c == null) { hint.text = "Nothing to read there. Try a building, a hero, a soldier or a button."; return; }
             Show(c);
         }
@@ -124,6 +124,16 @@ namespace AgeOfVillages.View
             if (!string.IsNullOrEmpty(c.Blocked)) HudArt.Text(c.Blocked, "info-page__note", page);
             page.style.display = DisplayStyle.Flex;
             hint.text = "Click the next thing, or close the page to play on.";
+        }
+
+        // One of the player's five faces: the hero's page, not what the hero is doing just now.
+        CardInfo FaceAt(VisualElement e)
+        {
+            const string tile = "roster-tile-";
+            for (; e != null; e = e.parent)
+                if (e.name != null && e.name.StartsWith(tile, System.StringComparison.Ordinal) && int.TryParse(e.name.Substring(tile.Length), out int slot))
+                    foreach (var h in runner.Match.State.Heroes) if (h.Owner == runner.HumanPlayer && h.Slot == slot) return HeroPanel.About(runner.Match, h);
+            return null;
         }
 
         CardInfo OnMap()
