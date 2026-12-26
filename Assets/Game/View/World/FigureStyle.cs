@@ -78,6 +78,12 @@ namespace AgeOfVillages.View
                 // The Sapper keeps the keg on his shoulder and throws with the other arm.
                 case "sapper": return new Style { Weapon = Weapon.Thrown, Gait = Gait.Biped, Stride = 1.25f, SteadyL = true, StillL = true, IdleLean = 5f };
                 case "sawbones": return new Style { Weapon = Weapon.Thrown, Gait = Gait.Biped, Stride = 1.45f, SteadyL = true, StillL = true, IdleLean = -3f, IdleNod = 4f };
+                case "drifter": return new Style { Weapon = Weapon.Zap, Gait = Gait.Biped, Stride = 1.45f, IdleLean = 2f, IdleTurn = -6f, IdleNod = 6f };
+                case "singer": return new Style { Weapon = Weapon.Pistol, Gait = Gait.Biped, Stride = 1.2f, SteadyL = true, IdleTurn = 12f, IdleNod = -4f };
+                case "riverpirate": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.55f, ArmUp = true, IdleLean = -4f, IdleTurn = 8f };
+                // The Peacekeeper stands behind the shield and swings the hammer.
+                case "peacekeeper": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.35f, ArmUp = true, SteadyL = true, StillL = true };
+                case "wantedman": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1.5f, AimTurn = 14f, IdleLean = -3f, IdleTurn = 8f };
                 case "builder": return new Style { Weapon = Weapon.None, Gait = Gait.Biped, Stride = 0.95f };
                 case "coyote": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 0.8f };
                 case "grizzly": return new Style { Weapon = Weapon.Bite, Gait = Gait.Quadruped, Stride = 1.0f };

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the eight hero portrait icons (Assets/Game/View/Art/Icons/p-*.png, 64 x 64) from shapes.
+"""Draws the hero portrait icons (Assets/Game/View/Art/Icons/p-*.png, 64 x 64) from shapes.
 
 Each is the head and shoulders of the hero's in-game figure (PlaceholderModels.Hero.cs): the same hat, the same
 signature piece, one or two accent colours; the white is tinted by the HUD. Run from the repository root:
@@ -168,7 +168,58 @@ def sawbones():
     return i
 
 
+def drifter():
+    # The torn hat with its drooping brim, the high scarf, a ball of fire over the hand.
+    i = Icon(); i.shoulders(14, 31); i.oval(18, 25, 5.8, 6.4)
+    i.poly([(9, 29), (18, 27.5), (27, 29), (28, 34), (18, 36), (8, 34)], (224, 138, 60), 0.6)
+    i.poly([(11.5, 17), (13.5, 6), (17.5, 8), (22, 4.5), (24.5, 17)]); i.brim(17, 14.5, -3.2, 2.6)
+    i.oval(34, 25, 4.6, 5, (224, 138, 60), 0.8); i.poly([(30.5, 23), (33, 12), (35, 17), (38, 13.5), (37.8, 23)], (255, 206, 84), 0)
+    return i
+
+
+def singer():
+    # The piled hair with a fan of feathers, the boa round the neck, a beauty spot.
+    i = Icon(); i.shoulders(12, 33); i.oval(20, 24, 5.8, 6.6)
+    for x, y in ((27, 3), (33, 6), (36.5, 12)):
+        i.line([(25, 15), (x, y)], 3.2, (232, 160, 192), 0.6)
+    i.oval(20, 14, 8.4, 6, WHITE, 0.6); i.oval(15, 9, 5, 4.4, WHITE, 0.3); i.oval(23, 8, 5.4, 4.8, WHITE, 0.3)
+    i.line([(8, 34), (14, 31.5), (20, 33.6), (26, 31.5), (32, 34)], 4.6, (232, 160, 192), 0.6)
+    i.oval(23.4, 27, 0.8, 0.8, DARK, 0)
+    return i
+
+
+def riverpirate():
+    # The three-cornered hat with its badge, the eye patch, the cutlass up.
+    i = Icon(); i.shoulders(14, 32); i.oval(18, 25, 6, 6.6)
+    i.line([(35, 38), (35.5, 22), (32, 8)], 2.4, (206, 214, 222)); i.line([(31, 33), (39, 32)], 2, BRASS, 0.4)
+    i.poly([(2.5, 13), (10, 15), (18, 3), (26, 15), (33.5, 13), (28, 20.5), (18, 18.5), (8, 20.5)])
+    i.oval(18, 12.5, 2.5, 2.5, BRASS, 0.3)
+    i.oval(21, 23.6, 2.3, 2.1, DARK, 0); i.line([(12, 20.8), (24, 25)], 0.9, DARK, 0)
+    return i
+
+
+def peacekeeper():
+    # The flat campaign hat, the iron collar, the star on the great shield.
+    i = Icon(); i.shoulders(17, 31); i.oval(22, 24, 6, 6.4)
+    i.poly([(14, 31.5), (30, 31.5), (31.5, 35.5), (12.5, 35.5)], (185, 196, 207), 0.5)
+    i.poly([(15.5, 16), (17, 8), (22, 4.5), (27, 8), (28.5, 16)]); i.oval(22, 16.8, 15.5, 2.4)
+    i.poly([(1.5, 19), (16, 19), (16, 35), (8.8, 41), (1.5, 35)], (185, 196, 207), 1.0); i.star(8.8, 27.6, 5)
+    return i
+
+
+def wantedman():
+    # Bare-headed, long hair under a headband, a stubbled jaw, two barrels over the shoulder.
+    i = Icon(); i.shoulders(16, 31)
+    i.line([(29, 38), (36, 6)], 2.2, (150, 160, 170)); i.line([(32, 38.6), (39, 7)], 2.2, (150, 160, 170), 0.3)
+    i.poly([(9.5, 34), (10.5, 14), (18.5, 7.5), (26.5, 14), (27.5, 34), (23, 31), (18.5, 33), (14, 31)])
+    i.oval(18.5, 21.5, 5.8, 7.2, WHITE, 1.0)
+    i.poly([(11, 14.5), (26, 14.5), (26.4, 18), (10.6, 18)], RED, 0.4); i.line([(11, 16.5), (5, 22), (6, 28)], 1.8, RED, 0.4)
+    i.poly([(13.6, 25), (23.4, 25), (21.4, 29), (18.5, 30), (15.6, 29)], DARK, 0)
+    return i
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "Assets/Game/View/Art/Icons"
-    for fn in (marshal, preacher, tinkerer, prospector, outlaw, wrangler, sapper, sawbones):
+    for fn in (marshal, preacher, tinkerer, prospector, outlaw, wrangler, sapper, sawbones,
+               drifter, singer, riverpirate, peacekeeper, wantedman):
         fn().save(os.path.join(out, "p-%s.png" % fn.__name__))

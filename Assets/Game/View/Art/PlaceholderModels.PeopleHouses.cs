@@ -9,6 +9,8 @@ namespace AgeOfVillages.View
     // and before or on it stands, big, what the building is for: a bottle, a bird, a wheel, a gun, rounds, a flame, an airship.
     public static partial class PlaceholderModels
     {
+        static bool domed; // the ice dome is its own roof: the glacian crown of bars would stand across it (RaceLook)
+
         static bool PeopleHouse(Spec s, string id, string race, Swatch team, ref float h)
         {
             if (race.Length == 0 || id == "brawlpit" || id == "riflelodge" || id == "railstation" || !buildHouses.ContainsKey(id)) return false;
@@ -24,6 +26,7 @@ namespace AgeOfVillages.View
             var front = new Vector3(0.56f, 0f, -0.6f); // the free front corner; the door is left of it
             h = Mathf.Max(top.y + 0.3f, PeoplePiece(id, race, front, top));
             doorX = -0.3f;
+            domed = race == "glacian";
             return true;
         }
 

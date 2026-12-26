@@ -8,13 +8,16 @@ namespace AgeOfVillages.View
         public const string MarshalId = "marshal";
         public const string PreacherId = "preacher", TinkererId = "tinkerer", ProspectorId = "prospector", OutlawId = "outlaw";
         public const string WranglerId = "wrangler", SapperId = "sapper", SawbonesId = "sawbones";
+        // The strangers (owner, 26 Dec): PlaceholderModels.Strangers.cs.
+        public const string DrifterId = "drifter", SingerId = "singer", RiverPirateId = "riverpirate", PeacekeeperId = "peacekeeper", WantedManId = "wantedman";
 
-        /// <summary>Whether the id is one of the eight heroes' (drawn at hero scale).</summary>
+        /// <summary>Whether the id is one of the heroes' (drawn at hero scale).</summary>
         public static bool IsHeroId(string id)
         {
             id = OnFoot(id);
             return id == MarshalId || id == PreacherId || id == TinkererId || id == ProspectorId || id == OutlawId
-                || id == WranglerId || id == SapperId || id == SawbonesId;
+                || id == WranglerId || id == SapperId || id == SawbonesId
+                || id == DrifterId || id == SingerId || id == RiverPirateId || id == PeacekeeperId || id == WantedManId;
         }
 
         const string OnHorse = "@horse";

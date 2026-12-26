@@ -397,6 +397,11 @@ namespace AgeOfVillages.View
                 case WranglerId: Wrangler(team, dark); height = 1.06f; break;
                 case SapperId: Sapper(team, dark); height = 0.9f; break;
                 case SawbonesId: Sawbones(team, dark); height = 1.1f; break;
+                case DrifterId: Drifter(team, dark); height = 1.04f; break;
+                case SingerId: Singer(team, dark); height = 1.08f; break;
+                case RiverPirateId: RiverPirate(team, dark); height = 1.0f; break;
+                case PeacekeeperId: Peacekeeper(team, dark); height = 1.04f; break;
+                case WantedManId: WantedMan(team, dark); height = 0.96f; break;
                 case BuilderId: Builder(team, dark); height = 0.84f; break;
                 case "coyote": Coyote(); height = 0.42f; break;
                 case "grizzly": Grizzly(); height = 0.62f; break;

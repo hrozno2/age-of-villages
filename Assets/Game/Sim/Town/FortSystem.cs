@@ -631,7 +631,8 @@ namespace AgeOfVillages.Sim
                 }
                 // A wall section that would shut the builder in (no way out of town, or no way back to the hall) goes
                 // up as a gate instead, so the ring never blocks the town's own paths.
-                if (!gate && ShutsIn(s, d, player, t)) gates[raise] = true;
+                // A builder houses have already shut in is not the wall's doing (26 Dec: then every section went up as a gate).
+                if (!gate && ShutsIn(s, d, player, t) && !ShutsIn(s, d, player, new TilePos(-1, -1))) gates[raise] = true;
                 int def = gates[raise] ? Walls.GateDef(s) : Walls.WallDef(s);
                 var bd = d.buildings[def];
                 Land.ClearNow(s, t); // land round: the tree in the way comes down

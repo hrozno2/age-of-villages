@@ -42,7 +42,7 @@ namespace AgeOfVillages.View.Tests
             }
         }
 
-        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones" };
+        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones", "drifter", "singer", "riverpirate", "peacekeeper", "wantedman" };
         static readonly string[] Races = { "", "elf", "orc", "glacian" };
 
         // A race adds one feature to the head (an orc's jaw and tusks are the largest: 120 vertices).

@@ -76,7 +76,10 @@ namespace AgeOfVillages.View.Tests
             // One where the rival has not begun already: it builds at its own first thing.
             site = m.State.Map.ResourcePoints.First(p => p.Kind == Resource.Gold && m.State.Occupancy.BuildingAt(p.Pos) == 0 && !FogOfWar.SeesAny(new TilePos(p.Pos.X - 1, p.Pos.Y - 1), 3, 3)).Pos;
             var seen = Drawn();
-            BuildAt(m, foe, "mine", site);
+            // The rock stays under a Mine, so the site changes when it runs out: dug empty, unseen.
+            int point = System.Array.FindIndex(m.State.Map.ResourcePoints, p => p.Pos.Equals(site));
+            m.State.Land.PointLeft[point] = 0;
+            yield return SimFrames(runner, 15); // the shares are read anew once a second of the match
             yield return new WaitForSecondsRealtime(1.5f); // the sites are looked over once a second
             Assert.AreSame(seen, Drawn(), "out of sight");
             FogOfWar.Force = false;
@@ -132,6 +135,14 @@ namespace AgeOfVillages.View.Tests
             PlaceholderModels.SetRaces(null);
             for (int side = 0; side < 2; side++) PlaceholderModels.SetBoardLook(side, null, 1);
             Sheet("signs", 2, 2, 683, 384, i => PlaceholderModels.Building(new[] { "stable", "livery", "heroshop", "market" }[i], 0, FactionLook.Compact));
+            // The special buildings as each people builds them: a row a people, a column a building.
+            var shared = new[] { "church", "tonicshop", "hawkhouse", "wagonworks", "gunworks", "foundry", "cartridgeworks", "skydock" };
+            var peoples = new[] { "orc", "elf", "glacian", "ancient_elf", "hag" };
+            Sheet("peoples", 8, 5, 300, 300, i =>
+            {
+                PlaceholderModels.SetRaces(new[] { peoples[i / 8], "human" });
+                return PlaceholderModels.Building(shared[i % 8], 0, FactionLook.Compact);
+            });
             var grown = new[] { "brawlpit", "riflelodge", "railstation" };
             var looks = new[] { "spikedhides", "scrapplate", "hidetents", "livingwood", "silverleaf", "leafsails", "ironroofs", "redbarns", "stripedcanvas" };
             Sheet("levels", 9, 3, 300, 300, i =>

@@ -1406,6 +1406,26 @@
    "sound": "weapon.vial"
   },
   {
+   "id": "drifter",
+   "sound": "weapon.zap"
+  },
+  {
+   "id": "singer",
+   "sound": "weapon.pistol"
+  },
+  {
+   "id": "riverpirate",
+   "sound": "hit.whip"
+  },
+  {
+   "id": "peacekeeper",
+   "sound": "hit.pick"
+  },
+  {
+   "id": "wantedman",
+   "sound": "weapon.pistol"
+  },
+  {
    "id": "coyote",
    "sound": "monster.coyote"
   },

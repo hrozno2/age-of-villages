@@ -19,7 +19,7 @@ namespace AgeOfVillages.View.Tests
     //   <tag>verts.txt   vertex counts
     public class HeroSheetTest
     {
-        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones" };
+        static readonly string[] Heroes = { "marshal", "preacher", "tinkerer", "prospector", "outlaw", "wrangler", "sapper", "sawbones", "drifter", "singer", "riverpirate", "peacekeeper", "wantedman" };
         static readonly string[] Races = { "", "elf", "orc", "glacian" };
         const int ShotLayer = 30;
 
@@ -160,15 +160,15 @@ namespace AgeOfVillages.View.Tests
             cam.enabled = false;
             cam.fieldOfView = 26f;
             cam.nearClipPlane = 0.1f;
-            const int cell = 440;
+            const int cell = 360;
             var rt = new RenderTexture(cell, cell, 24);
 
             // Close range. The last row is the low-detail, one-mesh figure.
-            var close = new Texture2D(cell * 8, cell * 4, TextureFormat.RGB24, false);
+            var close = new Texture2D(cell * Heroes.Length, cell * 4, TextureFormat.RGB24, false);
             for (int row = 0; row < 4; row++)
             {
                 FigureStyle.LevelOverride = row == 3 ? GraphicsQuality.Level.Low : GraphicsQuality.Level.High;
-                for (int i = 0; i < 8; i++) yield return Portrait(cam, rt, close, Heroes[i], row == 1 ? 1 : 0, spot, row == 2 ? 205f : 28f, i * cell, (3 - row) * cell, row != 3);
+                for (int i = 0; i < Heroes.Length; i++) yield return Portrait(cam, rt, close, Heroes[i], row == 1 ? 1 : 0, spot, row == 2 ? 205f : 28f, i * cell, (3 - row) * cell, row != 3);
             }
             Save(close, "close");
             FigureStyle.LevelOverride = GraphicsQuality.Level.High;
@@ -176,9 +176,9 @@ namespace AgeOfVillages.View.Tests
             // Moving: a stride, taking aim, and the blow or shot just after it starts.
             // A figure no camera draws is not animated, and a run without a window draws nothing by itself: each frame is drawn here.
             cam.targetTexture = rt;
-            var poses = new Texture2D(cell * 8, cell * 3, TextureFormat.RGB24, false);
+            var poses = new Texture2D(cell * Heroes.Length, cell * 3, TextureFormat.RGB24, false);
             for (int row = 0; row < 3; row++)
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < Heroes.Length; i++)
                 {
                     var v = Spawn(Heroes[i], i % 2, spot, 97950);
                     Frame(cam, v, 62f);
@@ -203,11 +203,11 @@ namespace AgeOfVillages.View.Tests
                 }
             cam.targetTexture = null;
             Save(poses, "poses");
-            var races = new Texture2D(cell * 8, cell * 4, TextureFormat.RGB24, false);
+            var races = new Texture2D(cell * Heroes.Length, cell * 4, TextureFormat.RGB24, false);
             for (int r = 0; r < 4; r++)
             {
                 PlaceholderModels.SetRaces(Races[r] == "" ? null : new[] { Races[r], Races[r] });
-                for (int i = 0; i < 8; i++) yield return Portrait(cam, rt, races, Heroes[i], i % 2, spot, 28f, i * cell, (3 - r) * cell, true);
+                for (int i = 0; i < Heroes.Length; i++) yield return Portrait(cam, rt, races, Heroes[i], i % 2, spot, 28f, i * cell, (3 - r) * cell, true);
             }
             PlaceholderModels.SetRaces(null);
             Save(races, "races");
@@ -219,8 +219,8 @@ namespace AgeOfVillages.View.Tests
             {
                 float x = -6.3f + i * 1.8f;
                 line.Add(Spawn(wave[i], i / 4, spot + new Vector3(x, 0f, -1.9f), 98000 + i));
-                var red = Spawn(Heroes[i], 0, spot + new Vector3(x, 0f, 0f), 98020 + i);
-                var blue = Spawn(Heroes[i], 1, spot + new Vector3(x, 0f, 3.4f), 98040 + i);
+                var red = Spawn(Heroes[i + 5], 0, spot + new Vector3(x, 0f, 0f), 98020 + i);
+                var blue = Spawn(Heroes[i + 5], 1, spot + new Vector3(x, 0f, 3.4f), 98040 + i);
                 red.Aim(red.transform.position + new Vector3(1f, 0f, -1.4f));
                 blue.Aim(blue.transform.position + new Vector3(-1.4f, 0f, -1f));
                 line.Add(red); line.Add(blue);

@@ -55,6 +55,41 @@
       "fights": "Stays behind the line and patches up every badly hurt friend near it with Field surgery.",
       "town": "The Meeting House's Doctor's Room and Chapel Bell boons back the Sawbones at home; the horseshoe and the spyglass come first on its list.",
       "enemy": "Their Sawbones mends whoever drops low: burst one hero down at once instead of spreading damage."
+    },
+    {
+      "id": "drifter",
+      "role": "Mage - loose fire",
+      "fights": "Fragile and quick on the feet. Wild spark jumps between two foes and burns them badly.",
+      "town": "The Drifter never learned magic, it just comes out. A Tesla Workshop and the ability power items give it somewhere to go.",
+      "enemy": "Their Drifter burns whoever stands still: spread out, then ride the Drifter down."
+    },
+    {
+      "id": "singer",
+      "role": "Support - healer",
+      "fights": "Stays close and sings Last call: smaller mending than the Preacher's Hymn, but far more often.",
+      "town": "Coats and mana keep the song going; the Hero Shop does the rest.",
+      "enemy": "Their Singer keeps a losing fight alive: catch the voice first."
+    },
+    {
+      "id": "riverpirate",
+      "role": "Roamer - ambusher",
+      "fights": "Rides between the trails and boards from farther away than the Outlaw; each hit is a little softer.",
+      "town": "Attack items and boots. The more trails the Pirate can reach, the more towers go unwatched.",
+      "enemy": "Their Pirate comes from the side with no warning: keep soft heroes beside a friend."
+    },
+    {
+      "id": "peacekeeper",
+      "role": "Tank - shield and irons",
+      "fights": "Walks in front behind an iron shield and claps one enemy hero in irons, holding them still for the others.",
+      "town": "Armour first. Everything behind the shield lives longer.",
+      "enemy": "Their Peacekeeper drags a fight out: shoot what stands behind the shield, or use abilities, not bullets."
+    },
+    {
+      "id": "wantedman",
+      "role": "Carry - shotgun",
+      "fights": "Shorter reach than the Marshal and more punch: Both barrels tears into two targets at once.",
+      "town": "Weapons, and a tank to walk behind. Gold spent here comes back as fallen towers.",
+      "enemy": "Their Wanted Man has to come close to shoot: make him pay for the walk."
     }
   ],
   "fallback": {

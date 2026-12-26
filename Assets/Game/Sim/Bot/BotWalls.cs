@@ -321,7 +321,10 @@ namespace AgeOfVillages.Sim
             {
                 int i = far ? inside.Length - 1 - k : k, x = i % w;
                 if (inside[i]) continue;
-                if ((x > 0 && inside[i - 1]) || (x + 1 < w && inside[i + 1]) || (i >= w && inside[i - w]) || (i + w < inside.Length && inside[i + w])) ring.Add(new TilePos(x, i / w));
+                bool beside = false; // corners too, so every section touches the next along an edge
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++) beside |= map.InBounds(x + dx, i / w + dy) && inside[i + dy * w + dx];
+                if (beside) ring.Add(new TilePos(x, i / w));
             }
             return inside;
         }

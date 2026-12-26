@@ -57,6 +57,11 @@
 .icon-p-tinkerer { background-image: url("project://database/Assets/Game/View/Art/Icons/p-tinkerer.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-sapper { background-image: url("project://database/Assets/Game/View/Art/Icons/p-sapper.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-sawbones { background-image: url("project://database/Assets/Game/View/Art/Icons/p-sawbones.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-drifter { background-image: url("project://database/Assets/Game/View/Art/Icons/p-drifter.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-singer { background-image: url("project://database/Assets/Game/View/Art/Icons/p-singer.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-riverpirate { background-image: url("project://database/Assets/Game/View/Art/Icons/p-riverpirate.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-peacekeeper { background-image: url("project://database/Assets/Game/View/Art/Icons/p-peacekeeper.png"); -unity-background-scale-mode: scale-to-fit; }
+.icon-p-wantedman { background-image: url("project://database/Assets/Game/View/Art/Icons/p-wantedman.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-p-wrangler { background-image: url("project://database/Assets/Game/View/Art/Icons/p-wrangler.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-t-bag { background-image: url("project://database/Assets/Game/View/Art/Icons/t-bag.png"); -unity-background-scale-mode: scale-to-fit; }
 .icon-t-box { background-image: url("project://database/Assets/Game/View/Art/Icons/t-box.png"); -unity-background-scale-mode: scale-to-fit; }
