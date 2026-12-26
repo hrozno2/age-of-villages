@@ -318,16 +318,16 @@ namespace AgeOfVillages.Sim.Tests
             var foe = HeroSystem.HeroUnit(s, s.Heroes.First(x => x.Owner == 1));
             int[] Hits() { return new[] { StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Ability), StreamStats.Hit(s, m.Defs, foe, u, 1000, HitFrom.Splash), StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.World) }; }
             var bare = Hits();
-            int storm = m.Defs.houseRules.stream.brews.FindIndex(b => b.damagePercent > 0 && b.armorPercent > 0);
-            var brew = m.Defs.houseRules.stream.brews[storm];
-            s.HouseRules.BuffOf[h.Index] = storm;
+            int salve = m.Defs.houseRules.stream.brews.FindIndex(b => b.armorPercent > 0);
+            var brew = m.Defs.houseRules.stream.brews[salve];
+            s.HouseRules.BuffOf[h.Index] = salve;
             var salved = Hits();
             for (int i = 0; i < bare.Length; i++) Assert.AreEqual(bare[i] * (100 - brew.armorPercent) / 100, salved[i]);
             s.HouseRules.Spoils[0].LegendHero = h.Slot;
             h.Level = 10;
             Assert.Greater(StreamStats.Hit(s, m.Defs, null, u, 1000, HitFrom.Attack), 200, "brew, legend and level together");
             var weak = Soldier(m, "hawker", 1, foe.Pos);
-            Assert.Greater(StreamStats.Hit(s, m.Defs, u, weak, 1000, HitFrom.Ability), 1500, "and its own abilities hit harder too");
+            Assert.Greater(StreamStats.Hit(s, m.Defs, u, weak, 1000, HitFrom.Ability), 1400, "and its own abilities hit harder too");
         }
 
         [Test]

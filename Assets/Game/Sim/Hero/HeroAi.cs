@@ -820,7 +820,23 @@ namespace AgeOfVillages.Sim
             int lane = SiegeLane(s, d, h.Owner);
             if (lane < 0) return;
             best = HeroMode.Lane;
-            plan = new Plan { Walk = true, To = WalkTarget(s, d, h, hero, lane), Lane = t.Roams ? lane : -1 };
+            plan = new Plan { Walk = true, To = WaitsForMates(s, d, h, hero) ? hero.Pos : WalkTarget(s, d, h, hero, lane), Lane = t.Roams ? lane : -1 };
+        }
+
+        // The core game's late push: one after another the heroes died on the way and no match ended (26 Dec); so those at home
+        // wait until enough of the side live, then all leave at once.
+        static bool WaitsForMates(MatchState s, GameDefs d, HeroState h, Unit hero)
+        {
+            if (!Stream.On(s) || s.Tick < d.houseRules.stream.lateTicks) return false;
+            long town = (long)d.team.pressureTownTiles * Geo.Tile;
+            if (Geo.DistSq(hero.Pos, Defence.HallCentre(s, d, h.Owner)) > town * town) return false;
+            int live = 0, first = Teams.First(s, h.Owner);
+            for (int slot = 0; slot < s.TeamSize; slot++)
+            {
+                var u = HeroSystem.HeroUnit(s, s.Heroes[first + slot]);
+                if (u != null && u.Hp > 0) live++;
+            }
+            return live < Math.Min(d.houseRules.stream.groupHeroes, s.TeamSize);
         }
 
         static bool IsBossAt(MatchState s, GameDefs d, Vec2i p)

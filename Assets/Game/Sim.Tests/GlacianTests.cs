@@ -41,7 +41,7 @@ namespace AgeOfVillages.Sim.Tests
             var up = m.State.Units.Find(u => u.Id == ids[0]);
             Assert.IsNotNull(up, "it came up");
             Assert.Less(Geo.DistSq(up.Pos, Geo.TileCenter(Mouth(m).Origin)), 36L * Geo.Tile * Geo.Tile, "at the mouth");
-            Assert.GreaterOrEqual(up.StunTicks, 18, "dazed for two seconds");
+            Assert.GreaterOrEqual(up.StunTicks, 8, "dazed for a second");
             Assert.AreEqual(HouseRuleEventKind.GalleryUp, m.State.HouseRules.Events.Last(e => e.Kind >= HouseRuleEventKind.GalleryOpen).Kind);
         }
 

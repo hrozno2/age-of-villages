@@ -3056,6 +3056,7 @@
       "treePercent": 25,
       "groupTicks": 9000,
       "lateTicks": 15000,
+      "groupHeroes": 5,
       "upgrades": [
         {"id": "gunnery1", "name": "Gunnery I", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 100, "costGold": 120, "ticks": 450, "needsLevel": 2, "after": "", "text": "Your towers hit harder: +20%"},
         {"id": "gunnery2", "name": "Gunnery II", "school": "", "unit": "", "stat": "towerDamage", "percent": 20, "costWood": 160, "costGold": 200, "ticks": 600, "needsLevel": 2, "after": "gunnery1", "text": "Your towers hit harder: +20% more"},
@@ -3281,7 +3282,7 @@
         ]
       },
       "ruckus": {"race": "orc", "name": "The Ruckus", "cardText": "Every blow your side gives or takes fills the Ruckus. Full, the town roars: for 25 seconds every soldier building sends twice as fast.", "max": 100, "gainPerHit": 150, "gainPerHurt": 75, "decayPerTick": 20, "roarAt": 100, "roarRetreatPercent": 100, "roarTicks": 250, "roarWaitPercent": 50},
-      "groves": {"race": "elf", "name": "Groves", "cardText": "Plant up to 3 Groves by the trails on your side of the map; they grow by themselves. Your soldiers beside one heal, and enemies that pass attack it.", "building": "grove", "most": 3, "clearTiles": 2, "trailTiles": 4, "healReach": 7000, "healPercent": 8, "everyTicks": 10},
+      "groves": {"race": "elf", "name": "Groves", "cardText": "Plant up to 3 Groves by the trails on your side of the map; they grow by themselves. Your soldiers beside one heal, and enemies that pass attack it.", "building": "grove", "most": 3, "clearTiles": 2, "trailTiles": 4, "healReach": 7000, "healPercent": 5, "everyTicks": 10},
       "squad": {
         "botWeightBase": 4, "botWeightHome": 2,
         "cards": [
@@ -3478,9 +3479,9 @@
       },
       "deep": {
         "gallery": {
-          "race": "glacian", "name": "Galleries", "cardText": "Open a gallery on one trail: for 90 seconds its soldiers go under the ice and come up near the enemy, dazed for 2 seconds. The enemy can break the mouth.",
+          "race": "glacian", "name": "Galleries", "cardText": "Open a gallery on one trail: for 90 seconds its soldiers go under the ice and come up near the enemy, dazed for a second. The enemy can break the mouth.",
           "without": ["stable"],
-          "openTicks": 900, "waitTicks": 600, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 20, "stopTiles": 20, "breakReach": 5000},
+          "openTicks": 900, "waitTicks": 400, "travelTicks": 150, "warnTicks": 40, "dazeTicks": 10, "stopTiles": 20, "breakReach": 5000},
         "grid": {
           "race": "ancient_elf", "name": "The Grid", "cardText": "Buildings side by side link. A soldier carries a spark for each link of its building, and a spark makes one hit jump to a second enemy.",
           "gapTiles": 1, "sparkMost": 3, "sparkReach": 3000, "sparkPercent": 40},

@@ -61,15 +61,15 @@ namespace AgeOfVillages.Sim.Tests
             foreach (var u in new[] { near, foe, far }) { u.MaxHp = 1000; u.Hp = 500; }
             while (m.State.Tick % 10 != 0) m.State.Tick++;
             StreamElves.Step(m.State, m.Defs);
-            Assert.AreEqual(580, near.Hp, "8% a pulse");
+            Assert.AreEqual(550, near.Hp, "5% a pulse");
             Assert.AreEqual(500, foe.Hp);
             Assert.AreEqual(500, far.Hp);
-            Assert.AreEqual(80, m.State.HouseRules.GroveHealed[0]);
+            Assert.AreEqual(50, m.State.HouseRules.GroveHealed[0]);
             Put(m, "grove");
             near.Pos = at; near.Hp = 500;
             while (m.State.Tick % 10 != 0) m.State.Tick++;
             StreamElves.Step(m.State, m.Defs);
-            Assert.AreEqual(580, near.Hp);
+            Assert.AreEqual(550, near.Hp);
         }
 
         [Test]

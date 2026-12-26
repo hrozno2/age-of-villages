@@ -343,7 +343,7 @@ namespace AgeOfVillages.Sim
         // Whether the level's pace allows one more House now.
         bool HousePace(MatchState s, int house)
         {
-            if (level == null || level.houseEvery == 0) return true;
+            if (level == null || level.houseEvery == 0 || !Stream.On(s)) return true;
             int has = 0;
             foreach (var b in s.Buildings) if (b.Owner == player && b.Def == house && b.Hp > 0) has++;
             return s.Tick >= (has + 1) * level.houseEvery;

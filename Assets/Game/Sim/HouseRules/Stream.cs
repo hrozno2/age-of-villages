@@ -87,6 +87,8 @@ namespace AgeOfVillages.Sim
         /// <summary>The heroes' phases, as in a MOBA: until groupTicks each holds its trail and the roamer farms the camps; then all of
         /// them go for a trail that lies open; from lateTicks they push one trail together, open or not.</summary>
         public int groupTicks, lateTicks;
+        /// <summary>From lateTicks a hero at home sets out only while this many of its side live, so that they go together; 0: at once.</summary>
+        public int groupHeroes;
         /// <summary>Heroes' second abilities, one per hero (see StreamHeroes), and the one hero's hidden charges.</summary>
         public List<StreamArea> heroAreas;
         public StreamTrapRules heroTrap;
