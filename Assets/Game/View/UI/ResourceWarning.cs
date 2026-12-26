@@ -29,6 +29,7 @@ namespace AgeOfVillages.View
         Resource fixGood = Resource.None;
         int fixLots;
         bool fixBuilds;
+        string fixBuilding;
 
         // The last refused purchase.
         string blockedWhat;
@@ -83,12 +84,26 @@ namespace AgeOfVillages.View
             blockedTick = int.MinValue; idleSince = -1; Urgent = false;
         }
 
+        // What brings food back: a Depot beside a good field that has none near, else a Homestead on the next free field; null for neither.
+        static string ForFood(MatchState s, GameDefs d, int player)
+        {
+            if (!Stream.On(s) || !Land.On(s)) return null;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != player || !b.Complete || b.Hp <= 0 || Gathering.CampResource(d, b.Def) != Resource.Food || Land.YieldPercent(s, d, b) < 100) continue;
+                var at = Gathering.Centre(d, b);
+                var drop = Gathering.Dropoff(s, d, player, at);
+                if (drop != null && Geo.DistSq(at, MovementSystem.NearestPoint(d, drop, at)) > 64L * Geo.Tile * Geo.Tile) return d.gather.depot;
+            }
+            return Land.FreeSite(s, d, player, Resource.Food) >= 0 ? "homestead" : null;
+        }
+
         void OnFix()
         {
             if (fixBuilds)
             {
-                int market = DefIndex.Building(runner.Match.Defs, MarketSystem.MarketId);
-                if (placement != null && market >= 0 && !placement.InputBlocked) placement.Begin(market);
+                int def = DefIndex.Building(runner.Match.Defs, fixBuilding);
+                if (placement != null && def >= 0 && !placement.InputBlocked) placement.Begin(def);
                 return;
             }
             if (fixGood != Resource.None) MarketTrades.Trade(runner, placement, fixGood, true, fixLots);
@@ -143,7 +158,14 @@ namespace AgeOfVillages.View
             // The fix.
             string fixLabel = "";
             fixBuilds = false; fixGood = Resource.None; fixLots = 0;
-            if (good != Resource.None)
+            string land = good == Resource.Food && p.Food < 1000 ? ForFood(s, d, player) : null;
+            if (land != null)
+            {
+                fixBuilds = true; fixBuilding = land;
+                fixLabel = "Build a " + d.buildings[DefIndex.Building(d, land)].name;
+                msg = land == d.gather.depot ? "Out of food: the way from your field is long. A Depot beside it shortens it." : "Out of food: your fields give too little. Open the next one.";
+            }
+            else if (good != Resource.None)
             {
                 if (MarketSystem.FirstMarket(s, d, player) != null)
                 {
@@ -154,7 +176,7 @@ namespace AgeOfVillages.View
                 }
                 else if (!MarketSystem.HasMarket(s, d, player))
                 {
-                    fixBuilds = true;
+                    fixBuilds = true; fixBuilding = MarketSystem.MarketId;
                     fixLabel = "Build a Marketplace";
                 }
                 else fixLabel = "";

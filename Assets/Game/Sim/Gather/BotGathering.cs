@@ -12,9 +12,10 @@ namespace AgeOfVillages.Sim
         // base, from the hall. True when it placed something, or is saving up for a first camp (the build order waits).
         public static bool Think(MatchState s, GameDefs d, int player, int foodMarginPercent, List<Command> output)
         {
-            if (!Gathering.Active(s, d) || s.Builders[player].Queue.Count > 0) return false;
+            if (!Gathering.Active(s, d)) return false;
             var r = d.gather;
             var p = s.Players[player];
+            if (s.Builders[player].Queue.Count > 0) return Hungry(s, d, player) && !FoodComing(s, d, player) && (Depot(s, d, player, output, NearDepotTiles, Resource.Food) || Field(s, d, player, output)); // food cannot wait for the line
             var count = new int[5];
             int room = 0, spare = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
@@ -36,7 +37,8 @@ namespace AgeOfVillages.Sim
                     if (Claim(s, d, player, def, (Resource)k, output)) return true;
                 }
 
-            if (Depot(s, d, player, output)) return true;
+            if (Hungry(s, d, player) && Depot(s, d, player, output, NearDepotTiles, Resource.Food)) return true;
+            if (Depot(s, d, player, output, r.botDepotTiles, Resource.None)) return true;
 
             if (EconomySystem.FreeWorkers(s, d, player) + spare - room < r.botFreeWorkers) return false;
             int house = DefIndex.Building(d, BotBuildOrders.House);
@@ -51,6 +53,26 @@ namespace AgeOfVillages.Sim
                 if (Claim(s, d, player, def, kind, output)) return true;
             }
             return false;
+        }
+
+        // The core game: less food comes in than is eaten, and the stock is gone within three minutes.
+        static bool Hungry(MatchState s, GameDefs d, int player)
+        {
+            if (!Stream.On(s)) return false;
+            long eaten = PopulationSystem.FoodEatenPerMinute(s.Players[player], d), made = EconomySystem.OutputPerMinute(s, d, player, "Food");
+            return made < eaten && s.Players[player].Food < (eaten - made) * 3;
+        }
+
+        static bool FoodComing(MatchState s, GameDefs d, int player)
+        {
+            foreach (var b in s.Buildings) if (b.Owner == player && !b.Complete && b.Hp > 0 && (Gathering.CampResource(d, b.Def) == Resource.Food || d.buildings[b.Def].id == d.gather.depot)) return true;
+            return false;
+        }
+
+        static bool Field(MatchState s, GameDefs d, int player, List<Command> output)
+        {
+            int def = CampDef(d, Resource.Food);
+            return def >= 0 && Affords(s.Players[player], d.buildings[def]) && Claim(s, d, player, def, Resource.Food, output);
         }
 
         // Wood or gold, whichever the bot would take longer to stock for the next hall tier (price plus the tech
@@ -143,16 +165,19 @@ namespace AgeOfVillages.Sim
             return false;
         }
 
+        const int NearDepotTiles = 8; // a hungry town wants its fields' Depots closer than botDepotTiles
+
         // A Depot in the claim area of the first own complete camp whose nearest drop-off is too far, if affordable.
-        static bool Depot(MatchState s, GameDefs d, int player, List<Command> output)
+        static bool Depot(MatchState s, GameDefs d, int player, List<Command> output, int tiles, Resource only)
         {
             int depot = DefIndex.Building(d, d.gather.depot);
             if (depot < 0 || !Affords(s.Players[player], d.buildings[depot])) return false;
-            long far = (long)d.gather.botDepotTiles * Geo.Tile;
+            long far = (long)tiles * Geo.Tile;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
                 if (b.Owner != player || !b.Complete || !Gathering.IsCamp(d, b.Def)) continue;
+                if (only != Resource.None && (Gathering.CampResource(d, b.Def) != only || Land.Lean(s, d, b))) continue;
                 var at = Gathering.Centre(d, b);
                 var drop = Gathering.Dropoff(s, d, player, at);
                 if (drop == null || Geo.DistSq(at, MovementSystem.NearestPoint(d, drop, at)) <= far * far) continue;

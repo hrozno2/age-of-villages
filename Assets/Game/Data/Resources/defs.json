@@ -3052,7 +3052,7 @@
       "deathMarchPercent": 200,
       "deathMarchGrowPercent": 50,
       "veinGold": [2800, 5000, 7000, 9000],
-      "fieldFood": [2400, 4500, 6000, 8000],
+      "fieldFood": [2400, 10000, 18000, 24000],
       "treePercent": 25,
       "groupTicks": 9000,
       "lateTicks": 15000,
@@ -3524,7 +3524,8 @@
             {"kind": "all", "what": "", "amount": 1, "title": "Everybody there", "text": "Pick a trail where your heroes do well and send every soldier down it."},
             {"kind": "towers", "what": "", "amount": 1, "title": "Their first tower", "text": "Towers fall to Iron Wagons and cannons. Yours come from the Wagon Works and, later, the Cannon Foundry."},
             {"kind": "own", "what": "watchtower", "amount": 1, "title": "Hold the other trails", "text": "While you push one, they push another. A Watchtower where a trail enters your town buys you time."},
-            {"kind": "site", "what": "mine", "amount": 2, "title": "Before the gold runs out", "text": "Your first field and vein are spent after about a quarter of an hour. Open a second Mine out in the country before that. Rock never runs out."},
+            {"kind": "site", "what": "homestead", "amount": 2, "title": "A second field", "text": "Your first field is used up after about a quarter of an hour. Put a Homestead on another one, with a Depot beside it: without one your people walk too far and bring little."},
+            {"kind": "site", "what": "mine", "amount": 2, "title": "Before the gold runs out", "text": "Your first vein is spent at about the same time. Open a second Mine out in the country before that, with its own Depot. Rock never runs out."},
             {"kind": "own", "what": "windmill,timbermill,oremill,stonecutter", "amount": 1, "title": "A helper beside a camp", "text": "A Windmill, Sawmill, Stamp Mill or Stonecutter touching its camp brings in half as much again. One is enough to see it."}]},
           {"title": "The end game", "line": "Now it is about when, not how much.", "goals": [
             {"kind": "hall", "what": "", "amount": 3, "title": "The last big choice", "text": "Town Hall level 3 opens the strongest buildings and your second perk."},

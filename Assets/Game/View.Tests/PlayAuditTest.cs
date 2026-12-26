@@ -465,6 +465,17 @@ namespace AgeOfVillages.View.Tests
             return false;
         }
 
+        void PutAt(Match m, int me, string id, TilePos near)
+        {
+            var s = m.State; var d = m.Defs;
+            int def = DefIndex.Building(d, id);
+            if (s.Buildings.Exists(b => b.Owner == me && b.Def == def && !b.Complete)) return;
+            FactionSystem.BuildingCost(s, d, me, def, out int wood, out int gold, out int stone);
+            var p = s.Players[me];
+            if (p.Wood < wood * 1000 || p.Gold < gold * 1000 || p.Stone < stone * 1000) return;
+            if (TownForeman.FirstSite(s, d, me, def, near, 1, 8, out var at)) { runner.Enqueue(new PlaceBuilding { Player = me, Def = def, Origin = at }); Say("-> places " + d.buildings[def].name + " at " + at.X + "," + at.Y); }
+        }
+
         // Against a friend, where the gold tiles show.
         void PutBeside(Match m, int me, string id)
         {
@@ -499,6 +510,15 @@ namespace AgeOfVillages.View.Tests
             }
             for (int at = 0; at < 2; at++) if (BuildBoard.CanPickBranch(s, d, me, at)) { runner.Enqueue(new PickBranch { Player = me, Step = at, Option = 0 }); Say("-> picks branch " + at); }
             for (int i = 0; i < BuildBoard.Rules(d).perks.Count; i++) if (BuildBoard.CanPickPerk(s, d, me, i)) { runner.Enqueue(new PickPerk { Player = me, Perk = i }); Say("-> picks perk " + i); break; }
+            // As the lesson says: a Depot beside every far camp; and out of food, the next field.
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != me || !b.Complete || b.Hp <= 0 || !Gathering.IsCamp(d, b.Def) || Land.YieldPercent(s, d, b) < 100) continue;
+                var drop = Gathering.Dropoff(s, d, me, Gathering.Centre(d, b));
+                if (drop == null || Geo.DistSq(Gathering.Centre(d, b), Gathering.Centre(d, drop)) < 144L * Geo.Tile * Geo.Tile) continue;
+                PutAt(m, me, d.gather.depot, b.Origin); break;
+            }
+            if (s.Players[me].Food < 1000 && s.Players[me].Population > 0) Put(m, me, "homestead", true);
             var step = StreamStep.For(s, d, me);
             if (step.Kind == StepKind.None || step.Saving) return;
             Say("-> " + step.Kind + " " + step.Button + " (" + step.Text + ")");
