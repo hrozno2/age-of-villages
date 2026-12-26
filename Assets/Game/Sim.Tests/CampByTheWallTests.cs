@@ -56,6 +56,47 @@ namespace AgeOfVillages.Sim.Tests
             m.State.Occupancy.Set(b, m.Defs.buildings[def]);
         }
 
+        // Owner, 26 Dec: soldiers attack the Town Wall itself instead of bunching up at its gates.
+        [Test]
+        public void SoldiersAttackTheWallWhereTheyStandAndWalkInThroughTheHole()
+        {
+            var m = New(MapLayout.Badlands, 1);
+            var s = m.State; var d = m.Defs;
+            m.Tick();
+            TestWorld.NoHeroes(m);
+            FortSystem.RaiseAll(s, d, 1, 1);
+            m.Tick();
+            Assert.IsTrue(Walls.Enclosed(s, d, 1), "closed");
+            var gates = s.Buildings.FindAll(b => b.Owner == 1 && Walls.IsGateDef(s, b.Def));
+            var hall = Defence.HallCentre(s, d, 1);
+            // The section farthest from every gate with open ground two tiles outside it.
+            Building section = null; TilePos spot = default; long far = -1;
+            foreach (var b in s.Buildings)
+            {
+                if (b.Owner != 1 || b.Def != Walls.WallDef(s)) continue;
+                long apart = gates.Min(g => Geo.DistSq(Geo.TileCenter(g.Origin), Geo.TileCenter(b.Origin)));
+                for (int k = 0; k < 4; k++)
+                {
+                    int dx = new[] { 1, -1, 0, 0 }[k], dy = new[] { 0, 0, 1, -1 }[k];
+                    TilePos near = new TilePos(b.Origin.X + dx, b.Origin.Y + dy), at = new TilePos(b.Origin.X + 2 * dx, b.Origin.Y + 2 * dy);
+                    if (!s.Map.InBounds(at.X, at.Y) || s.Occupancy.BuildingAt(near) != 0 || s.Occupancy.BuildingAt(at) != 0) continue;
+                    if (Walls.Behind(s, d, 1, Geo.TileCenter(at)) || Geo.DistSq(Geo.TileCenter(at), hall) < Geo.DistSq(Geo.TileCenter(b.Origin), hall)) continue;
+                    if (apart > far) { far = apart; section = b; spot = at; }
+                }
+            }
+            Assert.IsNotNull(section);
+            var units = new List<Unit>();
+            for (int i = 0; i < 4; i++) { var u = TestWorld.SpawnUnit(m, 0, "deputy", spot); u.MaxHp = u.Hp = 1000000; units.Add(u); }
+            for (int i = 0; i < 30; i++) m.Tick();
+            Assert.IsTrue(units.TrueForAll(u => s.Buildings.Exists(b => b.Id == u.TargetEntityId && b.Def == Walls.WallDef(s))), "each hits a section of the wall");
+            for (int i = 0; i < 3000 && Walls.Enclosed(s, d, 1); i++) m.Tick();
+            Assert.IsFalse(Walls.Enclosed(s, d, 1), "the wall breaks");
+            Assert.IsTrue(gates.TrueForAll(g => s.Buildings.Contains(g) && g.Hp > 0), "no gate was needed");
+            int standing = s.Buildings.Count(b => b.Owner == 1 && Walls.IsPieceDef(s, b.Def));
+            for (int i = 0; i < 100; i++) m.Tick();
+            Assert.GreaterOrEqual(s.Buildings.Count(b => b.Owner == 1 && Walls.IsPieceDef(s, b.Def)), standing - 1, "with a hole open nobody stays to pull the rest down");
+        }
+
         [Test]
         public void TheWallClosesWhereTheIdleBuilderStands()
         {

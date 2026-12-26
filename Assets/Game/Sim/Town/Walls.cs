@@ -126,7 +126,8 @@ namespace AgeOfVillages.Sim
         {
             var g = s.WallGrid;
             if (g == null || d.walls == null) return general;
-            if (b.Def == g.WallDef && d.walls.wallPathCost > 0) return d.walls.wallPathCost;
+            // The core game: a wall is as good a way in as a gate, so nobody walks round to one.
+            if (b.Def == g.WallDef && d.walls.wallPathCost > 0) return Stream.On(s) ? d.walls.gatePathCost : d.walls.wallPathCost;
             if (b.Def == g.GateDef && d.walls.gatePathCost > 0) return d.walls.gatePathCost;
             return general;
         }

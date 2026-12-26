@@ -250,7 +250,7 @@ namespace AgeOfVillages.Sim
         }
 
         // Index of the building to attack, or -1: a standing Blocker, else the nearest reachable enemy watchtower
-        // (complete or not) within reach, else the enemy town hall if reachable and within reach. A hero skips any of
+        // (complete or not) within reach, else the enemy town hall if reachable and within reach, else a wall (PickWall). A hero skips any of
         // them whose nearest point lies under a tower in `avoid` (null for none).
         static int PickBuilding(MatchState s, GameDefs d, Unit u, UnitDef def, long reach, int hallDef, List<int> avoid)
         {
@@ -282,7 +282,27 @@ namespace AgeOfVillages.Sim
                 if (isTower) { tower = i; towerDist = dist; }
                 else hall = i;
             }
-            return tower >= 0 ? tower : hall;
+            return tower >= 0 ? tower : hall >= 0 ? hall : PickWall(s, d, u, def, reachSq);
+        }
+
+        // The core game (owner, 26 Dec 2026): a soldier outside a closed Town Wall attacks the section nearest to it instead of
+        // walking on to a gate; once there is a hole it leaves the wall alone and goes in. -1 for none.
+        static int PickWall(MatchState s, GameDefs d, Unit u, UnitDef def, long reachSq)
+        {
+            if (!Stream.On(s) || u.IsHero || !Walls.Active(s)) return -1;
+            int best = -1;
+            long bestDist = reachSq + 1;
+            for (int i = 0; i < s.Buildings.Count; i++)
+            {
+                var b = s.Buildings[i];
+                if (!Walls.IsPieceDef(s, b.Def) || b.Hp <= 0 || !Sides.Hostile(s, b.Owner, u.Owner)) continue;
+                var aim = MovementSystem.NearestPoint(d, b, u.Pos);
+                long dist = Geo.DistSq(u.Pos, aim);
+                if (dist >= bestDist || !Walls.Enclosed(s, d, b.Owner) || Walls.Behind(s, d, b.Owner, u.Pos)) continue;
+                if (dist > (long)def.range * def.range && !MovementSystem.ClearApproach(s, u.Pos, aim, def.range, b.Id)) continue;
+                best = i; bestDist = dist;
+            }
+            return best;
         }
 
         // A hero hit the enemy hero: while it stands within range of a standing, complete lane tower of the victim's
