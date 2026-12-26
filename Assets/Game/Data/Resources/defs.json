@@ -1285,7 +1285,7 @@
   "heroes": [
     {
       "id": "marshal",
-      "name": "The Marshal",
+      "name": "The Marshal", "story": "Carried the King's badge across the sea and never took it off. Nobody told the badge it means nothing here.",
       "role": "carry",
       "unit": {
         "id": "marshal",
@@ -1317,7 +1317,7 @@
     },
     {
       "id": "preacher",
-      "name": "The Preacher",
+      "name": "The Preacher", "story": "Serves the Judge, who wears a bandage over the eyes and hears every lie.",
       "role": "support",
       "unit": {
         "id": "preacher",
@@ -1349,7 +1349,7 @@
     },
     {
       "id": "tinkerer",
-      "name": "The Tinkerer",
+      "name": "The Tinkerer", "story": "Dug a bronze helmet out of the sand and has been hearing good ideas ever since.",
       "role": "mage",
       "unit": {
         "id": "tinkerer",
@@ -1382,7 +1382,7 @@
     },
     {
       "id": "prospector",
-      "name": "The Prospector",
+      "name": "The Prospector", "story": "Has found gold nine times and lost it ten.",
       "role": "tank",
       "unit": {
         "id": "prospector",
@@ -1415,7 +1415,7 @@
     },
     {
       "id": "outlaw",
-      "name": "The Outlaw",
+      "name": "The Outlaw", "story": "Rides with whoever pays today. Says a joke is worth more than a promise.",
       "role": "roamer",
       "unit": {
         "id": "outlaw",
@@ -1447,7 +1447,7 @@
     },
     {
       "id": "wrangler",
-      "name": "The Wrangler",
+      "name": "The Wrangler", "story": "Learned to rope on the giant cats of the old country. Horses are easy after that.",
       "role": "diver",
       "unit": {
         "id": "wrangler",
@@ -1480,7 +1480,7 @@
     },
     {
       "id": "sapper",
-      "name": "The Sapper",
+      "name": "The Sapper", "story": "Digs quietly, laughs loudly, and counts to three a little fast.",
       "role": "siege",
       "unit": {
         "id": "sapper",
@@ -1513,7 +1513,7 @@
     },
     {
       "id": "sawbones",
-      "name": "The Sawbones",
+      "name": "The Sawbones", "story": "Will mend anyone for a coin, and most people for half of one.",
       "role": "healer",
       "unit": {
         "id": "sawbones",
@@ -1543,11 +1543,11 @@
       },
       "bond": { "kind": "Unit", "id": "deputy" }
     },
-    {"id": "drifter", "name": "The Drifter", "role": "mage", "unit": {"id": "drifter", "name": "The Drifter", "hp": 740, "damage": 25, "range": 4800, "cooldownTicks": 12, "speed": 245, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "wild_spark", "name": "Wild spark", "kind": "Chain", "cooldownTicks": 95, "range": 5500, "radius": 3000, "targets": 2, "damage": 88, "bondExtraTargets": 1, "bondCap": 3}, "bond": {"kind": "Unit", "id": "sparker"}},
-    {"id": "singer", "name": "The Saloon Singer", "role": "support", "unit": {"id": "singer", "name": "The Saloon Singer", "hp": 820, "damage": 18, "range": 3500, "cooldownTicks": 10, "speed": 235, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "last_call", "name": "Last call", "kind": "Hymn", "cooldownTicks": 95, "radius": 4500, "heal": 70, "belowPercent": 80, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Row", "id": "Front"}},
-    {"id": "riverpirate", "name": "The River Pirate", "role": "roamer", "unit": {"id": "riverpirate", "name": "The River Pirate", "hp": 900, "damage": 28, "range": 1500, "cooldownTicks": 7, "speed": 265, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "BackLine", "preferredRow": "Front", "traits": []}, "ability": {"id": "boarding", "name": "Boarding party", "kind": "Ambush", "cooldownTicks": 100, "range": 2600, "damage": 165, "quietTicks": 30, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Unit", "id": "rider"}},
-    {"id": "peacekeeper", "name": "The Peacekeeper", "role": "tank", "unit": {"id": "peacekeeper", "name": "The Peacekeeper", "hp": 1350, "damage": 23, "range": 1500, "cooldownTicks": 10, "speed": 220, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "irons", "name": "Clap in irons", "kind": "Lasso", "cooldownTicks": 140, "range": 4500, "radius": 900, "damage": 40, "stunTicks": 18, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Trait", "id": "lawman"}},
-    {"id": "wantedman", "name": "The Wanted Man", "role": "carry", "unit": {"id": "wantedman", "name": "The Wanted Man", "hp": 960, "damage": 34, "range": 3600, "cooldownTicks": 9, "speed": 240, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "both_barrels", "name": "Both barrels", "kind": "Burst", "cooldownTicks": 85, "range": 3600, "targets": 2, "damage": 70, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Trait", "id": "sharpshooter"}}
+    {"id": "drifter", "name": "The Drifter", "story": "Follows a prophecy that keeps changing its mind. On somebody's list for something that has not happened yet.", "role": "mage", "unit": {"id": "drifter", "name": "The Drifter", "hp": 740, "damage": 25, "range": 4800, "cooldownTicks": 12, "speed": 245, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "wild_spark", "name": "Wild spark", "kind": "Chain", "cooldownTicks": 95, "range": 5500, "radius": 3000, "targets": 2, "damage": 88, "bondExtraTargets": 1, "bondCap": 3}, "bond": {"kind": "Unit", "id": "sparker"}},
+    {"id": "singer", "name": "The Saloon Singer", "story": "Sings to keep a temper asleep. When the song stops, get out of the saloon.", "role": "support", "unit": {"id": "singer", "name": "The Saloon Singer", "hp": 820, "damage": 18, "range": 3500, "cooldownTicks": 10, "speed": 235, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "last_call", "name": "Last call", "kind": "Hymn", "cooldownTicks": 95, "radius": 4500, "heal": 70, "belowPercent": 80, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Row", "id": "Front"}},
+    {"id": "riverpirate", "name": "The River Pirate", "story": "One finger short and proud of the scars. Stole a bottle of fire and drank it to hide it.", "role": "roamer", "unit": {"id": "riverpirate", "name": "The River Pirate", "hp": 900, "damage": 28, "range": 1500, "cooldownTicks": 7, "speed": 265, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "BackLine", "preferredRow": "Front", "traits": []}, "ability": {"id": "boarding", "name": "Boarding party", "kind": "Ambush", "cooldownTicks": 100, "range": 2600, "damage": 165, "quietTicks": 30, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Unit", "id": "rider"}},
+    {"id": "peacekeeper", "name": "The Peacekeeper", "story": "Thrown out of an army for wanting peace. Drinks nothing stronger than water, and does not move when hit.", "role": "tank", "unit": {"id": "peacekeeper", "name": "The Peacekeeper", "hp": 1350, "damage": 23, "range": 1500, "cooldownTicks": 10, "speed": 220, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "irons", "name": "Clap in irons", "kind": "Lasso", "cooldownTicks": 140, "range": 4500, "radius": 900, "damage": 40, "stunTicks": 18, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Trait", "id": "lawman"}},
+    {"id": "wantedman", "name": "The Wanted Man", "story": "The poster says murderer. The poster was paid for by the one who did it.", "role": "carry", "unit": {"id": "wantedman", "name": "The Wanted Man", "hp": 960, "damage": 34, "range": 3600, "cooldownTicks": 9, "speed": 240, "splashRadius": 0, "costFood": 0, "costGold": 0, "targeting": "Nearest", "preferredRow": "Front", "traits": []}, "ability": {"id": "both_barrels", "name": "Both barrels", "kind": "Burst", "cooldownTicks": 85, "range": 3600, "targets": 2, "damage": 70, "bondPercent": 10, "bondCap": 4}, "bond": {"kind": "Trait", "id": "sharpshooter"}}
   ],
   "gather": {
     "camps": [

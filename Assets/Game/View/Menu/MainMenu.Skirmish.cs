@@ -518,7 +518,7 @@ namespace AgeOfVillages.View
             if (defs != null)
             {
                 var mechanic = SetupFacts.Mechanics(playerRace);
-                raceLine.text = RaceOf(playerRace).name + (playerRace != "human" ? " (" + Experimental.ToLowerInvariant() + ")" : "") + ": " + (mechanic.Count > 0 ? mechanic[0].text : fe.Plays(playerRace));
+                raceLine.text = RaceOf(playerRace).name + (playerRace != "human" ? " (" + Experimental.ToLowerInvariant() + ")" : "") + ": " + (mechanic.Count > 0 ? mechanic[0].text : fe.Plays(playerRace)) + " " + fe.Story(playerRace);
                 foreach (var b in FactionCards.Of(defs, playerRace)) factionBox.Add(FactionCards.Card("faction-" + b.id, defs, b, b.id == playerFaction, () => PickFaction(b.id)));
                 var anyFaction = FrontendUi.Card("rival-faction-any", "fe-rival", () => PickRivalFaction(""));
                 anyFaction.EnableInClassList("fe-rival--on", rivalFaction == "");

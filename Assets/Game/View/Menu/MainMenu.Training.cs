@@ -54,7 +54,7 @@ namespace AgeOfVillages.View
             Showing = Screen.Lessons;
             var card = OpenCenter("fe-sheet fe-campaign campaign-pick", "menu-tutorials");
             FrontendArt.Trim(card);
-            Head(card, "Tutorial", "Real matches with a list of things to try. Nothing on the list is an order.");
+            Head(card, "Tutorial", "Every lesson is a real match, with a list of things to try.");
             var first = Lessons.Find(Lessons.First);
             var top = FrontendUi.Card("lesson-" + first.id, "fe-race sk-people ls-first", () => StartLesson(first));
             MenuUi.Text(first.name, "ls-name", top);

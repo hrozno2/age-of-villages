@@ -80,6 +80,9 @@ namespace AgeOfVillages.View
             MenuUi.Text("Tip", "fe-tip__key", tip);
             MenuUi.Text(info.Tip ?? "", "fe-tip__line", tip, "loading-tip-line");
 
+            string lore = FrontendText.Load().Lore(tipCounter);
+            if (lore.Length > 0) MenuUi.Text(lore, "fe-lore", card, "loading-lore");
+
             var bar = MenuUi.Box("fe-bar", card);
             var run = MenuUi.Box("fe-bar__run fe-bleed", bar);
             float t = 0f;

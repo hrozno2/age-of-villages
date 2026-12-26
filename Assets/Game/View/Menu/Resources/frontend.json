@@ -1,46 +1,90 @@
 {
   "factions": [
     {
-      "id": "compact", "name": "The Frontier Compact",
+      "id": "compact",
+      "name": "The Frontier Compact",
       "idea": "Bomyardian crown settlers who carried the King's law across the sea to Kade and hold it with fences, deeds and a steady rifle.",
       "bonus": "Houses and walls cost less; towns grow faster.",
       "style": "Grow fast and wide: cheap houses fill the town early, and every enemy hero brought down pays.",
       "level": 1,
-      "favoured": ["marshal", "preacher"]
+      "favoured": [
+        "marshal",
+        "preacher"
+      ]
     },
     {
-      "id": "saints", "name": "The Rust Saints",
+      "id": "saints",
+      "name": "The Rust Saints",
       "idea": "Salvagers who pray to machines of the Age of Advancement, found at the First Landing, and strip every wreck.",
       "bonus": "Scrap back from anything destroyed near town; Tesla and Smithy cheaper and stronger.",
       "style": "Fight near home and get paid for the wreckage. A machine town whose heroes use their abilities more often.",
       "level": 2,
-      "favoured": ["tinkerer", "sapper"]
+      "favoured": [
+        "tinkerer",
+        "sapper"
+      ]
     },
     {
-      "id": "kin", "name": "The Dune Kin",
+      "id": "kin",
+      "name": "The Dune Kin",
       "idea": "Ingen river folk and Qiaatian riders who crossed together: herders of Kade's deep desert, gone before the dust settles.",
       "bonus": "Stables cheaper, units faster, gather from further; buildings cheap but weaker.",
       "style": "Fast and thin: cheap camps, quick riders and haulers with a long reach. Hit, run, and never stand a siege.",
       "level": 3,
-      "favoured": ["outlaw", "wrangler"]
+      "favoured": [
+        "outlaw",
+        "wrangler"
+      ]
     },
     {
-      "id": "dominion", "name": "The Brass Dominion",
+      "id": "dominion",
+      "name": "The Brass Dominion",
       "idea": "An Estig guild house's steam-and-rail company state that buys the land it cannot take.",
       "bonus": "Buildings dearer but much tougher; trains carry more; towers hit harder.",
       "style": "Slow and heavy: everything costs more and stands far longer, behind towers that hit harder.",
       "level": 2,
-      "favoured": ["prospector", "sawbones"]
+      "favoured": [
+        "prospector",
+        "sawbones"
+      ]
     }
   ],
-  "levels": ["Easy to pick up", "Takes some care", "For old hands"],
+  "levels": [
+    "Easy to pick up",
+    "Takes some care",
+    "For old hands"
+  ],
   "peoples": [
-    { "id": "human", "plays": "No special rule: every building, and an answer to anything. The best people to learn on." },
-    { "id": "elf", "plays": "Plant up to three Groves by the trails. Soldiers who pass one heal; enemies can cut it down." },
-    { "id": "orc", "plays": "Fighting fills a meter. When it is full, every soldier building sends faster for a while." },
-    { "id": "glacian", "plays": "Send one trail's soldiers under the ice. They come up at a Gallery Mouth near the enemy, dazed for a moment." },
-    { "id": "ancient_elf", "plays": "Buildings close together link up. Soldiers leaving a linked one carry a spark that jumps to a second enemy." },
-    { "id": "hag", "plays": "Take power now and pay for it later. The card says both plainly." }
+    {
+      "id": "human",
+      "plays": "No special rule: every building, and an answer to anything. The best people to learn on.",
+      "story": "Crown settlers and river folk who crossed the sea to Kade with seed, saws and too many rules."
+    },
+    {
+      "id": "elf",
+      "plays": "Plant up to three Groves by the trails. Soldiers who pass one heal; enemies can cut it down.",
+      "story": "They ruled the world before the Great Dust. Now they plant trees in it and wait."
+    },
+    {
+      "id": "orc",
+      "plays": "Fighting fills a meter. When it is full, every soldier building sends faster for a while.",
+      "story": "Always keep score. An orc town has no clerk, only a wall with marks on it."
+    },
+    {
+      "id": "glacian",
+      "plays": "Send one trail's soldiers under the ice. They come up at a Gallery Mouth near the enemy, dazed for a moment.",
+      "story": "Carved out of the north by a small, forgotten goddess of ice. They live three hundred years and never look a day older."
+    },
+    {
+      "id": "ancient_elf",
+      "plays": "Buildings close together link up. Soldiers leaving a linked one carry a spark that jumps to a second enemy.",
+      "story": "The machines of the Age of Advancement still hum for them. The bronze helmets still answer."
+    },
+    {
+      "id": "hag",
+      "plays": "Take power now and pay for it later. The card says both plainly.",
+      "story": "They remember everything you owe, and what you said when you borrowed it."
+    }
   ],
   "tips": [
     "Your heroes fight on their own. You build the town that sends them soldiers and gear.",
@@ -64,8 +108,18 @@
     "More than one trail leads to your town. Watch the one your soldiers are not on."
   ],
   "towns": [
-    "Dry Creek", "Bitterwell", "Salt Hollow", "Copperend", "Red Mesa", "Last Water", "Cinder Flats", "Broken Spur",
-    "Glassridge", "Lantern Gap", "Tumbleford", "Hollow Bell"
+    "Dry Creek",
+    "Bitterwell",
+    "Salt Hollow",
+    "Copperend",
+    "Red Mesa",
+    "Last Water",
+    "Cinder Flats",
+    "Broken Spur",
+    "Glassridge",
+    "Lantern Gap",
+    "Tumbleford",
+    "Hollow Bell"
   ],
   "maps": [
     {
@@ -85,24 +139,106 @@
     }
   ],
   "difficulty": [
-    { "id": "tenderfoot", "name": "Tenderfoot", "line": "The rival town builds and grows slowly, all match long. Right for a first match." },
-    { "id": "regular", "name": "Regular", "line": "A fair fight against a town that knows its trade." },
-    { "id": "hardcase", "name": "Hardcase", "line": "For now the rival plays just like Regular." }
+    {
+      "id": "tenderfoot",
+      "name": "Tenderfoot",
+      "line": "The rival town builds and grows slowly, all match long. Right for a first match."
+    },
+    {
+      "id": "regular",
+      "name": "Regular",
+      "line": "A fair fight against a town that knows its trade."
+    },
+    {
+      "id": "hardcase",
+      "name": "Hardcase",
+      "line": "For now the rival plays just like Regular."
+    }
   ],
   "graphics": [
-    { "id": "low", "name": "Low", "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp." },
-    { "id": "medium", "name": "Medium", "line": "The 3D world drawn at up to 1440 lines, with soft shadows. A good balance for most machines." },
-    { "id": "high", "name": "High", "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust." }
+    {
+      "id": "low",
+      "name": "Low",
+      "line": "For laptops and integrated graphics: the 3D world drawn at three quarters of 1080 lines, short hard shadows, no HDR glow, less dust and smoke. The interface stays sharp."
+    },
+    {
+      "id": "medium",
+      "name": "Medium",
+      "line": "The 3D world drawn at up to 1440 lines, with soft shadows. A good balance for most machines."
+    },
+    {
+      "id": "high",
+      "name": "High",
+      "line": "Everything as designed, at your screen's full resolution: long soft shadows, HDR light and every bit of dust."
+    }
   ],
   "keys": [
-    { "id": "esc", "name": "Esc", "line": "Close what is open, or pause and save in a match" },
-    { "id": "build", "name": "F1 - F4   1 - 9", "line": "Building tabs, and the buildings on them" },
-    { "id": "panels", "name": "B   G   I", "line": "Town board, Hero Shop, statistics" },
-    { "id": "score", "name": "Tab   Space   F", "line": "Hold for the scoreboard; next hero; follow that hero" },
-    { "id": "group", "name": "Double-click   drag", "line": "Pick all buildings of a kind, or those in a box" },
-    { "id": "delete", "name": "Delete", "line": "Cancel or tear down the building you picked" },
-    { "id": "speed", "name": "T", "line": "Normal or double speed (not in a LAN match)" },
-    { "id": "save", "name": "F5   F9", "line": "Quick save and quick load" },
-    { "id": "mute", "name": "M   -   =", "line": "Sound off and on, quieter, louder; a sign by the score says so" }
+    {
+      "id": "esc",
+      "name": "Esc",
+      "line": "Close what is open, or pause and save in a match"
+    },
+    {
+      "id": "build",
+      "name": "F1 - F4   1 - 9",
+      "line": "Building tabs, and the buildings on them"
+    },
+    {
+      "id": "panels",
+      "name": "B   G   I",
+      "line": "Town board, Hero Shop, statistics"
+    },
+    {
+      "id": "score",
+      "name": "Tab   Space   F",
+      "line": "Hold for the scoreboard; next hero; follow that hero"
+    },
+    {
+      "id": "group",
+      "name": "Double-click   drag",
+      "line": "Pick all buildings of a kind, or those in a box"
+    },
+    {
+      "id": "delete",
+      "name": "Delete",
+      "line": "Cancel or tear down the building you picked"
+    },
+    {
+      "id": "speed",
+      "name": "T",
+      "line": "Normal or double speed (not in a LAN match)"
+    },
+    {
+      "id": "save",
+      "name": "F5   F9",
+      "line": "Quick save and quick load"
+    },
+    {
+      "id": "mute",
+      "name": "M   -   =",
+      "line": "Sound off and on, quieter, louder; a sign by the score says so"
+    }
+  ],
+  "lore": [
+    "Before the Great Dust the elves of the Age of Advancement wore bronze helmets that could think. People still dig them up. Some still think.",
+    "Nobody knows what made the Great Dust. It covered the sun, the fields died, and magic has been hard work ever since.",
+    "Years are counted from the day the Dust came down. Kade was found more than eight thousand years later, by a ship that was lost.",
+    "Kade is on no old map. The first settlers called the place where they came ashore First Landing, because nobody could agree on anything else.",
+    "In Bomyardia nine people in ten live in the wild woods, and the woods have giant cats. That is why so many of them took the boat.",
+    "The best holiday in Bomyardia is the day they cook for the giant cats. The worst is the year they ran short.",
+    "An officer's hat can be bought in the old country. In Kade it is only a hat.",
+    "The river folk of Ingen say: take only what you need, for the land provides, but does not forget.",
+    "In Ingen hoarding is a disgrace. In Kade it is called a bank.",
+    "Ingen writes no history books. It sings its history, and to forget a song is to lose a piece of the world.",
+    "The riders of Qiaatia sell raw ore, buy bread, and laugh at both prices.",
+    "The guilds of Estig built a clockwork state. It runs on time and nobody in it is happy.",
+    "The Judge wears a bandage over the eyes, so that a rich man and a poor man look the same.",
+    "Glacians do not age that anyone can see. The oldest still walk the northern wastes and seldom say what they saw there.",
+    "There is a desert that froze over. The old country sent its worst prisoners there. None of them came back quite dead.",
+    "Old maps call the great ice in the north the Mother of the Frozen Dead. The Glacians call it home.",
+    "After the wars the elves kept to themselves so long that people began to pray to them. The elves did not correct anyone.",
+    "A prophecy says that one day comes the Great Kindling. It does not say what will burn.",
+    "A hag's bargain is always fair. Read it again.",
+    "Orcs settle a quarrel once and then keep the score for good."
   ]
 }

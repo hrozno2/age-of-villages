@@ -181,6 +181,8 @@ namespace AgeOfVillages.Sim
     public class HeroDef
     {
         public string id, name;
+        /// <summary>Who they are, in a line, for their page. Plays no part in the match.</summary>
+        public string story;
         public UnitDef unit;
         /// <summary>The hero's part in the team: carry, support, mage, tank or roamer.</summary>
         public string role;

@@ -94,7 +94,7 @@ namespace AgeOfVillages.View
                 if (kind == Resource.Wood && placement.HasSpot && !placement.JustPlaced) view.Highlight(placement.Origin, def, -1); // the trees it would cut
                 return;
             }
-            if (placement.PointerOverUi || !view.Ground(placement.Pointer, out var at)) { Hide(); return; }
+            if (InfoMode.On || placement.PointerOverUi || !view.Ground(placement.Pointer, out var at)) { Hide(); return; }
             var t = new TilePos(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z));
             if (!s.Map.InBounds(t.X, t.Y)) { Hide(); return; }
             int id = s.Occupancy.BuildingAt(t);

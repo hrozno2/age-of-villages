@@ -354,9 +354,16 @@ namespace AgeOfVillages.View.Tests
             InfoMode.CloseOnEscape();
             Click(root.Q<Button>(InfoMode.ButtonName)); yield return Frames(3);
             Say("i pressed: on " + InfoMode.On + ", paused " + runner.Paused);
-            yield return ClickAt(OnScreen(WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me])))); yield return Frames(5);
+            var hallAt = WorldSpace.FromMilli(Geo.TileCenter(s.Map.TownHalls[me]));
+            yield return MouseTo(OnScreen(hallAt), 0);
+            InfoAt(root, RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, hallAt, Camera.main)); yield return Frames(5);
             Words("page of the hall", root.Q(InfoMode.PageName));
             yield return Shot("guided-info");
+            InfoAt(root, root.Q("roster-tile-0").worldBound.center); yield return Frames(5);
+            Words("page of a hero", root.Q(InfoMode.PageName));
+            yield return Shot("guided-info-hero", 1366, 768);
+            InfoAt(root, root.Q("trail-all-1").worldBound.center); yield return Frames(5);
+            Words("page of a button", root.Q(InfoMode.PageName));
             Click(root.Q<Button>("info-page-close")); yield return Frames(3);
             Say("page closed: on " + InfoMode.On + ", paused " + runner.Paused);
             while (s.Winner == Winner.None && s.Tick < 42000)
@@ -416,7 +423,7 @@ namespace AgeOfVillages.View.Tests
                     case "look": Click(root.Q<Button>("lesson-show-" + i)); yield return Frames(10); Object.FindAnyObjectByType<RtsCamera>().FocusOnHome(); break;
                     case "hero": Click(root.Q<Button>("roster-tile-0")); yield return Frames(5); hud.State.SetHero(false); break;
                     case "shop": Click(root.Q<Button>("lesson-show-" + i)); yield return Frames(5); Object.FindAnyObjectByType<PlacementController>().Select(0); break;
-                    case "info": Click(root.Q<Button>(InfoMode.ButtonName)); yield return Frames(2); root.Q<Button>("build-tab-town"); LessonInfo(root); yield return Frames(2); InfoMode.CloseOnEscape(); break;
+                    case "info": Click(root.Q<Button>(InfoMode.ButtonName)); yield return Frames(2); InfoAt(root, root.Q("roster-tile-0").worldBound.center); yield return Frames(2); InfoMode.CloseOnEscape(); break;
                     case "trail": case "all": Click(root.Q<Button>("trail-all-1")); yield return Frames(3); break;
                     case "hall": runner.Enqueue(new BuyHallTier { Player = me, Wait = true }); break;
                     case "level": foreach (int id in StreamOrders.SoldierBuildings(s, me)) if (TownTech.CheckLevel(s, d, me, id) == TechResult.Ok) { runner.Enqueue(new BuyLevel { Player = me, BuildingId = id }); break; } break;
@@ -430,9 +437,8 @@ namespace AgeOfVillages.View.Tests
             }
         }
 
-        static void LessonInfo(VisualElement root)
+        static void InfoAt(VisualElement root, Vector2 at)
         {
-            var at = root.Q("roster-tile-0").worldBound.center;
             using (var e = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = at, button = 0 })) { e.target = root.Q(InfoMode.CatchName); root.Q(InfoMode.CatchName).SendEvent(e); }
         }
 

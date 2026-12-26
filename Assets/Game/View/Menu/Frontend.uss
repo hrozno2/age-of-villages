@@ -510,3 +510,4 @@
 .fe .ls-idea { font-size: 15px; -unity-font-style: bold; color: var(--w-text); margin: 0 0 4px 0; padding: 0; white-space: normal; }
 .fe .ls-text { font-size: 14px; color: var(--w-text); margin: 0 0 4px 0; padding: 0; white-space: normal; }
 .fe .ls-weak { font-size: 13px; color: var(--w-dim); margin: 0; padding: 0; white-space: normal; }
+.fe .fe-lore { font-size: 16px; -unity-font-style: italic; color: var(--w-dim); white-space: normal; margin: 12px 16px 0 16px; padding: 0; }

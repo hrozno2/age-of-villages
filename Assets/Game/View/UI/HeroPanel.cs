@@ -234,6 +234,7 @@ namespace AgeOfVillages.View
         {
             var hero = m.Defs.heroes[h.Def];
             var c = new CardInfo { Title = hero.name, IconClass = HudArt.Portrait(m.Defs, h.Def) };
+            if (!string.IsNullOrEmpty(hero.story)) c.Effects.Add(hero.story);
             c.Effects.Add(HudArt.RoleWords(m.Defs, h.Def));
             c.Effects.Add(hero.ability.name + ": " + AbilityText(hero.ability, false).Replace("  ·  ", ", "));
             CoreAbilities(m, h, c);

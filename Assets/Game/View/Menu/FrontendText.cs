@@ -17,11 +17,11 @@ namespace AgeOfVillages.View
         public string id, name, line;
     }
 
-    /// <summary>Setup round: how a people plays, in a line (the trait and mechanics themselves come from defs.json).</summary>
+    /// <summary>Setup round: how a people plays and who they are, a line each (the trait and mechanics themselves come from defs.json).</summary>
     [Serializable]
     public sealed class PeopleLine
     {
-        public string id, plays;
+        public string id, plays, story;
     }
 
     /// <summary>
@@ -35,6 +35,8 @@ namespace AgeOfVillages.View
     {
         public List<FactionInfo> factions = new List<FactionInfo>();
         public List<string> tips = new List<string>();
+        /// <summary>A line about the world of Kade for the loading screen, from the owner's own world.</summary>
+        public List<string> lore = new List<string>();
         public List<string> towns = new List<string>();
         public List<MapBrief> maps = new List<MapBrief>();
         public List<NamedLine> difficulty = new List<NamedLine>();
@@ -87,6 +89,8 @@ namespace AgeOfVillages.View
 
         public string Tip(int index) { return tips[((index % tips.Count) + tips.Count) % tips.Count]; }
 
+        public string Lore(int index) { return lore.Count == 0 ? "" : lore[((index % lore.Count) + lore.Count) % lore.Count]; }
+
         public string Town(int index) { return towns[((index % towns.Count) + towns.Count) % towns.Count]; }
 
         public NamedLine Difficulty(Difficulty d)
@@ -100,6 +104,13 @@ namespace AgeOfVillages.View
         public string Plays(string raceId)
         {
             foreach (var p in peoples) if (p != null && p.id == raceId) return p.plays ?? "";
+            return "";
+        }
+
+        /// <summary>Who this people are, or "".</summary>
+        public string Story(string raceId)
+        {
+            foreach (var p in peoples) if (p != null && p.id == raceId) return p.story ?? "";
             return "";
         }
 
