@@ -315,15 +315,18 @@ namespace AgeOfVillages.Sim
             var within = System.Array.ConvertAll(spots, p => inside[p.Pos.Y * w + p.Pos.X] || line.Contains(p.Pos.Y * w + p.Pos.X));
             for (int i = 0; i < spots.Length; i++) if (!within[i]) Fill(map, inside, spots[i].Pos, r + 1, false); // one more: the line itself passes on the town's side
             for (int i = 0; i < spots.Length; i++) if (within[i]) Fill(map, inside, spots[i].Pos, r, true);
+            var outside = new bool[inside.Length];
+            for (int i = 0; i < spots.Length; i++) if (!within[i]) Fill(map, outside, spots[i].Pos, r, true);
             ring.Clear();
             bool far = Land.SideOf(s, d, player) < 0; // both towns list their line alike
             for (int k = 0; k < inside.Length; k++)
             {
                 int i = far ? inside.Length - 1 - k : k, x = i % w;
                 if (inside[i]) continue;
-                bool beside = false; // corners too, so every section touches the next along an edge
+                // Corners too, so every section touches the next along an edge; but not a corner that lies on a spot outside.
+                bool beside = false;
                 for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++) beside |= map.InBounds(x + dx, i / w + dy) && inside[i + dy * w + dx];
+                    for (int dx = -1; dx <= 1; dx++) beside |= (dx == 0 || dy == 0 || !outside[i]) && map.InBounds(x + dx, i / w + dy) && inside[i + dy * w + dx];
                 if (beside) ring.Add(new TilePos(x, i / w));
             }
             return inside;

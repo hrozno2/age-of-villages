@@ -41,7 +41,7 @@ namespace AgeOfVillages.Sim.Tests
         }
 
         [Test] public void AZeroHighNoonStepIsRefused() { OneError(d => d.lane.highNoonStepTicks = 0, "lane.highNoonStepTicks"); }
-        [Test] public void SundownBeforeHighNoonIsRefused() { OneError(d => d.lane.sundownTicks = d.lane.highNoonStartTicks, "lane.sundownTicks"); }
+        [Test] public void SundownBeforeHighNoonIsRefused() { OneError(d => d.lane.highNoonStartTicks = d.lane.sundownTicks, "lane.sundownTicks"); }
         [Test] public void ANegativeShieldStepIsRefused() { OneError(d => d.lane.highNoonShieldStepPercent = -1, "lane.highNoonShieldStepPercent"); }
         [Test] public void ANegativeCreepStepIsRefused() { OneError(d => d.lane.highNoonCreepDamageStepPercent = -1, "lane.highNoonCreepDamageStepPercent"); }
         [Test] public void ANegativeHighNoonStartIsRefused() { OneError(d => d.lane.highNoonStartTicks = -1, "lane.highNoonStartTicks"); }

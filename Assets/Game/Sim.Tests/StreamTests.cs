@@ -256,7 +256,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.IsNull(Stream.StartTower(m.State, m.Defs, lanes[1].A, 0), "not its ally, who has no tower here");
             Assert.AreEqual(0, Start(m, lanes[1].A, 1));
             Fell(m, ally, 0, 2); Fell(m, ally, 0, 1);
-            Assert.AreEqual(2, Start(m, city, 0), "the city goes by the same rule");
+            Assert.AreEqual(1, Start(m, city, 0), "the city goes by the same rule: its own outer tower fell, so the one behind it");
             Assert.AreEqual(0, Start(m, city, 1));
         }
 
@@ -609,25 +609,14 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(-1, m.State.HouseRules.BuffOf[h.Index]);
         }
 
-        [Test]
-        public void TheRedGhostComesOnceAndItsPrizeNeedsLevelSix()
+        [TestCase(MapLayout.Badlands), TestCase(MapLayout.Splitwater), TestCase(MapLayout.LongwinterHollow), TestCase(MapLayout.BitterFlats), TestCase(MapLayout.AshfallCaldera)]
+        public void NoGreatMonsterStandsOnAnOfferedMap(MapLayout layout)
         {
-            var m = New();
-            m.State.Players[0].Population = m.Defs.shop.botStaffPopulation; // the shop is open
+            var m = new Match(new MatchSetup { Map = MapGenerator.Create(layout, 1), Seed = 1, TeamSize = 5, HouseRules = "stream" }, TestWorld.LoadDefs());
+            Assert.IsFalse(m.State.Lane.Camps.Any(c => m.Defs.lane.campKinds[c.Kind].boss)); // set aside by the owner, docs/superpowers/LATER.md
             m.State.Tick = m.Defs.houseRules.stream.ghostTick;
-            foreach (var c in m.State.Lane.Camps) if (m.Defs.lane.campKinds[c.Kind].boss) c.Up = false;
             Run(m, 3);
-            var camp = m.State.Lane.Camps.First(c => m.Defs.lane.campKinds[c.Kind].boss);
-            Assert.AreEqual("redghost", m.Defs.lane.campKinds[camp.Kind].id);
-            Assert.IsTrue(camp.Up);
-            StreamSpoils.Cleared(m.State, m.Defs, 0, camp);
-            Assert.AreEqual("flyer", m.Defs.lane.campKinds[camp.Kind].id, "after it the flyer is back");
-            Assert.AreEqual(SpoilResult.HeroTooYoung, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 0));
-            Teams.At(m.State, 0, 0).Level = 6;
-            m.Enqueue(new ForgeLegend { Player = 0, Hero = 0 });
-            Run(m, m.Defs.houseRules.stream.legend.ticks + 2);
-            Assert.IsTrue(StreamSpoils.Wears(m.State, Teams.At(m.State, 0, 0)));
-            Assert.AreEqual(SpoilResult.None, StreamSpoils.CheckLegend(m.State, m.Defs, 0, 1), "one a match");
+            Assert.IsFalse(m.State.HouseRules.GhostCame);
         }
 
         // A player who only gives a few orders: the same orders played again land on the same match.
