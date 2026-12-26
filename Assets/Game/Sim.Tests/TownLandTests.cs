@@ -185,5 +185,19 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.Greater(built, 10);
             }
         }
+
+        /// <summary>Its first wood is chopped by minute four. A town with nobody idle then never opened a second camp, and stood at 28 people for the rest of the match.</summary>
+        [Test]
+        public void AComputerTownOpensANewWoodCampWhenItsFirstIsUsedUp()
+        {
+            var d = TestWorld.LoadDefs();
+            var live = new MatchSession(MapLayout.Badlands, 14, 5, 0, d, races: new[] { "glacian", "ancient_elf" }, houseRules: "stream",
+                weather: MapCatalog.Weather(d, MapLayout.Badlands)) { BotPlaysHuman = true };
+            var s = live.Match.State;
+            while (s.Tick < 12 * 600) live.Step();
+            int fresh = s.Buildings.Count(b => b.Owner == 0 && b.Complete && Gathering.CampResource(d, b.Def) == Resource.Wood && !AgeOfVillages.Sim.Land.Lean(s, d, b));
+            Assert.Greater(fresh, 0, "wood camps at a wood that still stands");
+            Assert.Greater(s.Players[0].Population, 40);
+        }
     }
 }

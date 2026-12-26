@@ -17,6 +17,7 @@ namespace AgeOfVillages.Sim
             var p = s.Players[player];
             if (s.Builders[player].Queue.Count > 0) return Hungry(s, d, player) && !FoodComing(s, d, player) && (Depot(s, d, player, output, NearDepotTiles, Resource.Food) || Field(s, d, player, output)); // food cannot wait for the line
             var count = new int[5];
+            var fresh = new int[5]; // of those, the ones at a site that still holds something
             int room = 0, spare = 0;
             for (int i = 0; i < s.Buildings.Count; i++)
             {
@@ -25,6 +26,7 @@ namespace AgeOfVillages.Sim
                 if (b.Owner != player || kind == Resource.None) continue;
                 if (Land.Idle(s, d, b)) continue; // land round: a camp at a spent site is no camp
                 count[(int)kind]++;
+                if (!Land.Lean(s, d, b)) fresh[(int)kind]++;
                 if (Land.Lean(s, d, b)) { spare += b.Assigned; continue; } // its people would rather work elsewhere
                 room += d.buildings[b.Def].workers - (b.Complete ? b.Assigned : 0);
             }
@@ -36,6 +38,10 @@ namespace AgeOfVillages.Sim
                     if (!Stream.NextIsFree(s, d, player, def) && !Affords(p, d.buildings[def])) return true;
                     if (Claim(s, d, player, def, (Resource)k, output)) return true;
                 }
+
+            // The core game: a worked-out camp is no camp either. A town with nobody idle never opened its second wood and stood still.
+            for (int k = 1; k <= 4 && Stream.On(s); k++)
+                if (count[k] > 0 && fresh[k] == 0 && Affords(p, d.buildings[CampDef(d, (Resource)k)]) && Claim(s, d, player, CampDef(d, (Resource)k), (Resource)k, output)) return true;
 
             if (Hungry(s, d, player) && Depot(s, d, player, output, NearDepotTiles, Resource.Food)) return true;
             if (Depot(s, d, player, output, r.botDepotTiles, Resource.None)) return true;
