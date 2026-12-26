@@ -174,6 +174,10 @@ namespace AgeOfVillages.Sim
             return there != null && there.Owner == b.Owner && (finished || !there.Complete);
         }
 
+        // Kept between searches, so a town that changes every second makes no garbage; every search fills Parent anew.
+        [System.ThreadStatic] static int[] Parent;
+        [System.ThreadStatic] static int[] Queue;
+
         static List<TilePos> FindPath(MatchState s, GameDefs d, Builder b, System.Func<int, int, bool> fits, System.Func<int, int, bool> open)
         {
             var map = s.Map;
@@ -183,9 +187,10 @@ namespace AgeOfVillages.Sim
             int sx = from.X, sy = from.Y, turn = Stream.Turn(s, d, b.Owner);
             if (!map.InBounds(sx, sy)) return null;
 
-            var parent = new int[w * map.Height];
-            for (int i = 0; i < parent.Length; i++) parent[i] = -1;
-            var queue = new int[parent.Length];
+            int tiles = w * map.Height;
+            if (Parent == null || Parent.Length < tiles) { Parent = new int[tiles]; Queue = new int[tiles]; }
+            var parent = Parent; var queue = Queue;
+            for (int i = 0; i < tiles; i++) parent[i] = -1;
             int head = 0, tail = 0, start = sy * w + sx, goal = -1;
             parent[start] = start;
             queue[tail++] = start;

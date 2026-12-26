@@ -497,7 +497,7 @@
 .fe .wp-fact__name { width: 80px; flex-shrink: 0; font-size: 14px; color: var(--w-dim); margin: 0; padding: 0; }
 .fe .wp-fact__text { font-size: 15px; color: var(--w-text); white-space: normal; flex-shrink: 1; margin: 0; padding: 0; }
 /* What opens a page: a building or a perk on a faction's card. */
-.fe .sk-faction__one--page { padding: 2px 4px; margin: 0 0 2px -4px; border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 3px; background-color: rgba(0, 0, 0, 0); }
+.fe .sk-faction__one--page { padding: 2px 4px; margin: 0 0 2px 0; border-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 3px; background-color: rgba(0, 0, 0, 0); }
 .fe .sk-faction__one--page:hover { background-color: rgba(247, 236, 210, 0.14); border-color: var(--w-brass); }
 
 /* ---------- The tutorial and the advanced lessons (MainMenu.Training.cs) ---------- */

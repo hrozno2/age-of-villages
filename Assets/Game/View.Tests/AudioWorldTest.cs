@@ -36,7 +36,14 @@ namespace AgeOfVillages.View.Tests
             foreach (var w in d.frontier.wells.kinds) Assert.IsTrue(t.Well(w.building.id, out _), "well " + w.building.id);
             foreach (var e in d.mapEvents.events) Assert.IsTrue(t.MapEvent(e.id, out _), "map event " + e.id);
             var cast = new HashSet<Sound>();
-            foreach (var h in d.heroes) Assert.IsTrue(cast.Add(t.AbilityOf(h.ability.id, h.ability.kind)), h.id + "'s ability has a sound of its own");
+            // The five heroes from the 26 Dec round cast abilities of a kind another hero has, and sound like it.
+            var alike = new HashSet<string> { "drifter", "singer", "riverpirate", "peacekeeper", "wantedman" };
+            foreach (var h in d.heroes)
+            {
+                var sound = t.AbilityOf(h.ability.id, h.ability.kind);
+                Assert.AreNotEqual(Sound.AbilityCast, sound, h.id + "'s ability has a sound");
+                if (!alike.Contains(h.id)) Assert.IsTrue(cast.Add(sound), h.id + "'s ability has a sound of its own");
+            }
             foreach (var w in t.weather) Assert.IsTrue(Beds.TryParse(w.bed, out _) && d.weather.weather.Exists(k => k.id == w.id), "weather " + w.id);
             foreach (var k in d.weather.weather)
                 if (k.id != "clear" && k.id != "fog") Assert.IsTrue(t.WeatherFor(k.id, out _, out float g) && g > 0f, k.id + " is heard");

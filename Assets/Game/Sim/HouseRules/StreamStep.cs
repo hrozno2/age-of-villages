@@ -45,6 +45,7 @@ namespace AgeOfVillages.Sim
                 return Place(s, d, player, "house", (p.Population < p.PopulationCap ? "Little" : "No") + " room for more people: " + p.Population + " of " + p.PopulationCap + "." + (opens > 0 ? " The Hero Shop opens at " + opens + "." : ""));
             var help = Unstaffed(s, d, player, unstaffed);
             if (help.Kind != StepKind.None) return help;
+            if (TownTech.HallWaits(s, player)) return HallStep(s, d, player, posts); // it holds the Hero Shop up
             var land = LandStep(s, d, player);
             if (land.Kind != StepKind.None) return land;
             var place = PlaceStep(s, d, player);

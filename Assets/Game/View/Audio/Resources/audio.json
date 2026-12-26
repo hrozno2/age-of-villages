@@ -1415,7 +1415,7 @@
   },
   {
    "id": "riverpirate",
-   "sound": "hit.whip"
+   "sound": "hit.sabre"
   },
   {
    "id": "peacekeeper",
@@ -1423,7 +1423,7 @@
   },
   {
    "id": "wantedman",
-   "sound": "weapon.pistol"
+   "sound": "weapon.rifle"
   },
   {
    "id": "coyote",

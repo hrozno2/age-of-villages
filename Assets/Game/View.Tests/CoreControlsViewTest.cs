@@ -327,8 +327,8 @@ namespace AgeOfVillages.View.Tests
             var card = hud.Root.Q("land-hover");
             foreach (var (kind, there, building) in new[]
             {
-                (Resource.Gold, "^Gold vein: never runs out$", "^Good spot. Room for 3 here$"),
-                (Resource.Food, "^Field: never runs out$", "^Good spot. Room for 3 here$"),
+                (Resource.Gold, "^Gold vein: [0-9]+ of [0-9]+ left$", "^Good spot. Room for 3 here$"),
+                (Resource.Food, "^Field: [0-9]+ of [0-9]+ left$", "^Good spot. Room for 3 here$"),
                 (Resource.Wood, "^[1-9][0-9]*% of the wood here is left\nRight-click: your builder cuts here$", "^(Trees are in the way|Good spot|Only a few trees here)$"),
             })
             {

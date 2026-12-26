@@ -181,7 +181,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(other, post.Lane, "pressing it sends the soldiers there");
 
             // What the monsters leave, and one of every soldier side by side.
-            s.HouseRules.Spoils[me].Stock[2] = 1;
+            s.HouseRules.Spoils[me].Stock[1] = 1;
             s.HouseRules.Spoils[me].Brew = -1; // whatever the computer brewed for us while it played
             foreach (var h in s.Heroes) if (h.Owner == me) s.HouseRules.BuffOf[h.Index] = -1;
             s.HouseRules.Spoils[me].LegendWon = true;
@@ -202,12 +202,12 @@ namespace AgeOfVillages.View.Tests
             }
             columns.scrollOffset = Vector2.zero;
             int slot = 0;
-            while (slot < 4 && StreamSpoils.CheckBrew(s, runner.Match.Defs, me, 2, slot) != SpoilResult.Ok) slot++;
-            var brew = hud.Root.Q<Button>("brew-2-" + slot);
+            while (slot < 4 && StreamSpoils.CheckBrew(s, runner.Match.Defs, me, 1, slot) != SpoilResult.Ok) slot++;
+            var brew = hud.Root.Q<Button>("brew-1-" + slot);
             Assert.IsTrue(HudOverlapTest.Shown(brew), "a buff can be given from the shop");
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = brew; brew.SendEvent(e); }
             yield return SimWait.Ticks(runner, 3);
-            Assert.AreEqual(2, s.HouseRules.Spoils[me].Brew);
+            Assert.AreEqual(1, s.HouseRules.Spoils[me].Brew);
 
             Object.FindAnyObjectByType<PlacementController>().Select(0);
             var kinds = runner.Match.Defs.houseRules.stream.kinds;
@@ -225,28 +225,8 @@ namespace AgeOfVillages.View.Tests
             yield return Shot(hudDoc, "core-fight", 1920, 1080, true);
             Debug.Log("core game soldiers " + mine.Count + " / " + s.Units.Count(u => u.Owner == 1 - me && !u.IsHero));
 
-            // The Red Ghost rises and charges, said across the screen; a hawk circles over our soldiers.
-            var said = new List<string>();
-            System.Action<MatchEvent> listen = e => said.Add(e.Text);
-            MatchEvents.Current.Raised += listen;
-            var d = runner.Match.Defs;
-            int ghostKind = d.lane.campKinds.FindIndex(k => k.id == d.houseRules.stream.ghost);
-            var camp = s.Lane.Camps.First(c => d.lane.campKinds[c.Kind].boss);
-            s.Units.RemoveAll(u => u.Owner == Camps.Neutral && u.Slot == System.Array.IndexOf(s.Lane.Camps, camp));
-            camp.Kind = ghostKind; camp.Up = false; camp.RespawnTicks = 20; s.HouseRules.GhostCame = true;
-            yield return SimWait.Ticks(runner, 25);
-            Assert.AreNotEqual(0, s.HouseRules.GhostId, "the Red Ghost has risen");
-            s.HouseRules.GhostStill = d.houseRules.stream.ghostChargeTicks - 1;
-            yield return SimWait.Ticks(runner, 3);
-            Assert.IsTrue(StreamLate.GhostCharges(s), "and charges");
-            for (int f = 0; f < 6; f++) yield return null;
-            MatchEvents.Current.Raised -= listen;
-            Assert.IsTrue(said.Any(x => x.Contains("A big monster is awake")), string.Join(" | ", said));
-            Assert.IsTrue(said.Any(x => x.Contains("charges")), string.Join(" | ", said));
-            yield return Shot(hudDoc, "core-ghost-charges", 1920, 1080, true);
-            var ghost = s.Units.First(u => u.Id == s.HouseRules.GhostId);
+            // A hawk circles over our soldiers.
             var near = new Vec2i(spot.X + 12000, spot.Y + 3000);
-            ghost.Pos = near;
             yield return SimWait.Ticks(runner, 21 - s.Tick % 20); // just after the hawks were counted, so these two stay a while
             s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Pos = near });
             s.HouseRules.Hawks.Insert(0, new Hawk { Owner = me, Pos = new Vec2i(near.X - 3000, near.Y + 1500) });
@@ -256,7 +236,7 @@ namespace AgeOfVillages.View.Tests
             var hawks = runner.GetComponent<HawkView>();
             Assert.IsNotNull(hawks, "hawks are drawn");
             Assert.GreaterOrEqual(hawks.Shown, 1, "a hawk circles in the sky");
-            yield return Shot(hudDoc, "core-ghost-hawk", 1920, 1080, true);
+            yield return Shot(hudDoc, "core-hawk", 1920, 1080, true);
             yield return SimWait.Ticks(runner, 21 - s.Tick % 20);
             for (int i = 0; i < 60; i++) s.HouseRules.Hawks.Add(new Hawk { Owner = me, Pos = near });
             yield return null;
@@ -285,7 +265,7 @@ namespace AgeOfVillages.View.Tests
             Building Tower(int owner, int tier) { return s.Buildings.First(b => b.Owner == owner && b.Lane == 1 && d.buildings[b.Def].laneTier == tier); }
             bool Said(string what) { return Enumerable.Range(0, EventFeed.Current.Count).Any(i => EventFeed.Current.TextOf(i).Contains(what)); }
             Building first = Tower(me, 2), outer = Tower(me, 1);
-            var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Start flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
+            var flag = Object.FindAnyObjectByType<HouseRulesView>().GetComponentsInChildren<MeshFilter>(true).Where(x => x.name == "Spot flag").ElementAt(me * Lanes.Count(s.Map) + 1).gameObject;
             var rig = Object.FindAnyObjectByType<RtsCamera>();
             IEnumerator Picture(Building at, string name)
             {

@@ -72,10 +72,10 @@ namespace AgeOfVillages.View.Tests
         {
             switch (id)
             {
-                case "rider": return "hit.sabre";
+                case "rider": case "riverpirate": return "hit.sabre";
                 case "wrangler": return "hit.whip";
                 case "brawler": return "hit.melee";
-                case "prospector": return "hit.pick";
+                case "prospector": case "peacekeeper": return "hit.pick";
                 case "sapper": return "weapon.stick";
                 case "sawbones": return "weapon.vial";
                 case "ironwagon": return "weapon.tower";
