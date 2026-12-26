@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
                 case "riverpirate": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.55f, ArmUp = true, IdleLean = -4f, IdleTurn = 8f };
                 // The Peacekeeper stands behind the shield and swings the hammer.
                 case "peacekeeper": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.35f, ArmUp = true, SteadyL = true, StillL = true };
-                case "oathkeeper": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.2f, ArmUp = true, SteadyL = true, StillL = true };
+                case "oathkeeper": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.2f, ArmUp = true, SteadyL = true, StillL = true, IdleLean = -3f, IdleTurn = 8f };
                 case "smith": return new Style { Weapon = Weapon.Melee, Gait = Gait.Biped, Stride = 1.15f, ArmUp = true, SteadyL = true, IdleLean = 3f, IdleNod = -4f };
                 case "wantedman": return new Style { Weapon = Weapon.Rifle, Gait = Gait.Biped, Stride = 1.5f, AimTurn = 14f, IdleLean = -3f, IdleTurn = 8f };
                 case "builder": return new Style { Weapon = Weapon.None, Gait = Gait.Biped, Stride = 0.95f };

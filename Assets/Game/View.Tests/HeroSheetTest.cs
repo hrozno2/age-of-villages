@@ -94,6 +94,68 @@ namespace AgeOfVillages.View.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        // The whole company in evening light: <tag>group1.png from the front, group2.png lower and from the side.
+        [UnityTest]
+        public IEnumerator TheWholeCompanyStandsForAPicture()
+        {
+            if (string.IsNullOrEmpty(Folder)) Assert.Ignore("pictures only");
+            Directory.CreateDirectory(Folder);
+            yield return MatchScene.Load(MapLayout.Badlands);
+            yield return SimWait.SceneStarted();
+            var runner = Object.FindAnyObjectByType<MatchRunner>();
+            runner.Paused = true;
+            FigureStyle.LevelOverride = GraphicsQuality.Level.High;
+            var spot = Spot(runner.Match.State);
+            Object.FindAnyObjectByType<RtsCamera>().LookAt(spot, 24f);
+            yield return null;
+            foreach (var v in Object.FindObjectsByType<UnitView>(FindObjectsInactive.Exclude)) v.gameObject.SetActive(false);
+            string[] order = { "drifter", "oathkeeper", "smith", "singer", "riverpirate", "marshal", "peacekeeper", "preacher", "wantedman", "sapper", "wrangler", "tinkerer", "sawbones", "outlaw", "prospector" };
+            int[] rows = { 4, 5, 6 };
+            var all = new List<UnitView>();
+            for (int row = 0, k = 0; row < rows.Length; row++)
+                for (int i = 0; i < rows[row]; i++, k++)
+                {
+                    float x = (i - (rows[row] - 1) * 0.5f) * 1.65f;
+                    var at = WorldGround.On(spot + new Vector3(x, 0f, row * 1.7f - Mathf.Abs(x) * 0.18f));
+                    var v = Spawn(order[k], 1, at, 97800 + k);
+                    v.Aim(at + new Vector3(-x * 0.12f, 0f, -1f));
+                    all.Add(v);
+                }
+            // Houses and hedges between the camera and the company step aside; the towers and the land stay.
+            foreach (var b in Object.FindObjectsByType<BuildingView>(FindObjectsInactive.Exclude))
+                if (b.transform.position.z < spot.z + 5f && Vector3.Distance(b.transform.position, spot) < 22f) b.gameObject.SetActive(false);
+            foreach (var sun in Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude))
+                if (sun.type == LightType.Directional) { sun.transform.rotation = Quaternion.Euler(24f, 42f, 0f); sun.color = new Color(1f, 0.76f, 0.5f); sun.intensity *= 1.25f; }
+            var go = new GameObject("Company camera");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(Camera.main);
+            cam.enabled = false;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 600f;
+            var rt = new RenderTexture(2560, 1440, 24) { antiAliasing = 4 };
+            var shot = new Texture2D(2560, 1440, TextureFormat.RGB24, false);
+            cam.targetTexture = rt;
+            Vector3[] from = { new Vector3(0f, 2.9f, -9f), new Vector3(3.4f, 1.1f, -7.4f) };
+            for (int s = 0; s < from.Length; s++)
+            {
+                cam.fieldOfView = s == 0 ? 33f : 38f;
+                cam.transform.position = WorldGround.On(spot + from[s]) + Vector3.up * from[s].y;
+                cam.transform.LookAt(spot + new Vector3(0f, s == 0 ? 1.5f : 1.75f, 1f));
+                for (int f = 0; f < 12; f++)
+                {
+                    cam.Render();
+                    foreach (var v in all) { v.Render(1f, 0.05f); foreach (var r in v.GetComponentsInChildren<Renderer>(true)) if (r.name == "Marker") r.enabled = false; }
+                    yield return null;
+                }
+                Grab(cam, rt, shot, 0, 0);
+                Save(shot, "group" + (s + 1));
+            }
+            cam.targetTexture = null;
+            foreach (var v in all) Object.Destroy(v.gameObject);
+            Object.Destroy(go);
+            rt.Release();
+        }
+
         static UnitView Spawn(string id, int owner, Vector3 at, int entity, bool rig = true)
         {
             var go = PlaceholderModels.Unit(id, owner);

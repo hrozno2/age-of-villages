@@ -61,13 +61,13 @@ namespace AgeOfVillages.View
 
         static void Bard(Swatch team, Swatch dark)
         {
-            HeroLegs(0.056f, 0.33f, 0.062f, Swatch.FeltBlack, Swatch.Leather, Swatch.Ochre);
+            HeroLegs(0.056f, 0.33f, 0.062f, Swatch.FeltBlack, Swatch.Leather, Swatch.GoldFleck);
             Trunk(0.3f, new Vector2(0.105f, 0.078f), new Vector2(0.14f, 0.088f), 0.27f, Swatch.PlumCanvas);
             // The short skirt of the doublet, a row of buttons, and a tiger's stripes round the waist.
             var skirt = new Cloth { At = new Vector3(0f, 0.2f, 0f), Hem = new Vector2(0.175f, 0.145f), Top = new Vector2(0.115f, 0.088f), Height = 0.13f, Sides = 12 };
             Hang(skirt, Swatch.PlumCanvas);
             Stripe(skirt, 0f, 0.16f, Swatch.GoldFleck);
-            Belt(0.32f, 0.128f, 0.096f, 0.075f, Swatch.Ochre, Swatch.GoldFleck);
+            Belt(0.32f, 0.128f, 0.096f, 0.075f, Swatch.GoldFleck, Swatch.GoldFleck);
             for (int i = 0; i < (lite ? 3 : 7); i++)
             {
                 float a = (i - 3) * 0.55f;
@@ -94,13 +94,13 @@ namespace AgeOfVillages.View
             Head(0.62f, 0.7f, 0.08f);
             // White hair to the collar, pointed ears, the wide hat pulled down on one side and its long feather.
             for (int e = -1; e <= 1; e += 2) f.Beam(new Vector3(e * 0.075f, 0.69f, 0f), new Vector3(e * 0.14f, 0.74f, -0.03f), 0.026f, Swatch.Skin);
-            f.Taper(new Vector3(0f, 0.55f, -0.055f), new Vector2(0.19f, 0.07f), new Vector2(0.18f, 0.11f), 0.22f, Swatch.Whitewash, Swatch.Whitewash);
+            f.Taper(new Vector3(0f, 0.55f, -0.055f), new Vector2(0.19f, 0.07f), new Vector2(0.18f, 0.11f), 0.22f, Swatch.Snow, Swatch.Snow);
             f.Push(At(0f, 0.775f, -0.01f, -4f, 0f, 14f));
             f.Cylinder(Vector3.zero, 0.265f, 0.25f, 0.022f, 16, Swatch.PlumCanvas, Swatch.PlumCanvas);
             f.Blob(new Vector3(-0.02f, 0.035f, 0f), new Vector3(0.125f, 0.07f, 0.125f), 10, 5, Swatch.PlumCanvas);
             f.Pop();
             if (!lite) Hoop(At(0f, 0.795f, -0.01f, -4f), 0.118f, 0.02f, 12, Swatch.GoldFleck);
-            Plume(new Vector3(0.09f, 0.83f, 0f), new Vector3(0.2f, 1.02f, -0.06f), new Vector3(0.3f, 1.05f, -0.28f), 0.15f, Swatch.Ochre);
+            Plume(new Vector3(0.09f, 0.83f, 0f), new Vector3(0.2f, 1.02f, -0.06f), new Vector3(0.3f, 1.05f, -0.28f), 0.15f, Swatch.GoldFleck);
             f.To(Limb.Upper);
         }
 
@@ -279,8 +279,8 @@ namespace AgeOfVillages.View
 
         static void Oathkeeper(Swatch team, Swatch dark)
         {
-            HeroLegs(0.09f, 0.25f, 0.105f, Swatch.Stone, Swatch.Iron, Swatch.Brass);
-            Trunk(0.23f, new Vector2(0.18f, 0.13f), new Vector2(0.21f, 0.14f), 0.29f, Swatch.Whitewash, 10);
+            HeroLegs(0.09f, 0.25f, 0.105f, Swatch.SkinGlacian, Swatch.Iron, Swatch.Brass);
+            Trunk(0.23f, new Vector2(0.18f, 0.13f), new Vector2(0.21f, 0.14f), 0.29f, Swatch.Snow, 10);
             // The tabard in the side's colour front and back, a gold hem, the belt.
             var tabard = new Cloth { At = new Vector3(0f, 0.08f, 0f), Hem = new Vector2(0.22f, 0.19f), Top = new Vector2(0.185f, 0.145f), Height = 0.24f, Sides = 12 };
             Hang(tabard, team);
@@ -293,13 +293,13 @@ namespace AgeOfVillages.View
             // Round shoulder plates with a gold rim.
             for (int side = -1; side <= 1; side += 2)
             {
-                f.Blob(new Vector3(side * 0.225f, 0.51f, 0f), new Vector3(0.1f, 0.075f, 0.11f), 10, 4, Swatch.Whitewash);
+                f.Blob(new Vector3(side * 0.225f, 0.51f, 0f), new Vector3(0.1f, 0.075f, 0.11f), 10, 4, Swatch.Snow);
                 if (!lite) Hoop(At(side * 0.225f, 0.49f, 0f, 0f), 0.1f, 0.018f, 12, Swatch.GoldFleck);
             }
-            HeroArm(-1, new Vector3(-0.225f, 0.46f, 0), new Vector3(-0.33f, 0.36f, 0.06f), new Vector3(-0.26f, 0.35f, 0.22f), 0.086f, Swatch.Stone, Swatch.Brass, Swatch.Iron);
+            HeroArm(-1, new Vector3(-0.225f, 0.46f, 0), new Vector3(-0.33f, 0.36f, 0.06f), new Vector3(-0.26f, 0.35f, 0.22f), 0.086f, Swatch.SkinGlacian, Swatch.Brass, Swatch.Iron);
             // The round shield on the left arm: a gold rim, a sun on it.
             f.Push(At(-0.27f, 0.34f, 0.27f, 84f, -14f));
-            f.Cylinder(new Vector3(0f, -0.02f, 0f), 0.2f, 0.2f, 0.03f, 18, Swatch.GoldFleck, Swatch.Whitewash);
+            f.Cylinder(new Vector3(0f, -0.02f, 0f), 0.2f, 0.2f, 0.03f, 18, Swatch.GoldFleck, Swatch.Snow);
             f.Cylinder(new Vector3(0f, 0.01f, 0f), 0.06f, 0.05f, 0.03f, 12, Swatch.GoldFleck, Swatch.GoldFleck);
             for (int i = 0; i < 8; i++)
             {
@@ -308,32 +308,32 @@ namespace AgeOfVillages.View
                 f.Beam(ray * 0.075f + Vector3.up * 0.018f, ray * 0.145f + Vector3.up * 0.018f, 0.02f, Swatch.GoldFleck);
             }
             f.Pop();
-            HeroArm(1, new Vector3(0.225f, 0.46f, 0), new Vector3(0.34f, 0.52f, 0.02f), new Vector3(0.34f, 0.66f, 0.08f), 0.086f, Swatch.Stone, Swatch.Brass, Swatch.Iron);
+            HeroArm(1, new Vector3(0.225f, 0.46f, 0), new Vector3(0.34f, 0.52f, 0.02f), new Vector3(0.34f, 0.66f, 0.08f), 0.086f, Swatch.SkinGlacian, Swatch.Brass, Swatch.Iron);
             // The sword up: a gold guard, a broad blade as long as the dwarf is wide.
             f.Beam(new Vector3(0.34f, 0.58f, 0.06f), new Vector3(0.34f, 0.72f, 0.1f), 0.032f, Swatch.Leather);
             f.Blob(new Vector3(0.34f, 0.57f, 0.057f), new Vector3(0.028f, 0.028f, 0.028f), 8, 4, Swatch.GoldFleck);
             f.Block(new Vector3(0.34f, 0.715f, 0.1f), new Vector3(0.2f, 0.035f, 0.045f), Swatch.GoldFleck);
             f.Push(At(0.34f, 0.74f, 0.105f, 14f));
-            f.Taper(Vector3.zero, new Vector2(0.075f, 0.022f), new Vector2(0.06f, 0.018f), 0.46f, Swatch.Whitewash, Swatch.Whitewash);
-            f.Taper(new Vector3(0f, 0.46f, 0f), new Vector2(0.06f, 0.018f), new Vector2(0.004f, 0.004f), 0.09f, Swatch.Whitewash, Swatch.Whitewash);
-            f.Block(new Vector3(0f, 0.02f, 0f), new Vector3(0.018f, 0.36f, 0.028f), Swatch.Stone);
+            f.Taper(Vector3.zero, new Vector2(0.075f, 0.022f), new Vector2(0.06f, 0.018f), 0.46f, Swatch.Snow, Swatch.Snow);
+            f.Taper(new Vector3(0f, 0.46f, 0f), new Vector2(0.06f, 0.018f), new Vector2(0.004f, 0.004f), 0.09f, Swatch.Snow, Swatch.Snow);
+            f.Block(new Vector3(0f, 0.02f, 0f), new Vector3(0.018f, 0.36f, 0.028f), Swatch.SkinGlacian);
             f.Pop();
-            Head(0.54f, 0.63f, 0.095f);
+            Head(0.56f, 0.65f, 0.095f);
             // The beard: broad, in two braids with gold rings.
-            f.Taper(new Vector3(0f, 0.47f, 0.09f), new Vector2(0.1f, 0.04f), new Vector2(0.18f, 0.07f), 0.13f, Swatch.Copper, Swatch.Copper);
+            f.Taper(new Vector3(0f, 0.42f, 0.135f), new Vector2(0.09f, 0.05f), new Vector2(0.2f, 0.1f), 0.18f, Swatch.Copper, Swatch.Copper);
             for (int side = -1; side <= 1; side += 2)
             {
-                f.Beam(new Vector3(side * 0.045f, 0.5f, 0.125f), new Vector3(side * 0.06f, 0.33f, 0.175f), 0.045f, Swatch.Copper);
-                f.Block(new Vector3(side * 0.057f, 0.36f, 0.168f), new Vector3(0.056f, 0.025f, 0.056f), Swatch.GoldFleck);
+                f.Beam(new Vector3(side * 0.05f, 0.48f, 0.165f), new Vector3(side * 0.065f, 0.3f, 0.195f), 0.05f, Swatch.Copper);
+                f.Block(new Vector3(side * 0.062f, 0.33f, 0.19f), new Vector3(0.062f, 0.028f, 0.062f), Swatch.GoldFleck);
             }
-            Moustache(0.603f, 0.095f, 0.1f, 0.045f, Swatch.Copper);
+            Moustache(0.612f, 0.11f, 0.11f, 0.05f, Swatch.Copper);
             // The helmet: open in front, a gold band and nose guard, a wing on each side.
-            f.Blob(new Vector3(0f, 0.69f, -0.01f), new Vector3(0.115f, 0.095f, 0.12f), 12, 6, Swatch.Stone);
-            f.Cylinder(new Vector3(0f, 0.675f, -0.008f), 0.12f, 0.12f, 0.03f, 14, Swatch.GoldFleck, Swatch.GoldFleck, false);
-            f.Beam(new Vector3(0f, 0.7f, 0.112f), new Vector3(0f, 0.62f, 0.115f), 0.022f, Swatch.GoldFleck);
+            f.Blob(new Vector3(0f, 0.71f, -0.01f), new Vector3(0.115f, 0.095f, 0.12f), 12, 6, Swatch.SkinGlacian);
+            f.Cylinder(new Vector3(0f, 0.697f, -0.008f), 0.12f, 0.12f, 0.03f, 14, Swatch.GoldFleck, Swatch.GoldFleck, false);
+            f.Beam(new Vector3(0f, 0.72f, 0.112f), new Vector3(0f, 0.645f, 0.115f), 0.022f, Swatch.GoldFleck);
             for (int side = -1; side <= 1; side += 2)
                 for (int i = 0; i < (lite ? 2 : 3); i++)
-                    f.Beam(new Vector3(side * 0.115f, 0.7f, -0.01f - i * 0.02f), new Vector3(side * (0.2f - i * 0.02f), 0.86f - i * 0.05f, -0.06f - i * 0.05f), 0.036f, Swatch.Whitewash);
+                    f.Beam(new Vector3(side * 0.115f, 0.72f, -0.01f - i * 0.02f), new Vector3(side * (0.2f - i * 0.02f), 0.88f - i * 0.05f, -0.06f - i * 0.05f), 0.036f, Swatch.Snow);
             f.To(Limb.Upper);
         }
     }
