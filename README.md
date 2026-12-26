@@ -27,10 +27,10 @@ When 0.5.0 is out, your game fetches it by itself.*
 
 | Clock | What happens |
 |---|---|
-| 0:00 | You pick a play style. Your heroes have already left. |
+| Before | You pick a people, its faction and a map. |
+| 0:00 | Your heroes have already left. |
 | until 5:00 | You place camps, mines and houses, raise the first building that trains soldiers, choose their trail and save up for the first gun. |
-| 5:00 | A winged monster rises, the Tombstone Flyer. Whoever brings it down gets its feather, for the strongest brew in the shop. |
-| 15:00 | The Red Ghost rides, as soon as the Flyer is out of its way: a giant red camel with a dead rider tied to its back. Left alone, it charges the town that is ahead. Whoever beats it can make the Ghost's Saddle, the only one in the match. |
+| around 15:00 | The first gold, wood and food near your town give out. Somebody has to go out and open the next site. Stone never runs out. |
 | 25:00 | High Noon. Over the next ten minutes soldiers slowly grow stronger and faster and towers lose some of their protection. |
 | 45:00 | Death March. Night falls and the towers are chained up and silent. Armor, shields and every other protection are gone, all damage is doubled, and it keeps growing every minute until a Town Hall falls. |
 | The end | There is no time limit. The match is over when a Town Hall falls. |
@@ -40,7 +40,7 @@ When 0.5.0 is out, your game fetches it by itself.*
 ## What you do
 
 - **Lay out a town that works together.** A house next to a saloon fills twice as fast. A gunslinger from the shooting
-  range climbs the tower beside it, which then hits 50% harder. There are 17 pairs like that, five of them for one people
+  range climbs the tower beside it, which then hits 50% harder. There are 18 pairs like that, five of them for one people
   only, and you see them while you place a building.
 - **Point the soldiers.** They come in 17 kinds too, from deputies and gunslingers to Gatling wagons, airships and a tamed
   grizzly. Your play style decides which of them you get. They walk by themselves; you choose the trail.
@@ -54,10 +54,9 @@ When 0.5.0 is out, your game fetches it by itself.*
 
 ![A town with its wall up](docs/screenshots/town.jpg)
 
-## Eight heroes
+## Thirteen heroes
 
-The match deals each side a posse of five, and they pick their own fights. They ride out for a great monster on their own,
-once three of them are healthy and their trails are quiet. Keeping the trails quiet is your job.
+The match deals each side a posse of five, and they pick their own fights.
 
 | Hero | In a fight |
 |---|---|
@@ -69,10 +68,15 @@ once three of them are healthy and their trails are quiet. Keeping the trails qu
 | The Preacher | Sings a hymn that mends everybody nearby |
 | The Sawbones | Patches up the badly hurt behind the line |
 | The Sapper | Walks up to your tower and leaves a powder keg under it |
+| The Drifter | Throws a wild spark that jumps from one enemy to the next |
+| The Saloon Singer | Calls last orders, and everybody nearby feels better |
+| The River Pirate | Lies in wait beside the trail, then boards you |
+| The Peacekeeper | Claps an enemy hero in irons and pulls them in |
+| The Wanted Man | Gives one target both barrels |
 
 ## Six peoples, eighteen play styles
 
-You choose a people, then one of its three play styles when the match starts. The style decides what your town can build,
+You choose a people, then one of its three play styles, its factions, before the match. The style decides what your town can build,
 what the shop sells and how your side fights. You choose twice more, each time your Town Hall grows. The names mean
 what they say: with Dead Enemies Join You, one in eight of them does.
 
@@ -95,7 +99,7 @@ what they say: with Dead Enemies Join You, one in eight of them does.
 - **Splitwater:** a river with two bridges and a ford in the middle, and side fords for people with bad intentions.
 - **Longwinter Hollow:** snowed in to the eaves. The frozen creek is the fast way between the trails.
 - **Bitter Flats:** two long trails round a white salt pan, with a ghost town and a railway out in the middle.
-- **Ashfall Caldera:** both trails squeeze through a crater where the Flyer rises and lava rings the gold.
+- **Ashfall Caldera:** both trails squeeze through a crater where lava rings the gold.
 
 ## The campaign: the race for Kade
 
@@ -109,7 +113,8 @@ four of the six endings.
 
 ## Good to know
 
-- A deputy talks you through your first match. After that the computer plays as a Tenderfoot, a Regular or a Hardcase.
+- The tutorial takes you from the first camp to the last fight. Halfway through it asks whether you want to go on with it or
+  on your own. Six more lessons show other ways to win, one for each people. After that the computer plays as a Tenderfoot, a Regular or a Hardcase.
 - To play together you need the same version and the same network. There is no online play.
 - **The first start.** On a Mac, put it into Applications, open it once, then choose Open Anyway in System Settings,
   Privacy & Security. On Windows, click "More info", then "Run anyway".
