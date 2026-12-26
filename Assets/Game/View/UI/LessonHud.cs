@@ -137,6 +137,7 @@ namespace AgeOfVillages.View
         {
             if (c == null || c.Player != runner.HumanPlayer) return;
             if (c is BrewBuff) Did("brew");
+            if (c is RepairLaneTower || c is RepairTownWall) Did("repair");
             if (c is SetBuildingLane || c is SendAll) { trailSet = true; Did("trail"); }
         }
 
@@ -237,7 +238,15 @@ namespace AgeOfVillages.View
                 if (h != null && h.Items.Count > 0) Did("gear");
             }
             if (placement != null && placement.SelectedBuildingId != 0 && ShopSystem.BuildingOf(s, runner.HumanPlayer) is Building shop && shop.Id == placement.SelectedBuildingId) Did("shop");
+            if (StreamBoard.Open && Waits("repair") && NothingToMend(s)) Did("repair"); // seen, and there is nothing to click
             if (Waits("look") && UnityEngine.Object.FindAnyObjectByType<RtsCamera>() is RtsCamera rig && (rig.Focus - EnemyHall(s)).sqrMagnitude < 14f * 14f) Did("look");
+        }
+
+        bool NothingToMend(MatchState s)
+        {
+            var mine = new List<int>();
+            foreach (var b in s.Buildings) if (b.Owner == runner.HumanPlayer) mine.Add(b.Id);
+            return StreamOrders.Repair(s, runner.Match.Defs, runner.HumanPlayer, mine, true, out _, out _).Count == 0;
         }
 
         bool Waits(string kind)

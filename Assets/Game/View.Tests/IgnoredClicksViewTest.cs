@@ -224,7 +224,9 @@ namespace AgeOfVillages.View.Tests
             IEnumerator Over(TilePos o, int def) { yield return MouseAt(Camera.main.WorldToScreenPoint(Middle(o, def))); yield return Frames(3); }
             int Houses() { return s.Buildings.Count(b => b.Owner == me && b.Def == house); }
 
-            // Three houses, one press.
+            // Three houses, one press, with Shift held.
+            keys.MakeCurrent();
+            InputSystem.QueueStateEvent(keys, new KeyboardState(Key.LeftShift));
             rig.LookAt(HallAt(me) + new Vector3(0f, 0f, -1f), 22f);
             yield return Frames(40);
             Press(hud.Root.Q<Button>("build-house"));
@@ -251,6 +253,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(3, stood.Count);
             Assert.AreEqual(before + 3, Houses(), "three houses with one press of the button");
             Assert.IsTrue(placement.Active, "still in hand");
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
 
             // On a building, outside the town, without the money.
             yield return Over(hall, house);
@@ -307,7 +310,7 @@ namespace AgeOfVillages.View.Tests
             Press(hud.Root.Q<Button>("build-house"));
             yield return Frames(2);
             yield return Click(Camera.main.WorldToScreenPoint(middle));
-            Assert.IsTrue(placement.Active, "placed, and the next one is in hand");
+            Assert.IsFalse(placement.Active, "one click places one building and is done");
             yield return PressEscape();
             Assert.IsFalse(placement.Active);
             Assert.IsFalse(end.MenuOpen, "the Esc meant for the building does not pause the match");

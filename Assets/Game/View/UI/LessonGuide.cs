@@ -101,6 +101,7 @@ namespace AgeOfVillages.View
         // The buttons to light, the first on screen. A goal about heroes: the one that does it now.
         string Buttons(MatchState s, GameDefs d, int me, LessonGoal g)
         {
+            if ((g.kind == "hall" || g.kind == "level") && Waits(s, d, me, g) == "On its way.") return ""; // the button itself fills up
             if (g.kind == "level" && TownTech.HallTier(s, me) < 2) return "board-hall-up|board-tab-town|board-open";
             if (g.kind == "gear") { int slot = Geared(s, me); return slot < 0 ? "" : "roster-tile-" + slot; }
             if (g.kind == "brew") return Drink(s, d, me, out int brew, out int hero) == SpoilResult.Ok ? "brew-" + brew + "-" + hero + "|" + g.point : "";

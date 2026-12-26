@@ -232,7 +232,7 @@ namespace AgeOfVillages.View.Tests
                     else Click(list.Guide.Lit as Button);
                     break;
                 case "gear": Click(list.Guide.Lit as Button); break;
-                case "priority": case "hall": case "level": Click(list.Guide.Lit as Button); break; // the board, its tab, then the button
+                case "priority": case "hall": case "level": case "repair": Click(list.Guide.Lit as Button); break; // the board, its tab, then the button
             }
         }
     }

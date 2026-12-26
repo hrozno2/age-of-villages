@@ -594,7 +594,7 @@ namespace AgeOfVillages.View
         {
             for (int i = 0; i < synergyLabels.Count; i++) { synergyLabels[i].AddToClassList("unused"); synergyLabels[i].AddToClassList("hidden"); }
             if (Placement == null || !Placement.Active) return;
-            if (Placement.JustPlaced) { reasonLabel.text = "Placed. Click elsewhere for another, right-click when done"; return; }
+            if (Placement.JustPlaced) { reasonLabel.text = "Placed. Shift and click for another, right-click when done"; return; }
             if (Placement.Result != PlacementResult.Ok) reasonLabel.text = ReasonText(m, Placement.Result, Placement.Def);
             else reasonLabel.text = Placement.Note; // town-wall round D: "Camp 2 of 3"
 

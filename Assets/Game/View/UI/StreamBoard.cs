@@ -40,7 +40,7 @@ namespace AgeOfVillages.View
             public readonly Button Button;
             readonly Label text;
             readonly PriceTag price = new PriceTag("tb-buy__price");
-            readonly VisualElement locked;
+            readonly VisualElement locked, fill;
             long tipKey = long.MinValue;
 
             public Buy(VisualElement parent, string name, System.Action click)
@@ -48,6 +48,8 @@ namespace AgeOfVillages.View
                 Button = new Button(click) { name = name, focusable = false };
                 Button.ClearClassList();
                 Button.AddToClassList("tb-buy");
+                fill = HudArt.Box("tb-buy__fill", Button); // behind the words
+                fill.style.display = DisplayStyle.None;
                 locked = HudArt.Icon("icon-i-lock", "tb-buy__lock");
                 Button.Add(locked);
                 text = HudArt.Text("", "tb-buy__text", Button);
@@ -55,8 +57,17 @@ namespace AgeOfVillages.View
                 parent.Add(Button);
             }
 
+            /// <summary>A running job: its word and how far it is, and the button fills up from the left.</summary>
+            public void Run(string word, int percent)
+            {
+                Show(word + ": " + percent + "%", new TechPrice(), false, false, false);
+                fill.style.width = Length.Percent(percent);
+                fill.style.display = DisplayStyle.Flex;
+            }
+
             public void Show(string word, TechPrice p, bool priced, bool on, bool lockIt)
             {
+                fill.style.display = DisplayStyle.None;
                 PanelKit.Set(text, word);
                 if (priced) price.Set(p.Wood, p.Gold, 0, p.Stone);
                 price.style.display = priced ? DisplayStyle.Flex : DisplayStyle.None;
@@ -533,7 +544,7 @@ namespace AgeOfVillages.View
             PanelKit.Set(card.Level, "Lv " + tier);
             if (tier >= TownTech.MaxTier(d)) { card.LevelUp.Show("Top level", new TechPrice(), false, false, false); return; }
             var e = TownTech.Entry(s, card.Ids[0]);
-            if (e != null && e.Job == TechJob.Tier) { card.LevelUp.Show(TownTech.TierName(d, tier + 1) + ": " + Percent(e) + "%", new TechPrice(), false, false, false); return; }
+            if (e != null && e.Job == TechJob.Tier) { card.LevelUp.Run(TownTech.TierName(d, tier + 1), Percent(e)); return; }
             string why = BuyPanel.HallBlocked(s, d, me);
             bool waits = TownTech.HallWaits(s, me);
             card.LevelUp.Show(waits ? BuyPanel.InLine(s, d, me) : "Grow to " + TownTech.TierName(d, tier + 1), BountyBoard.Price(s, me, TownTech.TierPrice(d, tier + 1)), !waits, why.Length == 0 && !blocked, true);
@@ -580,7 +591,8 @@ namespace AgeOfVillages.View
             PanelKit.Set(card.Level, least < top ? Mixed(s, card) : "Lv " + top);
             if (group.Count == 0 || low >= d.tech.maxLevel)
             {
-                card.LevelUp.Show(busy != null ? "Level " + busy.JobWhat + ": " + Percent(busy) + "%" : group.Count == 0 ? "Being upgraded" : "Top level", new TechPrice(), false, false, false);
+                if (busy != null) card.LevelUp.Run("Level " + busy.JobWhat, Percent(busy));
+                else card.LevelUp.Show(group.Count == 0 ? "Being upgraded" : "Top level", new TechPrice(), false, false, false);
                 card.LevelUp.Button.tooltip = "";
                 return;
             }
@@ -609,7 +621,7 @@ namespace AgeOfVillages.View
             if (f == null || d.fort == null) return;
             var levels = d.fort.wallLevels;
             PanelKit.Set(card.Level, f.Level > 0 ? levels[f.Level - 1].name : "");
-            if (f.Pending != 0) { card.LevelUp.Show(levels[f.Pending - 1].name + ": " + HudArt.Seconds(f.JobTicks) + " s", new TechPrice(), false, false, false); return; }
+            if (f.Pending != 0) { card.LevelUp.Run(levels[f.Pending - 1].name, 100 - f.JobTicks * 100 / Mathf.Max(1, FortSystem.LevelPrice(d, f.Pending).Ticks)); return; }
             if (f.Level >= FortSystem.MaxLevel(d)) { card.LevelUp.Show("Top level", new TechPrice(), false, false, false); return; }
             var r = f.Level == 0 ? FortSystem.CheckBuy(s, d, me) : FortSystem.CheckUpgrade(s, d, me);
             var price = FortSystem.LevelPrice(d, f.Level + 1);
@@ -626,8 +638,9 @@ namespace AgeOfVillages.View
             if (job != null && job.Upgrade != upgrade) job = null;
             var r = StreamUpgrades.Check(s, d, me, upgrade);
             var price = new TechPrice { Wood = u.costWood, Stone = u.costStone, Gold = u.costGold };
-            string word = done ? u.name + ": done" : job != null ? u.name + ": " + (100 - job.Ticks * 100 / Mathf.Max(1, u.ticks)) + "%" : u.name;
-            buy.Show(word, price, !done && job == null, r == UpgradeResult.Ok && !blocked, !done && job == null);
+            string word = done ? u.name + ": done" : u.name;
+            if (job != null && !done) buy.Run(u.name, 100 - job.Ticks * 100 / Mathf.Max(1, u.ticks));
+            else buy.Show(word, price, !done, r == UpgradeResult.Ok && !blocked, !done);
             buy.Button.EnableInClassList("tb-buy--done", done);
             buy.Button.tooltip = r == UpgradeResult.Ok || done || job != null ? u.text : Why(s, d, me, r, u);
         }

@@ -10,7 +10,7 @@ namespace AgeOfVillages.View
     /// Turns the mouse into building commands. While placing, a translucent ghost of the chosen building follows the
     /// pointer snapped to the grid, green where <see cref="Placement.Validate"/> allows it and red where not; the tiles
     /// the building needs are highlighted, and its power or synergy reach is outlined. Left click enqueues
-    /// <see cref="PlaceBuilding"/> and the building stays in hand for the next one; right click or Esc puts it away. When not placing, left click
+    /// <see cref="PlaceBuilding"/> and is done; with Shift held the building stays in hand for the next one, until a right click or Esc. When not placing, left click
     /// selects a building and Esc or right click clears the selection. Clicks on the HUD never reach the world.
     /// While the match is paused or over, placing stops and the world takes no clicks or keys.
     /// Reads the match only; validation and the synergy preview run when the hovered tile or the building changes,
@@ -100,7 +100,7 @@ namespace AgeOfVillages.View
             }
         }
 
-        /// <summary>True from a placing click until the pointer leaves that spot: the ghost steps aside for the new site.</summary>
+        /// <summary>Placing several with Shift: true from a click until the pointer leaves that spot: the ghost steps aside for the new site.</summary>
         public bool JustPlaced { get; private set; }
 
         MatchRunner runner;
@@ -434,6 +434,7 @@ namespace AgeOfVillages.View
             Evaluate(m, Origin); // the answer of this very moment, so the order is not dropped without a word
             if (Result != PlacementResult.Ok) { RefusedAt = Time.unscaledTime; Sfx.Play(Sound.UiError); return; }
             runner.Enqueue(new PlaceBuilding { Player = runner.HumanPlayer, Def = def, Origin = Origin });
+            if (keyboard == null || !keyboard.shiftKey.isPressed) { Cancel(); RestEscape(); return; }
             JustPlaced = true;
             Version++;
             // The site appears on the next tick; look again then.

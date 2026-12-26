@@ -322,6 +322,7 @@
 .tb-buy { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; min-height: 20px; margin: 3px 0 0 0; padding: 0 4px; background-color: #6A4424; border-width: 1px; border-color: var(--brass); border-radius: 4px; }
 .tb-buy:hover { background-color: #8A5A2C; border-color: #F0D48A; }
 .tb-buy:disabled { opacity: 1; background-color: #2A1B10; border-color: #4A331E; }
+.tb-buy__fill { position: absolute; left: 0; top: 0; bottom: 0; background-color: #8A5A2C; border-radius: 3px; transition-property: width; transition-duration: 0.5s; transition-timing-function: linear; }
 .tb-buy__text { margin: 0 6px 0 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--text-bright); white-space: nowrap; }
 .tb-buy:disabled .tb-buy__text { color: #B7A585; }
 .tb-buy.tb-buy--done .tb-buy__text { color: #A6D98A; }
@@ -437,7 +438,7 @@
 .lesson-goal__text { display: none; margin: 2px 0 2px 21px; padding: 0; font-size: 13px; color: #EBDDBD; white-space: normal; }
 .lesson-goal__waits { display: none; margin: 0 0 2px 21px; padding: 0; font-size: 13px; -unity-font-style: bold; color: #FFD978; white-space: normal; }
 .lesson-goal--open .lesson-goal__waits--on { display: flex; }
-.lesson-glow { position: absolute; border-width: 4px; border-color: #FFD978; border-radius: 4px; background-color: rgba(255, 217, 120, 0.14); }
+.lesson-glow { position: absolute; border-width: 4px; border-color: #FFD978; border-radius: 4px; }
 .lesson-goal__show { display: none; align-self: flex-end; }
 .lesson-goal--open .lesson-goal__text, .lesson-goal--open .lesson-goal__show { display: flex; }
 .lesson-goal--met .lesson-goal__show { display: none; }
