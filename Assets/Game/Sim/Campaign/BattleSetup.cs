@@ -56,6 +56,11 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>For each of <see cref="Joined"/>: true when it came by oath (sworn), false when by force (taken).</summary>
         public readonly List<bool> JoinedSworn = new List<bool>();
 
+        /// <summary>The player took the gold the keepers offer for this battle (CampaignDeals.cs).</summary>
+        public bool Bargain;
+        /// <summary>The defender is a friend of the player's, who may fight in its place (CampaignRescue.cs).</summary>
+        public bool Rescue;
+
         /// <summary>The battle's goal and twist with the attacker as player 0 and the defender as player 1; null for an ordinary match.</summary>
         public BattleMission Mission;
         /// <summary>The player's race, and the play style of a faction of their own (empty: their nation's).</summary>
@@ -123,6 +128,7 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 m.Side = 1 - m.Side;
                 m.Foe = 1 - m.Foe;
+                m.LoanPlayer = 1 - m.LoanPlayer;
                 int t = m.TowerPercent[0]; m.TowerPercent[0] = m.TowerPercent[1]; m.TowerPercent[1] = t;
                 foreach (var x in m.Troops) x.Player = 1 - x.Player;
             }

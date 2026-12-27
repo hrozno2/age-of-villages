@@ -52,6 +52,8 @@ namespace AgeOfVillages.Sim
         /// <summary>What is different on this ground, and the player whose people bring what is theirs of it (their tunnels, their false towers).</summary>
         public BattleTwist Twists;
         public int Foe = 1;
+        /// <summary>A bargain: gold the player gets at the start, and the gold taken back at the tick LoanAt (at most what they hold); LoanAt 0 for none.</summary>
+        public int LoanPlayer, LoanGold, LoanBack, LoanAt;
 
         public override string ToString()
         {
@@ -63,6 +65,7 @@ namespace AgeOfVillages.Sim
             for (int p = 0; p < 2; p++)
                 if (TowerPercent[p] > 0 && TowerPercent[p] != 100) sb.Append(";towers").Append(p == 0 ? '0' : '1').Append(':').Append(Num(TowerPercent[p]));
             if (Twists != BattleTwist.None) sb.Append(";twists:").Append(string.Join(",", BattleTwists.Names(Twists))).Append(";foe:").Append(Num(Foe));
+            if (LoanAt > 0) sb.Append(";loan:").Append(Num(LoanPlayer)).Append(',').Append(Num(LoanGold)).Append(',').Append(Num(LoanBack)).Append(',').Append(Num(LoanAt));
             foreach (var t in Troops)
                 sb.Append(";troops:").Append(Num(t.Player)).Append(',').Append(Num(t.At)).Append(',').Append(Num(t.Every)).Append(',').Append(t.Unit)
                     .Append(',').Append(Num(t.Count)).Append(',').Append(Num(t.Percent)).Append(',').Append(Num(t.Lane));
@@ -91,6 +94,13 @@ namespace AgeOfVillages.Sim
                     case "towers1": m.TowerPercent[1] = Int(v); break;
                     case "twists": foreach (var name in v.Split(',')) m.Twists |= BattleTwists.Of(name); break;
                     case "foe": m.Foe = Int(v); break;
+                    case "loan":
+                    {
+                        var f = v.Split(',');
+                        if (f.Length < 4) throw new FormatException("battle mission loan: " + v);
+                        m.LoanPlayer = Int(f[0]); m.LoanGold = Int(f[1]); m.LoanBack = Int(f[2]); m.LoanAt = Int(f[3]);
+                        break;
+                    }
                     case "troops":
                     {
                         var f = v.Split(',');
@@ -102,6 +112,7 @@ namespace AgeOfVillages.Sim
                 }
             }
             if (m.Side < 0 || m.Side > 1 || m.Foe < 0 || m.Foe > 1 || m.Count < 0 || m.Limit < 0) throw new FormatException("battle mission: " + text);
+            if (m.LoanPlayer < 0 || m.LoanPlayer > 1 || m.LoanGold < 0 || m.LoanBack < 0 || m.LoanAt < 0) throw new FormatException("battle mission: " + text);
             foreach (var t in m.Troops) if (t.Player < 0 || t.Player > 1 || t.At < 1 || t.Every < 0) throw new FormatException("battle mission: " + text);
             if (m.Goal != MissionGoal.Hold) m.Limit = 0; // a battle saved when attacks still had a clock
             else if (m.Limit == 0) throw new FormatException("battle mission: hold without a limit");
@@ -156,6 +167,7 @@ namespace AgeOfVillages.Sim
             if (m == null) return;
             var st = s.Mission;
             st.Spec = m;
+            if (m.LoanAt > 0) s.Players[m.LoanPlayer].Gold += m.LoanGold * 1000;
             foreach (var b in s.Buildings)
             {
                 if (b.Owner < 0 || b.Owner > 1 || !Tower(d, b)) continue;
@@ -218,6 +230,7 @@ namespace AgeOfVillages.Sim
             int now = s.Tick + 1;
             if (s.Winner != Winner.None) return;
             BattleTwists.Step(s, d);
+            if (m.LoanAt > 0 && now == m.LoanAt) s.Players[m.LoanPlayer].Gold -= Math.Min(s.Players[m.LoanPlayer].Gold, m.LoanBack * 1000);
             for (int i = 0; i < m.Troops.Count; i++)
                 if (m.Troops[i].Due(now) && Arrive(s, d, m.Troops[i]) > 0) { st.LastTroops = i; st.LastTroopsTick = now; }
             if (m.Goal == MissionGoal.Points)

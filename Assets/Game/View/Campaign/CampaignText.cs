@@ -116,6 +116,13 @@ namespace AgeOfVillages.View
             return race != null && (named ? peoples : strangers).TryGetValue(race, out var s) ? s : "the land's own people";
         }
 
+        /// <summary>By territory id: the lines of the deal its people offer. And the lines about fighting for a friend.</summary>
+        readonly Dictionary<string, Dictionary<string, string>> deals = new Dictionary<string, Dictionary<string, string>>();
+        readonly Dictionary<string, string> rescue = new Dictionary<string, string>();
+
+        public string Deal(string territoryId, string key) { return deals.TryGetValue(territoryId, out var d) && d.TryGetValue(key, out var s) ? s : ""; }
+        public string Rescue(string key) { return rescue.TryGetValue(key, out var s) ? s : ""; }
+
         static CampaignText cached;
 
         /// <summary>Reads the text asset once; a missing or unreadable file gives safe fallbacks.</summary>
@@ -246,6 +253,9 @@ namespace AgeOfVillages.View
                     t.peoples[kv.Key] = CineJson.Str(kv.Value, "known") ?? "";
                     t.strangers[kv.Key] = CineJson.Str(kv.Value, "stranger") ?? "";
                 }
+            var dl = CineJson.Obj(root, "deals");
+            if (dl != null) foreach (var kv in dl) Words(CineJson.Obj(dl, kv.Key), t.deals[kv.Key] = new Dictionary<string, string>());
+            Words(CineJson.Obj(root, "rescue"), t.rescue);
             var dd = CineJson.Obj(root, "difficulties");
             if (dd != null)
                 foreach (var kv in dd)

@@ -371,7 +371,7 @@ namespace AgeOfVillages.Sim.Tests
                     // The overnight playthrough acts on every second turn only: a weak player must reach an ending too.
                     if (!everyOtherTurnIdle || g.State.Turn % 2 == 0) { CampaignAutoPlayer.PlayTurn(g); continue; }
                     g.EndTurn();
-                    while (!g.Over && g.State.Phase == CampaignPhase.Battle) g.Resolve(g.AutoResolve(g.State.Pending));
+                    while (!g.Over && g.State.Phase == CampaignPhase.Battle) if (g.State.Pending.Rescue) g.StandAside(); else g.Resolve(g.AutoResolve(g.State.Pending));
                 }
                 string line = who + " " + dif + (everyOtherTurnIdle ? " half idle" : "") + " seed " + seed + ": " + g.Ending + " on turn " + g.State.Turn;
                 TestContext.Out.WriteLine(line);

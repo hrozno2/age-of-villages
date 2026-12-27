@@ -236,6 +236,7 @@ namespace AgeOfVillages.View
             var why = new List<string>();
             if (m.Trades > 0) why.Add("Trades with you: " + m.Trades);
             if (game.MemoryOf(game.Player, f).Helped > 0) why.Add("Rode with you: " + game.MemoryOf(game.Player, f).Helped);
+            if (m.Helped > 0) why.Add("Battles you fought for them: " + m.Helped);
             if (m.Taken > 0) why.Add("Regions you took from them: " + m.Taken);
             if (m.WarsDeclared > 0) why.Add("Wars you started with them: " + m.WarsDeclared);
             if (m.Broken > 0) why.Add("Pacts you ended: " + m.Broken);
@@ -326,10 +327,10 @@ namespace AgeOfVillages.View
                     "fe-sub", regionBox, "campaign-region-relic");
             }
 
-            var row = MenuUi.Box("menu-row campaign-region__buttons", regionBox);
             if (!Can(owner == p ? "fortify" : "attack")) return;
             if (owner == p)
             {
+                var row = MenuUi.Box("menu-row campaign-region__buttons", regionBox);
                 string why = FortifyBlock(i);
                 var b = FrontendUi.Button("campaign-fortify", "Fortify  (" + game.Rules.FortifyGold + " gold)", () => Fortify(i), false);
                 b.SetEnabled(why == null);
@@ -344,6 +345,8 @@ namespace AgeOfVillages.View
             }
             else
             {
+                ShowDeal(i);
+                var row = MenuUi.Box("menu-row campaign-region__buttons", regionBox);
                 string why = AttackBlock(i);
                 bool final = game.Story && i == game.Spire;
                 var b = FrontendUi.Button("campaign-attack", (final ? "The final battle" : "Attack") + (Can("food") ? "  (" + game.AttackFoodCost(game.Player) + " food)" : ""), () => Attack(i), true, "campaign-cta campaign-cta--attack");
@@ -653,6 +656,7 @@ namespace AgeOfVillages.View
                         : e.Amount == CampaignGame.BlightLost ? T(e.Territory) + " is lost to the blight" + (e.Other >= 0 ? ". " + F(e.Other) + " had to leave it." : ".")
                         : "The blight on " + T(e.Territory) + " is broken.";
                     break;
+                case EventKind.Deal: case EventKind.Rescued: s = DealLine(e); break;
                 default: s = StoryLine(e); if (s == null) return ""; break;
             }
             s = Sentence(s);

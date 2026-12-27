@@ -120,6 +120,7 @@ namespace AgeOfVillages.Sim.Campaign
             var def = Defs.Battle(b.Territory);
             var dif = Difficulty;
             bool playerIn = b.PlayerAttacks || (b.Defender >= 0 && b.Defender == State.Player);
+            playerIn |= b.Rescue;
             int tier = def != null ? def.Tier : 1;
             b.Tier = tier;
             if (dif != null && playerIn)
@@ -145,10 +146,11 @@ namespace AgeOfVillages.Sim.Campaign
             b.PlayerStyle = State.OwnStyle;
             b.PlayerRace = State.OwnStyle.Length > 0 ? State.OwnRace : Defs.Factions[State.Player].Race;
             b.EnemyRace = foe >= 0 ? Defs.Factions[foe].Race : "";
+            if (b.Rescue) { b.PlayerStyle = ""; b.PlayerRace = Defs.Factions[b.Defender].Race; } // the friend's town, and its people
             var def = Defs.Battle(b.Territory);
             if (def == null) return;
             var dif = Difficulty;
-            bool playerIn = b.PlayerAttacks || (b.Defender >= 0 && b.Defender == State.Player);
+            bool playerIn = b.PlayerAttacks || b.Rescue || (b.Defender >= 0 && b.Defender == State.Player);
             // Who the other town's people are: the place's keepers while no nation holds it; the Pact's own are the Glacians it deceived, and the covens themselves once their lie is out (and always at the Spire).
             if (b.PlayerAttacks && b.Defender < 0) { b.EnemyRace = def.Keepers; b.EnemyStyle = def.KeeperFaction; }
             else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : HasBeat(StoryBeat.Truth) && Defs.Factions[Elder].LateRace.Length > 0 ? Defs.Factions[Elder].LateRace : Defs.Factions[Elder].Race;
@@ -176,6 +178,7 @@ namespace AgeOfVillages.Sim.Campaign
                     Percent = enemys && dif != null ? Percent(t.Percent, dif.TroopsPercent) : t.Percent,
                 });
             }
+            AddDeals(b, m);
             b.Mission = m;
         }
 

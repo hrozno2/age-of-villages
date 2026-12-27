@@ -68,6 +68,7 @@ namespace AgeOfVillages.View
         void BattleCard(VisualElement card)
         {
             var b = game.State.Pending;
+            if (b.Rescue) { RescueCard(card, b); return; }
             var t = defs.Territories[b.Territory];
             string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : text.People(b.EnemyRace, !b.Strangers);
             Head(card, b.Final ? "The final battle" : b.PlayerAttacks ? "Your attack" : "Under attack", Sentence(T(b.Territory) + ", " + attacker + " against " + defender));
@@ -88,6 +89,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
             }
             if (lesson == null) MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
+            BattleDeals(card, b);
             bool settle = game.CanSettle(b.Territory);
             if (Can("odds")) MenuUi.Text(!settle ? MustFight + " Win it on the field."
                 : lesson != null ? "Your odds are " + (game.SettleChance(b) + 5) / 10 + " in 100."
@@ -153,7 +155,7 @@ namespace AgeOfVillages.View
         public void SettleBattle()
         {
             var b = game.State.Pending;
-            if (b == null || game.State.Phase != CampaignPhase.Battle || !game.CanSettle(b.Territory)) return;
+            if (b == null || game.State.Phase != CampaignPhase.Battle || b.Rescue || !game.CanSettle(b.Territory)) return;
             EndBattle(game.SettleIt(b));
         }
 

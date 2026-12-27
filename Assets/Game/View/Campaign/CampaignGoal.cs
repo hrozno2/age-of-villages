@@ -12,9 +12,8 @@ namespace AgeOfVillages.View
     public static class CampaignGoal
     {
         static MatchState seen;
-        static int mine, theirs, troops;
+        static int mine, theirs, troops, loanSeen, noted;
         static bool toldTime, lit;
-        static int noted;
 
         /// <summary>The goal as the player reads it: what to do, or what to hold when defending.</summary>
         public static string Goal(BattleSetup b)
@@ -27,6 +26,24 @@ namespace AgeOfVillages.View
         }
 
         static int Minutes(int ticks) { return Mathf.RoundToInt(ticks * MatchRunner.TickSeconds / 60f); }
+
+        /// <summary>A line about a deal with the deal's own numbers in it.</summary>
+        public static string Fill(string line, DealDef d)
+        {
+            return line.Replace("{gold}", d.Gold.ToString()).Replace("{food}", d.Food.ToString()).Replace("{back}", d.Back.ToString()).Replace("{turns}", d.Turns.ToString())
+                .Replace("{trades}", d.Trades.ToString()).Replace("{count}", d.Count.ToString()).Replace("{minute}", Minutes(d.At).ToString()).Replace("{every}", Minutes(d.Every).ToString());
+        }
+
+        // The bargain's gold: a word a minute before it is taken back, and when it has been. Null for nothing new.
+        static string LoanNews(MatchState s, BattleSetup b, int human)
+        {
+            var m = s.Mission.Spec;
+            if (m.LoanAt <= 0 || m.LoanPlayer != human) return null;
+            int stage = s.Tick >= m.LoanAt ? 2 : s.Tick >= m.LoanAt - Mathf.RoundToInt(60f / MatchRunner.TickSeconds) ? 1 : 0;
+            if (stage == loanSeen) return null;
+            loanSeen = stage;
+            return CampaignText.Load().Deal(b.TerritoryId, stage == 2 ? "paid" : "soon").Replace("{back}", m.LoanBack.ToString());
+        }
 
         /// <summary>Where the goal stands now ("2 of 4, 11 minutes left"); empty without a mission.</summary>
         public static string Standing(MatchRunner runner)
@@ -71,7 +88,8 @@ namespace AgeOfVillages.View
             int human = runner.HumanPlayer, me = BattleMissions.Progress(s, d, human), them = BattleMissions.Progress(s, d, 1 - human);
             if (seen != s)
             {
-                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false; noted = s.Tick; lit = BattleLights.Lit(s, d);
+                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false; loanSeen = 0; noted = s.Tick; lit = BattleLights.Lit(s, d);
+                LoanNews(s, b, human); // a loaded battle is not told again
                 return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b)
                     + (BattleFrost.On(s) ? " Your buildings are frozen and slow: build a Campfire, under Special in the build bar." : "");
             }
@@ -85,6 +103,8 @@ namespace AgeOfVillages.View
                 bool ours = m.Troops[s.Mission.LastTroops].Player == human;
                 return ours ? "Help has arrived at your town hall." : "Fresh enemies have arrived at their town hall.";
             }
+            string loan = LoanNews(s, b, human);
+            if (loan != null) return loan;
             if (lit && !BattleLights.Lit(s, d)) { lit = false; return "The light is broken: their towers no longer shield each other."; }
             foreach (var n in s.Mission.Twist.Notes)
             {
