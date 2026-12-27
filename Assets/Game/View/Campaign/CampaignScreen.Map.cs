@@ -42,6 +42,7 @@ namespace AgeOfVillages.View
         void ShowMap()
         {
             Showing = View.Map;
+            tourLayer = null; TourStop = -1;
             selectedTerritory = -1;
             news.Clear();
             discoveryQueue.Clear();
@@ -88,6 +89,7 @@ namespace AgeOfVillages.View
             foot.Add(FrontendUi.Button("campaign-supplies", "Supplies", () => OpenCard(Card.Supplies), false));
             foot.Add(FrontendUi.Button("campaign-journal", "Journal", () => OpenCard(Card.Journal), false));
             if (game.Story) foot.Add(FrontendUi.Button("campaign-banner", "Banner", () => OpenCard(Card.Banner), false));
+            if (lesson == null) foot.Add(FrontendUi.Button("campaign-tour-again", "Tour", ShowTour, false));
             MenuUi.Box("menu-grow", foot).pickingMode = PickingMode.Ignore;
             foot.Add(FrontendUi.Button("campaign-back", lesson != null ? "Chapters" : "Back to menu", lesson != null ? (Action)ShowChapters : OnBack, false));
             endTurn = FrontendUi.Button("campaign-end-turn", "End turn", EndTurn, true, "campaign-cta campaign-cta--end");
@@ -126,7 +128,8 @@ namespace AgeOfVillages.View
             for (; storySeen < game.Beats.Count; storySeen++)
                 if (game.Beats[storySeen] != (int)StoryBeat.Race) storyQueue.Enqueue(game.Beats[storySeen]); // the opening is in the journal from the start
             GrantUnlocks();
-            if (game.Over) CampaignSaveSystem.Delete();
+            if (tourOnly) { }
+            else if (game.Over) CampaignSaveSystem.Delete();
             else CampaignSaveSystem.Save(game);
             // The marches of the turn are shown first; what they brought about (a battle, a discovery) comes after.
             bool showing = !game.Over && mapView.Play(beats, () => { if (game != null) { endTurn.SetEnabled(game.State.Phase == CampaignPhase.PlayerTurn); NextCard(); } });
@@ -267,6 +270,7 @@ namespace AgeOfVillages.View
             selectedTerritory = territory;
             if (mapView != null) mapView.Select(territory);
             ShowRegion();
+            DealNote(territory);
         }
 
         void ShowRegion()
@@ -289,6 +293,7 @@ namespace AgeOfVillages.View
             picture.style.position = Position.Absolute;
             view.Add(picture);
             view.RegisterCallback<GeometryChangedEvent>(_ => mapView?.ShowPickedIn(view, picture));
+            view.EnableInClassList("hidden", owner != p && lesson == null && game.DealAt(i) != null); // a deal's words need the room
             var title = MenuUi.Box("campaign-region__title", regionBox);
             var accent = owner >= 0 ? (Color)WarTowns.Tint(defs.Factions[owner].Id) : new Color(0.80f, 0.74f, 0.62f);
             title.style.borderLeftColor = accent;
@@ -308,28 +313,32 @@ namespace AgeOfVillages.View
             MenuUi.Text(words.Name, "campaign-region__name", names, "campaign-region-name");
             string holder = owner < 0 ? (t.Unknown && !game.IsDiscovered(i) ? "Unknown land" : "Unclaimed") : text.FactionName(defs.Factions[owner].Id);
             MenuUi.Text(Sentence(text.TerrainName(t.Terrain) + ", " + holder) + (t.Capital ? ", capital" : ""), "fe-sub", names, "campaign-region-owner");
-            if (words.Blurb.Length > 0 && !(t.Unknown && !game.IsDiscovered(i))) MenuUi.Text(words.Blurb, "campaign-region__blurb", regionBox, "campaign-region-blurb");
+            // The words scroll when they are long, so what can be done here always stays in sight.
+            var about = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-region-about" };
+            about.AddToClassList("campaign-region__about");
+            regionBox.Add(about);
+            if (words.Blurb.Length > 0 && !(t.Unknown && !game.IsDiscovered(i))) MenuUi.Text(words.Blurb, "campaign-region__blurb", about, "campaign-region-blurb");
             string facts = "+" + t.Gold + " gold, +" + t.Food + " food";
             if (game.FortLevel(i) > 0) facts += ", fort " + game.FortLevel(i);
             string weather = WeatherName(t.Weather);
             if (weather.Length > 0 && lesson == null) facts += ", " + weather.ToLowerInvariant();
-            if (Can("income")) MenuUi.Text(facts, "campaign-region__facts", regionBox, "campaign-region-facts");
+            if (Can("income")) MenuUi.Text(facts, "campaign-region__facts", about, "campaign-region-facts");
             string special = SpecialWords(t.Special);
-            if (special.Length > 0 && Can("special")) MenuUi.Text(special, "fe-sub", regionBox, "campaign-region-special");
+            if (special.Length > 0 && Can("special")) MenuUi.Text(special, "fe-sub", about, "campaign-region-special");
             var fight = defs.Battle(i);
-            if (owner < 0 && fight != null && lesson == null) MenuUi.Text(HeldBy(fight), "fe-sub", regionBox, "campaign-region-people");
-            if (fight != null && owner != p && lesson == null) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", regionBox, "campaign-region-battle");
-            if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", regionBox, "campaign-region-found");
+            if (owner < 0 && fight != null && lesson == null) MenuUi.Text(HeldBy(fight), "fe-sub", about, "campaign-region-people");
+            if (fight != null && owner != p && lesson == null) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", about, "campaign-region-battle");
+            if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", about, "campaign-region-found");
             int carrier = game.TreasureHolder(i);
             bool sent = defs.Deal(i) != null && defs.Deal(i).Kind == DealKind.Gift; // its people send it: the deal says how
             if (defs.TreasureAt(i) != null && (carrier >= 0 || !sent))
             {
                 MenuUi.Text(carrier < 0 ? "A relic lies here for the first flag to hold the region." : Sentence("Relic: " + RelicName(i) + ", carried by " + (carrier == p ? "you" : F(carrier)) + "."),
-                    "fe-sub", regionBox, "campaign-region-relic");
+                    "fe-sub", about, "campaign-region-relic");
             }
 
             var gift = lesson == null ? defs.HeroAt(i) : null;
-            if (gift != null) MenuUi.Text(game.HasHero(gift) ? HeroName(gift) + " joined you here." : "Win this land and " + HeroName(gift) + " joins your team for good.", "fe-sub", regionBox, "campaign-region-hero");
+            if (gift != null) MenuUi.Text(game.HasHero(gift) ? HeroName(gift) + " joined you here." : "Win this land and " + HeroName(gift) + " joins your team for good.", "fe-sub", about, "campaign-region-hero");
             if (!Can(owner == p ? "fortify" : "attack")) return;
             if (owner == p)
             {

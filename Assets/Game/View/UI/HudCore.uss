@@ -465,5 +465,12 @@
 .info-page__text { margin: 0 0 7px 0; padding: 0; font-size: 16px; color: var(--text-bright); white-space: normal; }
 .info-page__note { margin: 0 0 5px 0; padding: 0; font-size: 14px; color: #D9C49A; white-space: normal; }
 
+/* ---------- What is new in a campaign battle, before it starts (BattleNewsHud.cs) ---------- */
+.battle-news { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 4, 2, 0.6); }
+#battle-news-card { width: 620px; max-height: 92%; padding: 20px; }
+.battle-news__row { margin: 6px 0 8px 0; }
+.battle-news__text { margin: 0; padding: 0; font-size: 16px; color: var(--text-bright); white-space: normal; }
+.battle-news__go { flex-grow: 0; flex-basis: auto; align-self: center; align-items: center; margin-top: 10px; padding: 8px 40px; }
+
 /* ---------- A campaign battle's goal, always under the score (GoalHud.cs) ---------- */
 .campaign-goal-line { margin-top: 0; margin-bottom: 0; padding: 2px 8px; font-size: 14px; white-space: normal; -unity-text-align: middle-center; color: #F7ECD2; background-color: rgba(31, 19, 11, 0.9); border-width: 1px; border-color: #A67C35; border-radius: 3px; }

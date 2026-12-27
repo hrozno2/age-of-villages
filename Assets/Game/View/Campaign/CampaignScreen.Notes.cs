@@ -19,12 +19,29 @@ namespace AgeOfVillages.View
         // After the story's own cards are read: the next thing not yet pointed out, one at a time.
         void StoryNotes()
         {
-            if (lesson != null || game == null || !game.Story || !game.ElderEntered || CardShown != Card.None || noteLayer != null) return;
+            BlightNote();
+            if (lesson != null || game == null || !game.Story || !game.ElderEntered || CardShown != Card.None || noteLayer != null || tourLayer != null) return;
             if (Note("dread", "campaign-dread-row", "The Dread climbs every turn. The higher it stands, the harder the Pact fights.")) return;
             if (Note("oaths", "campaign-banner", "Leaders will swear an oath now. Here is each one's price.")) return;
             if (game.BannerFlying) Note("banner", "campaign-banner-state", "All under one Banner. Now the Black Spire can be taken.");
             else if (game.LastMarch) Note("march", "campaign-dread-row", "The Dread is full. The road to the Black Spire lies open to you.");
         }
+
+        // Something new on the map itself: the first deal the player looks at, the first blight on their land.
+        void DealNote(int region)
+        {
+            if (Quiet() || game.Owner(region) == game.Player || game.DealAt(region) == null) return;
+            Note("deal", "campaign-region-deal", text.News["deal"].Text);
+        }
+
+        void BlightNote()
+        {
+            if (Quiet()) return;
+            for (int i = 0; i < defs.Territories.Count; i++)
+                if (game.Owner(i) == game.Player && game.BlightOf(i) > 0) { Note("blight", "campaign-marker-" + defs.Territories[i].Id, text.News["blight"].Text); return; }
+        }
+
+        bool Quiet() { return lesson != null || game == null || CardShown != Card.None || noteLayer != null || tourLayer != null; }
 
         bool Note(string id, string target, string line)
         {
@@ -53,11 +70,7 @@ namespace AgeOfVillages.View
             noteLeft -= 0.033f; noteMarked += 0.033f;
             var e = root.Q(noteTarget);
             if (noteLeft <= 0f || e == null || CardShown != Card.None) { EndNote(); return; }
-            var tl = noteLayer.WorldToLocal(e.worldBound.min);
-            var br = noteLayer.WorldToLocal(e.worldBound.max);
-            float pad = 4f + 26f * Mathf.Exp(-noteMarked * 5f) + 1.5f * Mathf.Sin(Time.unscaledTime * 4f);
-            noteGlow.style.left = tl.x - pad; noteGlow.style.top = tl.y - pad;
-            noteGlow.style.width = br.x - tl.x + 2f * pad; noteGlow.style.height = br.y - tl.y + 2f * pad;
+            Light(noteLayer, noteGlow, e, noteMarked);
         }
 
         void EndNote()

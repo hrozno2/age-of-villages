@@ -68,6 +68,13 @@ namespace AgeOfVillages.View
         public string Name = "", Text = "";
     }
 
+    /// <summary>One stop of the tour: its words, the part of the screen it lights, the card it opens, the region it picks
+    /// ("target" for one the player can attack, "home" for the player's capital, else an id).</summary>
+    public sealed class CampaignTourText
+    {
+        public string Id = "", Title = "", Text = "", Point = "", Card = "", Region = "";
+    }
+
     /// <summary>An ending's title and text.</summary>
     public sealed class CampaignEndingText
     {
@@ -122,6 +129,12 @@ namespace AgeOfVillages.View
 
         public string Deal(string territoryId, string key) { return deals.TryGetValue(territoryId, out var d) && d.TryGetValue(key, out var s) ? s : ""; }
         public string Rescue(string key) { return rescue.TryGetValue(key, out var s) ? s : ""; }
+
+        /// <summary>The tour of the campaign's map, in order: what each stop says and what it shows.</summary>
+        public readonly List<CampaignTourText> Tour = new List<CampaignTourText>();
+
+        /// <summary>What a player is told the first time something new changes a battle: title and text by id.</summary>
+        public readonly Dictionary<string, CampaignTourText> News = new Dictionary<string, CampaignTourText>();
 
         static CampaignText cached;
 
@@ -256,6 +269,22 @@ namespace AgeOfVillages.View
             var dl = CineJson.Obj(root, "deals");
             if (dl != null) foreach (var kv in dl) Words(CineJson.Obj(dl, kv.Key), t.deals[kv.Key] = new Dictionary<string, string>());
             Words(CineJson.Obj(root, "rescue"), t.rescue);
+            var news = CineJson.Obj(root, "news");
+            if (news != null)
+                foreach (var kv in news)
+                {
+                    string words = CineJson.Str(kv.Value, "text");
+                    if (string.IsNullOrEmpty(words)) t.Twists.TryGetValue(kv.Key, out words); // a twist says the same here as on its card
+                    t.News[kv.Key] = new CampaignTourText { Id = kv.Key, Title = CineJson.Str(kv.Value, "title") ?? "", Text = words ?? "" };
+                }
+            var tour = CineJson.Obj(root, "tour");
+            if (tour != null)
+                foreach (var kv in tour)
+                    t.Tour.Add(new CampaignTourText
+                    {
+                        Id = kv.Key, Title = CineJson.Str(kv.Value, "title") ?? "", Text = CineJson.Str(kv.Value, "text") ?? "",
+                        Point = CineJson.Str(kv.Value, "point") ?? "", Card = CineJson.Str(kv.Value, "card") ?? "", Region = CineJson.Str(kv.Value, "region") ?? "",
+                    });
             var dd = CineJson.Obj(root, "difficulties");
             if (dd != null)
                 foreach (var kv in dd)

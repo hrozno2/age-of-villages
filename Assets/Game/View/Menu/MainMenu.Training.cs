@@ -60,6 +60,13 @@ namespace AgeOfVillages.View
             MenuUi.Text(first.name, "ls-name", top);
             MenuUi.Text(first.learn + (Lessons.Won(first.id) ? "  You have won it." : ""), "ls-text", top);
             card.Add(top);
+            if (CampaignScreens.Factory != null)
+            {
+                var tour = FrontendUi.Card("lesson-campaign", "fe-race sk-people ls-first", () => { ShowCampaign(); (Campaign as CampaignScreen)?.ShowTourOnly(); });
+                MenuUi.Text("The campaign", "ls-name", tour);
+                MenuUi.Text("A guided tour of the campaign's map: nations, deals, battles, relics and the way to the Black Spire. You can leave it at any time.", "ls-text", tour);
+                card.Add(tour);
+            }
             MenuUi.Text("Advanced: one way to win for each people", "fe-key-label sk-raceline", card);
             var grid = MenuUi.Box("ls-grid", card);
             foreach (var l in Lessons.All)

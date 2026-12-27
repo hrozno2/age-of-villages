@@ -84,6 +84,7 @@ namespace AgeOfVillages.View
             Head(card, "Boomtown Harbour", "Learn the ropes, one thing at a time. In any order.");
             var list = MenuUi.Box("fe-load__list", card);
             var next = FirstOpenChapter(d);
+            list.Add(FrontendUi.Button("campaign-chapter-tour", "The campaign's map, all of it: a guided tour" + (TrainingProgress.Done(TourKey) ? ", seen: take it again" : ""), ShowTourOnly, false, "menu-button--slot fe-slot"));
             foreach (var c in d.Chapters)
             {
                 string id = c.Id;
@@ -106,6 +107,7 @@ namespace AgeOfVillages.View
         void LeaveLesson()
         {
             lesson = null;
+            tourOnly = false; tourLayer = null; TourStop = -1;
             game = null; mapView = null; modal = null; lessonLayer = null;
             CardShown = Card.None;
             defs = LoadDefs();
@@ -276,11 +278,17 @@ namespace AgeOfVillages.View
             lessonGlow.EnableInClassList("hidden", target == null);
             if (target == null) return;
             lessonMarked += dt;
-            var tl = lessonLayer.WorldToLocal(target.worldBound.min);
-            var br = lessonLayer.WorldToLocal(target.worldBound.max);
-            float pad = 4f + 26f * Mathf.Exp(-lessonMarked * 5f) + 1.5f * Mathf.Sin(Time.unscaledTime * 4f);
-            lessonGlow.style.left = tl.x - pad; lessonGlow.style.top = tl.y - pad;
-            lessonGlow.style.width = br.x - tl.x + 2f * pad; lessonGlow.style.height = br.y - tl.y + 2f * pad;
+            Light(lessonLayer, lessonGlow, target, lessonMarked);
+        }
+
+        // The light round a part of the screen: it closes in when it comes and then breathes a little.
+        static void Light(VisualElement layer, VisualElement glow, VisualElement target, float marked)
+        {
+            var tl = layer.WorldToLocal(target.worldBound.min);
+            var br = layer.WorldToLocal(target.worldBound.max);
+            float pad = 4f + 26f * Mathf.Exp(-marked * 5f) + 1.5f * Mathf.Sin(Time.unscaledTime * 4f);
+            glow.style.left = tl.x - pad; glow.style.top = tl.y - pad;
+            glow.style.width = br.x - tl.x + 2f * pad; glow.style.height = br.y - tl.y + 2f * pad;
         }
 
         // The region first, until it is picked; then the first of the step's buttons that is on screen and can be pressed.

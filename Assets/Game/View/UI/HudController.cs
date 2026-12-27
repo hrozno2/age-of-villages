@@ -243,6 +243,7 @@ namespace AgeOfVillages.View
                 new PathPicker(), // hero paths round: the three-card pick
                 new SiegeHud(), // the final battle: the five towns and the city's ward
                 new GoalHud(), // a campaign battle's goal, always there
+                new BattleNewsHud(), // what is new in a campaign battle, explained once before it starts
                 new WeatherHud(), // weather round: the weather's line, in a match that has weather
                 new RuckusHud(), // the core game: the Orcs' meter, and each people's one tip (before the next steps, so it gets its turn)
                 new StreamHud(), // the core game: the next step, with a button

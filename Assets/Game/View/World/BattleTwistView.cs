@@ -20,6 +20,7 @@ namespace AgeOfVillages.View
         Transform props;
         MatchState propsOf;
         System.Collections.Generic.List<TilePos> ruins;
+        Transform sleepers; // one child for every spot that had sleepers at the start, named by its trail
         Camera cam;
         bool drawn;
 
@@ -53,6 +54,7 @@ namespace AgeOfVillages.View
                 if (s.Mission.Twist.Risen.Count > 0) Dead(s);
                 if (BattleLights.Lit(s, d)) Lights(s, d);
                 foreach (int id in s.Mission.Twist.Holes) Hole(s, d, id);
+                if (BattleTwists.Has(s, BattleTwist.Sleepers)) Figures(s, d);
                 foreach (var x in s.Mission.Twist.Sleepers) Sleeping(d, x);
                 ClearRuins(s);
                 Bursts(s);
@@ -66,6 +68,8 @@ namespace AgeOfVillages.View
             propsOf = s;
             if (props != null) Destroy(props.gameObject);
             props = null;
+            if (sleepers != null) Destroy(sleepers.gameObject);
+            sleepers = null;
             if (s.Mission == null || s.Mission.Spec == null || (s.Mission.Spec.Twists & (BattleTwist.Third | BattleTwist.Scars)) == 0) return;
             props = new GameObject("Battle ground").transform;
             props.SetParent(transform, false);
@@ -161,6 +165,39 @@ namespace AgeOfVillages.View
             Ring(at, 1.1f + 0.2f * Mathf.Sin(Time.time * 4f), 0.12f, c, 1f);
         }
 
+        // The frozen ones themselves: they stand in their ice until somebody wakes them.
+        void Figures(MatchState s, GameDefs d)
+        {
+            var r = BattleTwists.Rules(d);
+            if (sleepers == null)
+            {
+                sleepers = new GameObject("Sleepers").transform;
+                sleepers.SetParent(transform, false);
+                foreach (var x in s.Mission.Twist.Sleepers)
+                {
+                    var spot = new GameObject(x.Lane.ToString()).transform;
+                    spot.SetParent(sleepers, false);
+                    for (int i = 0; i < r.sleepSoldiers; i++)
+                    {
+                        var one = PlaceholderModels.Unit(r.sleepUnit, Camps.Neutral).transform;
+                        one.SetParent(spot, false);
+                        one.SetPositionAndRotation(Place(r, x, i), Quaternion.Euler(0f, i * 360f / r.sleepSoldiers, 0f));
+                    }
+                }
+            }
+            foreach (Transform spot in sleepers)
+            {
+                var x = s.Mission.Twist.Sleepers.Find(o => o.Lane.ToString() == spot.name);
+                bool there = x != null && FogOfWar.Sees(WorldSpace.FromMilli(x.At));
+                if (spot.gameObject.activeSelf != there) spot.gameObject.SetActive(there);
+            }
+        }
+
+        static Vector3 Place(TwistRules r, Sleeper x, int i)
+        {
+            return WorldGround.On(WorldSpace.FromMilli(x.At) + Quaternion.Euler(0f, i * 360f / r.sleepSoldiers, 0f) * new Vector3(0f, 0f, 1.1f));
+        }
+
         // Six warriors in blocks of ice, and a ring that fills in the colour of the side standing there.
         void Sleeping(GameDefs d, Sleeper x)
         {
@@ -172,9 +209,7 @@ namespace AgeOfVillages.View
             if (!FogOfWar.Sees(at)) return;
             for (int i = 0; i < r.sleepSoldiers; i++)
             {
-                var p = WorldGround.On(at + Quaternion.Euler(0f, i * 360f / r.sleepSoldiers, 0f) * new Vector3(0f, 0f, 1.1f));
-                Block(p, 0.12f, 0.1f, 0.75f, 0.9f); // the one inside
-                Block(p, 0.26f, 0.24f, 1f, 0.4f);
+                Block(Place(r, x, i), 0.3f, 0.28f, 1f, 0.3f);
             }
             Glow(at + Vector3.up * 0.6f, 2f, Light, 0.16f);
         }

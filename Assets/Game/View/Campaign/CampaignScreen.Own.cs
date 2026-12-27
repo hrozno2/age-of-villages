@@ -25,6 +25,7 @@ namespace AgeOfVillages.View
         {
             int seed = NewSeed();
             if (pendingOwn) StartOwn(OwnFactionName, ownRace, ownStyle, id, seed); else StartNew(id, seed);
+            TourOfNewCampaign();
         }
 
         /// <summary>Starts a fresh campaign with a faction of the player's own, in a nation's place on the map.</summary>

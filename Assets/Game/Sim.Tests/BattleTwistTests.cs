@@ -110,7 +110,21 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(1, st.Mission.Twist.Holes.Count);
             var hole = st.Buildings.Single(b => b.Id == st.Mission.Twist.Holes[0]);
             Assert.AreEqual(1, hole.Owner);
+            Assert.AreEqual(s.Match.Defs.buildings[hole.Def].hp, hole.Hp, "whole while it is dug");
             Assert.Less(Geo.DistSq(Geo.TileCenter(hole.Origin), Geo.TileCenter(st.Map.TownHalls[0])), Geo.DistSq(Geo.TileCenter(hole.Origin), Geo.TileCenter(st.Map.TownHalls[1])));
+        }
+
+        [Test] public void SoldiersComeOutTheMomentAHoleOpens()
+        {
+            var s = Session("tunnels"); var st = s.Match.State; var r = BattleTwists.Rules(s.Match.Defs);
+            Run(s, r.tunnelTicks + 5);
+            var hole = st.Buildings.Single(b => b.Id == st.Mission.Twist.Holes[0]);
+            int Out() { return st.Units.Count(u => u.Owner == 1 && Geo.DistSq(u.Pos, Geo.TileCenter(hole.Origin)) < 4L * Geo.Tile * 4 * Geo.Tile); }
+            int before = Out();
+            for (int i = 0; i < 100 && !hole.Complete; i++) { hole.Hp = s.Match.Defs.buildings[hole.Def].hp; s.Step(); }
+            Assert.IsTrue(hole.Complete);
+            Assert.AreEqual(before + r.tunnelSoldiers, Out());
+            Assert.That(hole.Cooldown, Is.InRange(r.tunnelGroupTicks - 1, r.tunnelGroupTicks), "the next group after the full wait");
         }
 
         [Test] public void AFalseTowerIsGoneWhenAnEnemyComesNear()

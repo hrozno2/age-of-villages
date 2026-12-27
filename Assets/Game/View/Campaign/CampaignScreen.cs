@@ -260,6 +260,7 @@ namespace AgeOfVillages.View
             if (root != null) root.RemoveFromHierarchy();
             root = null;
             lesson = null;
+            tourOnly = false; tourLayer = null; TourStop = -1;
             game = null;
             savedGame = null;
             defs = null;

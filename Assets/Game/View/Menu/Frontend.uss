@@ -409,7 +409,9 @@
 .fe .campaign-map-card .fe-button.campaign-cta--attack { color: #FFF4DC; background-color: #B8412A; border-color: #EE9A76; border-bottom-color: #571A0E; }
 .fe .campaign-map-card .fe-button.campaign-cta--attack:hover, .fe .campaign-map-card .fe-button.campaign-cta--attack.fe-focus { color: #FFFFFF; background-color: #D2523A; border-color: #FFE3C4; border-bottom-color: #7A2A18; }
 .fe .campaign-map-card .fe-button.campaign-cta--end:hover, .fe .campaign-map-card .fe-button.campaign-cta--end.fe-focus { background-color: #F0CC7C; border-color: #FFF6DC; border-bottom-color: var(--w-gold-foot); }
-.fe .campaign-region { padding: 4px 4px 10px 4px; flex-shrink: 0; }
+.fe .campaign-region { padding: 4px 4px 10px 4px; flex-shrink: 1; min-height: 0; }
+.fe .campaign-region > * { flex-shrink: 0; }
+.fe .campaign-region > .campaign-region__about { flex-shrink: 1; min-height: 0; }
 .fe .campaign-ledger { margin-top: 12px; padding: 8px 4px 6px 4px; flex-shrink: 0; border-top-width: 1px; border-color: var(--w-line); }
 .fe .campaign-region__blurb { font-size: 14px; color: #E4D5B4; white-space: normal; margin: 4px 0; padding: 0; }
 .fe .campaign-row { flex-direction: row; align-items: center; margin-top: 2px; }
