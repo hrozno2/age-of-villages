@@ -130,6 +130,11 @@
     {"id": "normal", "levels": ["easy", "newplayer", "normal", "normal", "hard"], "enemyGold": [0, 0, 0, 50, 100], "enemyWave": [0, 0, 0, 5, 10], "strength": 0, "holdPercent": 100, "troopsPercent": 100, "dreadPercent": 80, "helpGold": 100, "helpWave": 10, "helpTries": 2},
     {"id": "hard", "levels": ["normal", "normal", "hard", "hard", "hard"], "enemyGold": [0, 50, 100, 200, 300], "enemyWave": [0, 5, 10, 15, 20], "strength": 12, "holdPercent": 110, "troopsPercent": 125, "dreadPercent": 100, "helpGold": 0, "helpWave": 0, "helpTries": 0, "strict": true}
   ],
+  "heroes": [
+    {"territory": "t08", "hero": "oathkeeper"},
+    {"territory": "t29", "hero": "drifter"},
+    {"territory": "t31", "hero": "smith"}
+  ],
   "deals": [
     {"territory": "t07", "kind": "hire", "gold": 200, "unit": "deputy", "count": 2, "at": 1200, "every": 2400},
     {"territory": "t08", "kind": "trust", "gold": 60, "food": 40, "trades": 4},
@@ -162,7 +167,7 @@
     {"territory": "t22", "twists": ["frozen"], "tier": 3, "keepers": "glacian", "keeperFaction": "longwinter", "goal": "hall", "attackerTowers": 50, "defenderTowers": 40, "troops": [{"side": "attacker", "at": 3000, "every": 3000, "unit": "deputy", "count": 1, "percent": 100}]},
     {"territory": "t23", "twists": ["tunnels"], "tier": 3, "keepers": "glacian", "keeperFaction": "deeproad", "goal": "towers", "count": 1, "troops": [{"side": "attacker", "at": 2400, "every": 3600, "unit": "rider", "count": 1, "percent": 100}]},
     {"territory": "t24", "twists": ["tunnels"], "tier": 3, "keepers": "glacian", "keeperFaction": "deeproad", "goal": "hall", "troops": [{"side": "attacker", "at": 1800, "every": 3000, "unit": "deputy", "count": 2, "percent": 100}, {"side": "defender", "at": 3300, "every": 3000, "unit": "deputy", "count": 2, "percent": 100}]},
-    {"territory": "t25", "tier": 3, "keepers": "hag", "keeperFaction": "blackkettle", "goal": "stock", "count": 4000, "race": true, "stock": "food", "attackerTowers": 60, "defenderTowers": 60},
+    {"territory": "t25", "twists": ["third"], "tier": 3, "keepers": "hag", "keeperFaction": "blackkettle", "goal": "stock", "count": 4000, "race": true, "stock": "food", "attackerTowers": 60, "defenderTowers": 60},
     {"territory": "t26", "twists": ["sleepers"], "tier": 3, "keepers": "ancient_elf", "keeperFaction": "stormspire", "goal": "hold", "limit": 9000, "attackerTowers": 60, "troops": [{"side": "defender", "at": 1800, "every": 900, "unit": "rider", "count": 5, "percent": 110}]},
     {"territory": "t27", "twists": ["lights"], "tier": 3, "keepers": "ancient_elf", "keeperFaction": "brightgrid", "goal": "towers", "count": 4, "troops": [{"side": "attacker", "at": 3000, "every": 0, "unit": "gunslinger", "count": 1, "percent": 110}, {"side": "attacker", "at": 6000, "every": 0, "unit": "gunslinger", "count": 1, "percent": 110}]},
     {"territory": "t28", "twists": ["falsetowers"], "tier": 4, "keepers": "hag", "keeperFaction": "blackkettle", "goal": "hold", "limit": 10800, "attackerTowers": 60, "troops": [{"side": "defender", "at": 1800, "every": 900, "unit": "sparker", "count": 3, "percent": 120}, {"side": "defender", "at": 1800, "every": 900, "unit": "deputy", "count": 3, "percent": 120}]},

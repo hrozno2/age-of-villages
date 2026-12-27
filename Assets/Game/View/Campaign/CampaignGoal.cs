@@ -117,6 +117,7 @@ namespace AgeOfVillages.View
                     case BattleTwist.Tunnels: return ours ? null : "They are digging a tunnel behind your front, beside the " + trail + ". Break it!";
                     case BattleTwist.FalseTowers: return ours ? null : "That tower on the " + trail + " was never real.";
                     case BattleTwist.Sleepers: return ours ? "You woke the sleepers on the " + trail + ". They fight for you." : "The enemy woke the sleepers on the " + trail + ".";
+                    case BattleTwist.Third: return "Outlaws ride out of their camp on the " + trail + ". They go for both towns.";
                     case BattleTwist.Hunt: return ours ? null : "Ambush! They came out of the forest on the " + trail + ".";
                 }
             }

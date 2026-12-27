@@ -89,6 +89,8 @@ namespace AgeOfVillages.Sim
         [SaveDef(DefList.Focus)] public int Focus = -1;
         /// <summary>The core game: index into stream.squads, or -1; read only while the match is made.</summary>
         [SaveDerived] public int Squad = -1;
+        /// <summary>A campaign battle: heroes with a place of their own in the five, in order (see BattleMission.Heroes); null for none.</summary>
+        [SaveDerived] public List<string> Riders;
         /// <summary>Per focus part, flattened in defs order: whether the town has it now.</summary>
         [SaveDerived] public bool[] Met = new bool[0];
         // The bonuses in force, rebuilt from Comp, Focus and the defs every step; derived, left out of the checksum.
@@ -214,14 +216,18 @@ namespace AgeOfVillages.Sim
             c.PinImmune = new int[s.Heroes.Length];
             bool core = (HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) != 0; // before the match knows its rules
             bool on = Applies(s, d) && !core;
+            var mission = core ? BattleMission.Parse(setup.Mission) : null;
             int parts = 0;
             if (on) foreach (var f in d.comps.focuses) parts += f.parts.Count;
             for (int p = 0; p < c.Sides.Length; p++)
-                c.Sides[p] = new CompSide { Comp = on ? Draw(setup, d, p) : -1, Met = new bool[on ? parts : 0], Squad = core && s.TeamSize == Teams.MaxSize ? DrawSquad(setup, d, p) : -1 };
+            {
+                var riders = mission != null && mission.Heroes.Count > 0 && mission.HeroSide == p ? mission.Heroes : null;
+                c.Sides[p] = new CompSide { Comp = on ? Draw(setup, d, p) : -1, Met = new bool[on ? parts : 0], Squad = core && s.TeamSize == Teams.MaxSize ? DrawSquad(setup, d, p, riders) : -1, Riders = riders };
+            }
         }
 
         /// <summary>The core game: the five heroes a side plays with, one of stream.squads by the seed (or the one the setup names); -1 without any.</summary>
-        static int DrawSquad(MatchSetup setup, GameDefs d, int side)
+        static int DrawSquad(MatchSetup setup, GameDefs d, int side, List<string> riders)
         {
             var squads = d.houseRules.stream.squads;
             if (squads == null || squads.Count == 0) return -1;
@@ -229,7 +235,11 @@ namespace AgeOfVillages.Sim
             if (named >= 0) return named;
             var rng = new SimRandom(unchecked((uint)setup.Seed * 2654435761u ^ (uint)(side + 1) * 0x9E3779B9u));
             rng.Next(7);
-            return rng.Next(squads.Count);
+            if (riders == null) return rng.Next(squads.Count);
+            // The campaign's own heroes join by name, so the rest is one of the fives without any of them.
+            var plain = new List<int>();
+            for (int i = 0; i < squads.Count; i++) if (!squads[i].heroes.Exists(x => riders.Contains(x.hero) || riders.Contains("-" + x.hero))) plain.Add(i);
+            return plain.Count > 0 ? plain[rng.Next(plain.Count)] : rng.Next(squads.Count);
         }
 
         /// <summary>
@@ -243,6 +253,9 @@ namespace AgeOfVillages.Sim
             {
                 var five = d.houseRules.stream.squads[squad].heroes;
                 if (slot < 0 || slot >= five.Count) return null;
+                var riders = State(s).Sides[owner].Riders;
+                if (riders != null && slot < riders.Count && riders[slot][0] != '-')
+                    return new RosterSlot { hero = riders[slot], lane = s.Map.Lanes.Length != 2 ? five[slot].lane : five[slot].lane / 2 * 2, roams = five[slot].roams };
                 return s.Map.Lanes.Length != 2 ? five[slot] : new RosterSlot { hero = five[slot].hero, lane = five[slot].lane / 2 * 2, roams = slot == (five[1].roams ? 1 : 2) };
             }
             var c = CompOf(s, d, owner);

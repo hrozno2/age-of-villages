@@ -103,6 +103,12 @@ namespace AgeOfVillages.View
             AfterAction();
         }
 
+        string HeroName(HeroGift g)
+        {
+            var h = g != null ? MatchDefs().heroes.Find(x => x.id == g.Hero) : null;
+            return h != null ? h.name : "A new hero";
+        }
+
         // The news of both.
         string DealLine(CampaignEvent e)
         {

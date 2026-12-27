@@ -552,6 +552,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (State.Phase != CampaignPhase.Battle || State.Pending == null) return ActionResult.NotYourTurn;
             var b = State.Pending;
             if (b.Rescue && result.PlayerWon) Rescued(b);
+            if (result.Fought) Scar(b.Territory);
             return Conclude(b, result.PlayerWon == b.PlayerAttacks);
         }
 
@@ -669,6 +670,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (o < 0 && f == State.Player) { quote = ""; speaker = -1; }
             Add(EventKind.Captured, f, o, territory, 0, quote, speaker);
             BreakBlight(territory, o, f);
+            if (f == State.Player) HeroJoins(territory);
             var t = Defs.Territories[territory];
             if (t.Unknown && State.DiscoveredBy != null && State.DiscoveredBy[territory] < 0)
             {

@@ -3521,7 +3521,8 @@
         "tunnelTicks": 1800, "tunnelMost": 2, "tunnelGroupTicks": 300, "tunnelSoldiers": 3,
         "falseTower": "falsetower", "falseTiles": 5,
         "sleepTiles": 3, "sleepTicks": 100, "sleepSoldiers": 6, "sleepPercent": 200, "sleepUnit": "sparker",
-        "huntTicks": 900, "huntSoldiers": 4, "huntTiles": 7
+        "huntTicks": 900, "huntSoldiers": 4, "huntTiles": 7,
+        "thirdTicks": 2400, "thirdEveryTicks": 1200, "thirdSoldiers": 4, "thirdMost": 40, "thirdGrowPercent": 8, "thirdUnits": ["deputy", "gunslinger"]
       },
       "lastStand": {"waitTicks": 600,
         "buffCost": {"gold": 1500, "wood": 1500, "stone": 1500, "food": 0}, "spellCost": {"gold": 1000, "wood": 1000, "stone": 1000, "food": 0},

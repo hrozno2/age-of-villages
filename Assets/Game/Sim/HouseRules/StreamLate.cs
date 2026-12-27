@@ -42,10 +42,10 @@ namespace AgeOfVillages.Sim
 
         // ---- The Red Ghost's charge ----
 
-        /// <summary>Whether this unit is the Red Ghost on its charge.</summary>
+        /// <summary>Whether this unit is the Red Ghost on its charge, or one of a campaign battle's third army: both march on a town.</summary>
         public static bool Charging(MatchState s, Unit u)
         {
-            return u != null && u.Owner == Camps.Neutral && Stream.On(s) && s.HouseRules.GhostLane >= 0 && u.Id == s.HouseRules.GhostId;
+            return u != null && u.Owner == Camps.Neutral && Stream.On(s) && ((s.HouseRules.GhostLane >= 0 && u.Id == s.HouseRules.GhostId) || BattleThird.Is(s, u));
         }
 
         /// <summary>Whether a charging Red Ghost is out now (for the view).</summary>
@@ -114,6 +114,8 @@ namespace AgeOfVillages.Sim
         /// <summary>Where the charging ghost heads next on its trail: on toward the hall of the town it charges.</summary>
         internal static Vec2i TrailPoint(MatchState s, GameDefs d, Unit u)
         {
+            var raider = BattleThird.Of(s, u);
+            if (raider != null) return HeroRoute.LanePoint(s, d, Sides.Rival(s, raider.Foe), raider.Lane, u.Pos, null);
             int foe = s.HouseRules.GhostFoe;
             return HeroRoute.LanePoint(s, d, Sides.Rival(s, foe), s.HouseRules.GhostLane, u.Pos, null);
         }

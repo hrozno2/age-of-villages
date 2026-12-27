@@ -197,6 +197,7 @@ namespace AgeOfVillages.Sim
             if ((HouseRules.Read(d, setup.HouseRules) & HouseRule.Stream) == 0) return;
             StreamKinds.Extend(d);
             StreamSpoils.Extend(d);
+            BattleThird.Extend(d);
             StreamPlaces.Extend(d);
             StreamItems.Extend(d);
             StreamStone.Extend(d, setup.Map); // the prices of all of them

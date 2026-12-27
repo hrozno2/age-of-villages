@@ -59,6 +59,8 @@ namespace AgeOfVillages.Sim.Campaign
             if (s.Contests.Count > 0) Line(sb, "contests", s.Contests.ToArray());
             if (s.Intent != null) Line(sb, "intent", s.Intent);
             if (s.Blight != null) Line(sb, "blight", s.Blight);
+            if (s.Heroes != null) Line(sb, "heroes", s.Heroes);
+            if (s.Scars != null) Line(sb, "scars", s.Scars);
             if (s.DealSteps != null) { Line(sb, "deals", s.DealSteps); Line(sb, "dealTurns", s.DealTurns); }
             if (s.Pending != null)
             {
@@ -193,6 +195,8 @@ namespace AgeOfVillages.Sim.Campaign
                     case "intent": s.Intent = Ints(val); if (s.Intent.Length != n) s.Intent = null; break;
                     case "blight": s.Blight = Ints(val); if (s.Blight.Length != t) s.Blight = null; break;
                     case "deals": s.DealSteps = new int[t]; s.DealTurns = new int[t]; Fill(s.DealSteps, Ints(val)); break;
+                    case "heroes": s.Heroes = new int[t]; Fill(s.Heroes, Ints(val)); break;
+                    case "scars": s.Scars = new int[t]; Fill(s.Scars, Ints(val)); break;
                     case "dealTurns": if (s.DealTurns != null) Fill(s.DealTurns, Ints(val)); break;
                     case "battleBargain": if (battle != null) battle.Bargain = Ints(val)[0] != 0; break;
                     case "battleRescue": if (battle != null) battle.Rescue = Ints(val)[0] != 0; break;

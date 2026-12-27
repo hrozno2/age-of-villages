@@ -1085,7 +1085,7 @@ namespace AgeOfVillages.View
                 if (u.Hp <= 0 || u.IsHero || FogOfWar.Hides(u.Owner, u.Pos)) continue;
                 var at = ToMinimap(WorldSpace.FromMilli(u.Pos));
                 p.fillColor = new Color(0.08f, 0.05f, 0.03f, 0.9f);
-                if (Camps.IsNeutral(u)) continue; // camps and the Thunderbird have glyphs of their own
+                if (Camps.IsNeutral(u) && !BattleThird.Is(s, u)) continue; // camps and the Thunderbird have glyphs of their own
                 var team = HudArt.Side(u.Owner, runner.HumanPlayer);
                 if (HudArt.Friend(u.Owner, runner.HumanPlayer))
                 {

@@ -128,9 +128,58 @@ namespace AgeOfVillages.Sim.Tests
             Assert.GreaterOrEqual(st.Units.Count(u => u.Owner == 0), before + r.sleepSoldiers);
         }
 
-        [Test] public void EveryTwistSurvivesSavingAndPlaysTheSame()
+        [Test] public void OutlawsGoForBothTowns()
         {
-            const string all = "frozen,dead,lights,tunnels,falsetowers,sleepers,hunt";
+            var s = Session("third"); var st = s.Match.State; var r = BattleTwists.Rules(s.Match.Defs);
+            Run(s, r.thirdTicks + 2);
+            Assert.AreEqual(2 * r.thirdSoldiers, st.Mission.Twist.Raiders.Count);
+            Assert.AreEqual(r.thirdSoldiers, st.Mission.Twist.Raiders.Count(x => x.Foe == 0));
+            var one = st.Mission.Twist.Raiders.First(x => x.Foe == 0);
+            var unit = st.Units.First(u => u.Id == one.Id);
+            var hall = Geo.TileCenter(st.Map.TownHalls[0]);
+            long from = Geo.DistSq(unit.Pos, hall);
+            Run(s, 60);
+            Assert.Less(Geo.DistSq(unit.Pos, hall), from);
+        }
+
+        [Test] public void ThreeHeroesRideOnlyOnceTheirLandIsWonAndThenAlways()
+        {
+            var d = CampaignDefs.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign.json"));
+            var defs = TestWorld.LoadDefs();
+            foreach (var h in d.Heroes) Assert.IsTrue(defs.heroes.Exists(x => x.id == h.Hero), h.Hero);
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            for (int seed = 1; seed < 12; seed++)
+                foreach (var h in d.Heroes) CollectionAssert.DoesNotContain(Five(g, seed), h.Hero);
+            g.State.Heroes = new int[d.Territories.Count];
+            foreach (var h in d.Heroes) g.State.Heroes[h.Index] = 1;
+            for (int seed = 1; seed < 12; seed++)
+            {
+                var five = Five(g, seed);
+                foreach (var h in d.Heroes) CollectionAssert.Contains(five, h.Hero);
+                Assert.AreEqual(5, five.Distinct().Count());
+            }
+        }
+
+        static string[] Five(CampaignGame g, int seed)
+        {
+            var m = new Match(g.MakeBattle(g.Player, g.Defs.Territory("t02"), seed, -1, -1).ToMatchSetup(), TestWorld.LoadDefs());
+            return m.State.Heroes.Where(h => h.Owner == 0).Select(h => m.Defs.heroes[h.Def].id).ToArray();
+        }
+
+        [Test] public void AFoughtLandKeepsItsRuinsAndASettledOneDoesNot()
+        {
+            var d = CampaignDefs.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign.json"));
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            int t = d.Territory("t02");
+            Assert.AreEqual(BattleTwist.None, g.MakeBattle(g.Player, t, 7, -1, -1).Mission.Twists & BattleTwist.Scars);
+            g.State.Scars = new int[d.Territories.Count]; g.State.Scars[t] = 1;
+            Assert.AreNotEqual(BattleTwist.None, g.MakeBattle(g.Player, t, 7, -1, -1).Mission.Twists & BattleTwist.Scars);
+            Assert.IsTrue(CampaignGame.Load(d, g.Save()).Scarred(t));
+        }
+
+        [Test] public void TheSameBattlePlaysTheSame()
+        {
+            const string all = "frozen,dead,lights,tunnels,falsetowers,sleepers,hunt,third,scars";
             MatchSession a = Session(all), b = Session(all);
             Run(a, 4000); Run(b, 4000);
             Assert.AreEqual(a.Match.Checksum(), b.Match.Checksum());

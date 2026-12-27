@@ -17,6 +17,9 @@ namespace AgeOfVillages.View
         QuadBatch glow, flat;
         CombatEffects effects;
         int noted = -1;
+        Transform props;
+        MatchState propsOf;
+        System.Collections.Generic.List<TilePos> ruins;
         Camera cam;
         bool drawn;
 
@@ -29,6 +32,7 @@ namespace AgeOfVillages.View
         void LateUpdate()
         {
             var m = runner != null ? runner.Match : null;
+            if (m != null && propsOf != m.State) Props(m.State);
             bool any = m != null && m.State.Mission != null && m.State.Mission.Spec != null && m.State.Mission.Spec.Twists != BattleTwist.None && (units == null || !units.Hidden);
             if (!any && !drawn) return;
             if (cam == null) cam = Camera.main;
@@ -50,9 +54,41 @@ namespace AgeOfVillages.View
                 if (BattleLights.Lit(s, d)) Lights(s, d);
                 foreach (int id in s.Mission.Twist.Holes) Hole(s, d, id);
                 foreach (var x in s.Mission.Twist.Sleepers) Sleeping(d, x);
+                ClearRuins(s);
                 Bursts(s);
             }
             glow.End(); flat.End();
+        }
+
+        // The camps of the third army and the ruins of the last battle, once for every match.
+        void Props(MatchState s)
+        {
+            propsOf = s;
+            if (props != null) Destroy(props.gameObject);
+            props = null;
+            if (s.Mission == null || s.Mission.Spec == null || (s.Mission.Spec.Twists & (BattleTwist.Third | BattleTwist.Scars)) == 0) return;
+            props = new GameObject("Battle ground").transform;
+            props.SetParent(transform, false);
+            int n = 0;
+            foreach (var at in s.Mission.Twist.Camps) PlaceholderModels.OutlawCamp(props, n++).transform.position = WorldGround.On(WorldSpace.FromMilli(at));
+            ruins = BattleTwists.Ruins(s);
+            foreach (var at in ruins)
+            {
+                var ruin = PlaceholderModels.BattleRuin(props, n);
+                ruin.transform.SetPositionAndRotation(WorldGround.On(WorldSpace.FootprintCenter(at, 2, 2)), Quaternion.Euler(0f, 77f * n++, 0f));
+            }
+        }
+
+        // A ruin goes when somebody builds on it.
+        void ClearRuins(MatchState s)
+        {
+            if (props == null || ruins == null) return;
+            for (int i = 0; i < ruins.Count; i++)
+            {
+                var ruin = props.GetChild(s.Mission.Twist.Camps.Count + i).gameObject;
+                if (!ruin.activeSelf) continue;
+                for (int k = 0; k < 4; k++) if (s.Occupancy.BuildingAt(new TilePos(ruins[i].X + k % 2, ruins[i].Y + k / 2)) != 0) ruin.SetActive(false);
+            }
         }
 
         void Frost(MatchState s, GameDefs d)
@@ -172,6 +208,7 @@ namespace AgeOfVillages.View
                     case BattleTwist.FalseTowers: effects.Fog(at + Vector3.up, 1.6f, 14, new Color(0.7f, 0.75f, 0.7f, 0.8f)); effects.Spark(at + Vector3.up * 1.2f, 1.2f, Pale); break;
                     case BattleTwist.Hunt: effects.Puff(at + Vector3.up * 0.4f, 0.9f, 18, Leaf); break;
                     case BattleTwist.Sleepers: effects.Debris(at + Vector3.up * 0.4f, 1f, 20); effects.Spark(at + Vector3.up * 0.6f, 1.6f, Light); break;
+                    case BattleTwist.Third: effects.Dust(at, 1.4f, 16); break;
                     case BattleTwist.Tunnels: effects.Dust(at, 1f, 12); break;
                 }
             }

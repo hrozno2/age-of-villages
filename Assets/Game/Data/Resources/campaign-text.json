@@ -937,7 +937,9 @@
     "tunnels": "They dig tunnels that come up behind your front. Break a hole and no more of them come out of it.",
     "falsetowers": "Some of the towers in the fog are not real. Walk up to one and it is gone.",
     "sleepers": "Frozen warriors stand in the middle of every trail. Stand beside them for ten seconds with no enemy near, and they wake and fight for you.",
-    "hunt": "They hunt from the forest: soldiers who pass close to the trees are ambushed."
+    "hunt": "They hunt from the forest: soldiers who pass close to the trees are ambushed.",
+    "third": "Outlaws camp in the middle of every trail. Now and then they ride out and attack both towns.",
+    "scars": "You fought here before, and the ruins still stand."
   },
   "deals": {
     "t07": {

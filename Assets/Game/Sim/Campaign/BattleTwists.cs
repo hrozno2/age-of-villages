@@ -24,6 +24,10 @@ namespace AgeOfVillages.Sim
         Sleepers = 64,
         /// <summary>The keepers ambush soldiers from the forest (see <see cref="BattleHunt"/>).</summary>
         Hunt = 128,
+        /// <summary>A third army attacks both towns (see <see cref="BattleThird"/>).</summary>
+        Third = 256,
+        /// <summary>The player fought here before: the ruins still stand (see <see cref="BattleTwists.Ruins"/>).</summary>
+        Scars = 512,
     }
 
     /// <summary>The twists' numbers: houseRules.stream.twists.</summary>
@@ -49,6 +53,10 @@ namespace AgeOfVillages.Sim
         public string sleepUnit;
         /// <summary>The hunt: ticks between two ambushes, the soldiers in one, and how many tiles from the forest a soldier is in danger.</summary>
         public int huntTicks, huntSoldiers, huntTiles;
+        /// <summary>The third army: the tick it first rides out, ticks between two groups, how many go at each town, the most alive at once,
+        /// the percent every group is stronger than the one before, and who they are.</summary>
+        public int thirdTicks, thirdEveryTicks, thirdSoldiers, thirdMost, thirdGrowPercent;
+        public List<string> thirdUnits;
     }
 
     /// <summary>What the twists remember; saved with the match.</summary>
@@ -67,6 +75,10 @@ namespace AgeOfVillages.Sim
         public List<Sleeper> Sleepers = new List<Sleeper>();
         /// <summary>The tick of the next ambush, and how many there were.</summary>
         public int NextHunt, Hunts;
+        /// <summary>The third army: its camps, who of it lives, and the groups that rode out so far.</summary>
+        public List<Vec2i> Camps = new List<Vec2i>();
+        public List<Raider> Raiders = new List<Raider>();
+        public int Raids;
         /// <summary>What just happened, for the view's messages and effects only.</summary>
         [NotSaved] public List<TwistNote> Notes = new List<TwistNote>();
     }
@@ -76,6 +88,9 @@ namespace AgeOfVillages.Sim
 
     /// <summary>Frozen warriors at a spot; Ticks: how long By (-1 nobody) has stood there alone.</summary>
     public sealed class Sleeper { public Vec2i At; public int Lane, By = -1, Ticks; }
+
+    /// <summary>One of the third army: the trail it walks and the player whose town it goes for.</summary>
+    public sealed class Raider { public int Id, Lane, Foe; }
 
     /// <summary>Something a twist did: for Player (whose people did it, or whom it helps), on a trail, at a place.</summary>
     public struct TwistNote { public int Tick, Player, Lane; public BattleTwist Kind; public Vec2i At; }
@@ -131,6 +146,7 @@ namespace AgeOfVillages.Sim
         {
             BattleFalseTowers.Init(s, d);
             BattleSleepers.Init(s, d);
+            BattleThird.Init(s, d);
             s.Mission.Twist.NextHole = Rules(d).tunnelTicks;
             s.Mission.Twist.NextHunt = Rules(d).huntTicks;
         }
@@ -147,6 +163,20 @@ namespace AgeOfVillages.Sim
             BattleFalseTowers.Step(s, d);
             BattleSleepers.Step(s, d);
             BattleHunt.Step(s, d);
+            BattleThird.Step(s, d);
+        }
+
+        /// <summary>Where the ruins of the last battle stand: beside every trail, at a third and at two thirds of it. Only to look at.</summary>
+        public static List<TilePos> Ruins(MatchState s)
+        {
+            var list = new List<TilePos>();
+            if (!Has(s, BattleTwist.Scars)) return list;
+            for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
+            {
+                var walk = Walk(s, 0, lane);
+                for (int k = 1; k < 3; k++) if (Site(s, walk[walk.Count * k / 3], 2, out var at)) list.Add(at);
+            }
+            return list;
         }
 
         /// <summary>One of the player's working soldier buildings, another at every turn; null for none.</summary>
@@ -250,7 +280,8 @@ namespace AgeOfVillages.Sim
             foreach (var list in new[] { t.Thawed, t.FiresOff, t.Burning, t.Risen, t.Holes, t.False }) { h.Add(list.Count); foreach (int id in list) h.Add(id); }
             foreach (var f in t.Fallen) { h.Add(f.Owner); h.Add(f.Def); h.Add(f.Due); }
             foreach (var x in t.Sleepers) { h.Add(x.By); h.Add(x.Ticks); }
-            h.Add(t.Dug); h.Add(t.NextHole); h.Add(t.NextHunt); h.Add(t.Hunts);
+            foreach (var x in t.Raiders) { h.Add(x.Id); h.Add(x.Foe); }
+            h.Add(t.Raids); h.Add(t.Dug); h.Add(t.NextHole); h.Add(t.NextHunt); h.Add(t.Hunts);
         }
 
         internal static void Validate(GameDefs d, List<string> errors)
@@ -261,8 +292,9 @@ namespace AgeOfVillages.Sim
             if (r.frozenTicks < 1 || r.frozenPercent < 1 || r.frozenPercent > 100 || r.fireRadius < 1 || r.firePercent < 100 || r.fireWoodPerMinute < 0) errors.Add(at + ": the frozen town's numbers are out of range");
             if (StreamPlaces.Of(d, r.fire) == null) errors.Add(at + ".fire '" + r.fire + "' is not one of stream.places");
             if (StreamPlaces.Of(d, r.falseTower) == null) errors.Add(at + ".falseTower '" + r.falseTower + "' is not one of stream.places");
+            if (r.thirdUnits == null || r.thirdUnits.Count == 0 || r.thirdUnits.Exists(u => DefIndex.Unit(d, u) < 0)) errors.Add(at + ".thirdUnits must name units");
             if (DefIndex.Unit(d, r.sleepUnit) < 0) errors.Add(at + ".sleepUnit '" + r.sleepUnit + "' is no unit");
-            foreach (int n in new[] { r.deadTicks, r.deadPercent, r.lightPercent, r.tunnelTicks, r.tunnelMost, r.tunnelGroupTicks, r.tunnelSoldiers, r.falseTiles, r.sleepTiles, r.sleepTicks, r.sleepSoldiers, r.sleepPercent, r.huntTicks, r.huntSoldiers, r.huntTiles })
+            foreach (int n in new[] { r.deadTicks, r.deadPercent, r.lightPercent, r.tunnelTicks, r.tunnelMost, r.tunnelGroupTicks, r.tunnelSoldiers, r.falseTiles, r.sleepTiles, r.sleepTicks, r.sleepSoldiers, r.sleepPercent, r.huntTicks, r.huntSoldiers, r.huntTiles, r.thirdTicks, r.thirdEveryTicks, r.thirdSoldiers, r.thirdMost })
                 if (n < 1) { errors.Add(at + ": every number must be at least 1"); break; }
         }
     }

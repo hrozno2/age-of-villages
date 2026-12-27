@@ -327,6 +327,8 @@ namespace AgeOfVillages.View
                     "fe-sub", regionBox, "campaign-region-relic");
             }
 
+            var gift = lesson == null ? defs.HeroAt(i) : null;
+            if (gift != null) MenuUi.Text(game.HasHero(gift) ? HeroName(gift) + " joined you here." : "Win this land and " + HeroName(gift) + " joins your team for good.", "fe-sub", regionBox, "campaign-region-hero");
             if (!Can(owner == p ? "fortify" : "attack")) return;
             if (owner == p)
             {
@@ -656,6 +658,7 @@ namespace AgeOfVillages.View
                         : e.Amount == CampaignGame.BlightLost ? T(e.Territory) + " is lost to the blight" + (e.Other >= 0 ? ". " + F(e.Other) + " had to leave it." : ".")
                         : "The blight on " + T(e.Territory) + " is broken.";
                     break;
+                case EventKind.HeroJoined: s = HeroName(defs.HeroAt(e.Territory)) + " joins you, and rides in your team from now on."; break;
                 case EventKind.Deal: case EventKind.Rescued: s = DealLine(e); break;
                 default: s = StoryLine(e); if (s == null) return ""; break;
             }

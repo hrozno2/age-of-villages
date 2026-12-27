@@ -54,6 +54,9 @@ namespace AgeOfVillages.Sim
         public int Foe = 1;
         /// <summary>A bargain: gold the player gets at the start, and the gold taken back at the tick LoanAt (at most what they hold); LoanAt 0 for none.</summary>
         public int LoanPlayer, LoanGold, LoanBack, LoanAt;
+        /// <summary>Heroes with a place of their own in this player's five, in order; with a "-" before it, one who is not to be drawn for it (campaign).</summary>
+        public int HeroSide;
+        public readonly List<string> Heroes = new List<string>();
 
         public override string ToString()
         {
@@ -66,6 +69,7 @@ namespace AgeOfVillages.Sim
                 if (TowerPercent[p] > 0 && TowerPercent[p] != 100) sb.Append(";towers").Append(p == 0 ? '0' : '1').Append(':').Append(Num(TowerPercent[p]));
             if (Twists != BattleTwist.None) sb.Append(";twists:").Append(string.Join(",", BattleTwists.Names(Twists))).Append(";foe:").Append(Num(Foe));
             if (LoanAt > 0) sb.Append(";loan:").Append(Num(LoanPlayer)).Append(',').Append(Num(LoanGold)).Append(',').Append(Num(LoanBack)).Append(',').Append(Num(LoanAt));
+            if (Heroes.Count > 0) sb.Append(";heroes:").Append(Num(HeroSide)).Append(',').Append(string.Join(",", Heroes));
             foreach (var t in Troops)
                 sb.Append(";troops:").Append(Num(t.Player)).Append(',').Append(Num(t.At)).Append(',').Append(Num(t.Every)).Append(',').Append(t.Unit)
                     .Append(',').Append(Num(t.Count)).Append(',').Append(Num(t.Percent)).Append(',').Append(Num(t.Lane));
@@ -99,6 +103,13 @@ namespace AgeOfVillages.Sim
                         var f = v.Split(',');
                         if (f.Length < 4) throw new FormatException("battle mission loan: " + v);
                         m.LoanPlayer = Int(f[0]); m.LoanGold = Int(f[1]); m.LoanBack = Int(f[2]); m.LoanAt = Int(f[3]);
+                        break;
+                    }
+                    case "heroes":
+                    {
+                        var f = v.Split(',');
+                        m.HeroSide = Int(f[0]);
+                        for (int i = 1; i < f.Length; i++) m.Heroes.Add(f[i]);
                         break;
                     }
                     case "troops":

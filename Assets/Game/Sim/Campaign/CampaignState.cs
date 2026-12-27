@@ -73,6 +73,8 @@ namespace AgeOfVillages.Sim.Campaign
         public int[] Blight;
         /// <summary>Per territory: how far the player's deal with its people is, and the turn it last moved (CampaignDeals.cs); null before the first.</summary>
         public int[] DealSteps, DealTurns;
+        /// <summary>Per territory: 1 once its hero has joined the player, and 1 once the player fought there (CampaignHeroes.cs); null before the first.</summary>
+        public int[] Heroes, Scars;
 
         public int N { get { return Factions.Length; } }
         public int Pair(int a, int b) { return a * Factions.Length + b; }
@@ -178,6 +180,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The player's deal with the people of a land (Territory; Amount: CampaignGame.DealMade and on); the player
         /// fought for a friend's land and saved it (Other: the friend; Amount: how much better it thinks of the player).</summary>
         Deal = 41, Rescued = 42,
+        /// <summary>A hero joined the player with the land they took (Territory).</summary>
+        HeroJoined = 43,
     }
 
     /// <summary>

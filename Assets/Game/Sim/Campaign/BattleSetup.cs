@@ -129,6 +129,7 @@ namespace AgeOfVillages.Sim.Campaign
                 m.Side = 1 - m.Side;
                 m.Foe = 1 - m.Foe;
                 m.LoanPlayer = 1 - m.LoanPlayer;
+                m.HeroSide = 1 - m.HeroSide;
                 int t = m.TowerPercent[0]; m.TowerPercent[0] = m.TowerPercent[1]; m.TowerPercent[1] = t;
                 foreach (var x in m.Troops) x.Player = 1 - x.Player;
             }
@@ -157,6 +158,8 @@ namespace AgeOfVillages.Sim.Campaign
     public sealed class BattleResult
     {
         public bool PlayerWon;
+        /// <summary>It was fought on the field, so the land keeps its ruins; not settled.</summary>
+        public bool Fought;
 
         /// <summary>
         /// The result from a finished match's winner, the human playing as humanPlayer. A draw leaves the land with
@@ -164,8 +167,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// </summary>
         public static BattleResult From(Winner w, int humanPlayer, bool playerAttacks)
         {
-            if (w == AgeOfVillages.Sim.Winner.Draw) return new BattleResult { PlayerWon = !playerAttacks };
-            return new BattleResult { PlayerWon = w == (humanPlayer == 0 ? AgeOfVillages.Sim.Winner.Player0 : AgeOfVillages.Sim.Winner.Player1) };
+            if (w == AgeOfVillages.Sim.Winner.Draw) return new BattleResult { Fought = true, PlayerWon = !playerAttacks };
+            return new BattleResult { Fought = true, PlayerWon = w == (humanPlayer == 0 ? AgeOfVillages.Sim.Winner.Player0 : AgeOfVillages.Sim.Winner.Player1) };
         }
     }
 }

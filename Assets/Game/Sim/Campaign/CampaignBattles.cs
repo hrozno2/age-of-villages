@@ -179,6 +179,8 @@ namespace AgeOfVillages.Sim.Campaign
                 });
             }
             AddDeals(b, m);
+            AddHeroes(b, m);
+            if (Scarred(b.Territory)) m.Twists |= BattleTwist.Scars;
             b.Mission = m;
         }
 
