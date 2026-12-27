@@ -122,6 +122,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (attacker == 1)
             {
                 m.Side = 1 - m.Side;
+                m.Foe = 1 - m.Foe;
                 int t = m.TowerPercent[0]; m.TowerPercent[0] = m.TowerPercent[1]; m.TowerPercent[1] = t;
                 foreach (var x in m.Troops) x.Player = 1 - x.Player;
             }

@@ -341,7 +341,7 @@ namespace AgeOfVillages.Sim
             var b = s.Buildings[index];
             var def = d.buildings[b.Def];
             if (def.towerDamage <= 0 || !b.Complete || b.Hp <= 0 || Outworks.Stopped(s, d, b)) return; // land round: a Guard post without its Outpost is silent
-            if (b.Cooldown > 0) b.Cooldown--;
+            if (b.Cooldown > 0) b.Cooldown = System.Math.Max(0, b.Cooldown - BattleFrost.Steps(s, d, b));
             if (b.Cooldown > 0 || WheelSystem.Is(s, WheelEvent.SnakeEyes)) return; // content wave: Snake Eyes, no tower fires
 
             int target = TowerTarget(s, d, b);

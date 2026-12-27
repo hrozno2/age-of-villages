@@ -32,6 +32,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The percent of their hit points each side's lane towers start with (0: whole).</summary>
         public int AttackerTowers, DefenderTowers;
         public readonly List<BattleTroopsDef> Troops = new List<BattleTroopsDef>();
+        /// <summary>What the ground itself does whoever fights there, and what only the keepers' people do while they are the enemy.</summary>
+        public BattleTwist Twists, KeeperTwists;
 
         internal static BattleDef From(JsonNode n)
         {
@@ -42,6 +44,8 @@ namespace AgeOfVillages.Sim.Campaign
                 Stock = BattleMission.StockOf(n.StringOr("stock", "wood")), Keepers = n.StringOr("keepers", ""), KeeperFaction = n.StringOr("keeperFaction", ""),
                 AttackerTowers = n.IntOr("attackerTowers", 0), DefenderTowers = n.IntOr("defenderTowers", 0),
             };
+            foreach (var t in n.Strings("twists")) b.Twists |= BattleTwists.Of(t);
+            foreach (var t in n.Strings("keeperTwists")) b.KeeperTwists |= BattleTwists.Of(t);
             var troops = n["troops"];
             if (troops != null && troops.Type == JsonNode.Kind.Array)
                 foreach (var t in troops.Items)
@@ -162,6 +166,8 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 m.Goal = MissionGoal.Drive; m.Side = 1; m.Count = Rules.DefendTowers;
             }
+            m.Foe = b.PlayerAttacks ? 1 : 0;
+            m.Twists = def.Twists | (def.Keepers.Length > 0 && b.EnemyRace == def.Keepers ? def.KeeperTwists : BattleTwist.None);
             foreach (var t in def.Troops)
             {
                 bool enemys = t.Attacker != b.PlayerAttacks;

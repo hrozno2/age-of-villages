@@ -78,7 +78,7 @@ namespace AgeOfVillages.Sim
                 var b = TownTech.Find(s, e.BuildingId);
                 var def = d.buildings[b.Def];
                 if (!b.Complete || (def.workers > 0 && b.Workers <= 0)) continue;
-                e.JobTicks++;
+                e.JobTicks += BattleFrost.Steps(s, d, b);
                 if (e.JobTicks >= e.JobTotal) Finish(s, d, b, e);
             }
         }

@@ -263,6 +263,7 @@ namespace AgeOfVillages.Sim
             if (percent < 0) percent = 0;
             long load = (long)d.gather.haulerLoad * 1000 * RichnessAt(s, d, point) / 100 * percent / 100;
             load = load * ShareYieldPercent(s, d, b) / 100;
+            load = load * BattleFrost.Percent(s, d, b) / 100;
             if (Land.On(s)) load = load * Land.YieldPercent(s, d, b) / 100;
             if (CampResource(d, b.Def) == Resource.Stone && StreamStone.On(s, d)) load = load * d.houseRules.stream.stone.loadPercent / 100;
             if (CampResource(d, b.Def) == Resource.Gold) load = GoldRush.TownGold(s, d, (int)load); // house rules

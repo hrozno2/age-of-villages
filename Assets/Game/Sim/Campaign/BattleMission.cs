@@ -49,6 +49,9 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player: the percent of their hit points the lane towers start with; 0 or 100 untouched.</summary>
         public int[] TowerPercent = new int[2];
         public readonly List<MissionTroops> Troops = new List<MissionTroops>();
+        /// <summary>What is different on this ground, and the player whose people bring what is theirs of it (their tunnels, their false towers).</summary>
+        public BattleTwist Twists;
+        public int Foe = 1;
 
         public override string ToString()
         {
@@ -59,6 +62,7 @@ namespace AgeOfVillages.Sim
             if (Goal == MissionGoal.Stock) sb.Append(";stock:").Append(Stock.ToString().ToLowerInvariant());
             for (int p = 0; p < 2; p++)
                 if (TowerPercent[p] > 0 && TowerPercent[p] != 100) sb.Append(";towers").Append(p == 0 ? '0' : '1').Append(':').Append(Num(TowerPercent[p]));
+            if (Twists != BattleTwist.None) sb.Append(";twists:").Append(string.Join(",", BattleTwists.Names(Twists))).Append(";foe:").Append(Num(Foe));
             foreach (var t in Troops)
                 sb.Append(";troops:").Append(Num(t.Player)).Append(',').Append(Num(t.At)).Append(',').Append(Num(t.Every)).Append(',').Append(t.Unit)
                     .Append(',').Append(Num(t.Count)).Append(',').Append(Num(t.Percent)).Append(',').Append(Num(t.Lane));
@@ -85,6 +89,8 @@ namespace AgeOfVillages.Sim
                     case "stock": m.Stock = StockOf(v); break;
                     case "towers0": m.TowerPercent[0] = Int(v); break;
                     case "towers1": m.TowerPercent[1] = Int(v); break;
+                    case "twists": foreach (var name in v.Split(',')) m.Twists |= BattleTwists.Of(name); break;
+                    case "foe": m.Foe = Int(v); break;
                     case "troops":
                     {
                         var f = v.Split(',');
@@ -95,7 +101,7 @@ namespace AgeOfVillages.Sim
                     default: break; // a key from a later version
                 }
             }
-            if (m.Side < 0 || m.Side > 1 || m.Count < 0 || m.Limit < 0) throw new FormatException("battle mission: " + text);
+            if (m.Side < 0 || m.Side > 1 || m.Foe < 0 || m.Foe > 1 || m.Count < 0 || m.Limit < 0) throw new FormatException("battle mission: " + text);
             foreach (var t in m.Troops) if (t.Player < 0 || t.Player > 1 || t.At < 1 || t.Every < 0) throw new FormatException("battle mission: " + text);
             if (m.Goal != MissionGoal.Hold) m.Limit = 0; // a battle saved when attacks still had a clock
             else if (m.Limit == 0) throw new FormatException("battle mission: hold without a limit");
@@ -132,6 +138,7 @@ namespace AgeOfVillages.Sim
         /// <summary>Per player: the lane towers it started with.</summary>
         public int[] StartTowers = new int[2];
         public MissionEnd End;
+        public TwistState Twist = new TwistState();
         /// <summary>The last troops that came (index into the spec's list, -1 none yet) and when, for the view's notice.</summary>
         public int LastTroops = -1, LastTroopsTick = -1;
     }
@@ -209,6 +216,7 @@ namespace AgeOfVillages.Sim
             var m = st.Spec;
             int now = s.Tick + 1;
             if (s.Winner != Winner.None) return;
+            BattleTwists.Step(s, d);
             for (int i = 0; i < m.Troops.Count; i++)
                 if (m.Troops[i].Due(now) && Arrive(s, d, m.Troops[i]) > 0) { st.LastTroops = i; st.LastTroopsTick = now; }
             if (m.Goal == MissionGoal.Points)
@@ -277,6 +285,7 @@ namespace AgeOfVillages.Sim
             foreach (char c in st.Spec.ToString()) h.Add(c);
             for (int p = 0; p < 2; p++) { h.Add(st.PointTicks[p]); h.Add(st.HeroesFelled[p]); h.Add(st.StartTowers[p]); }
             h.Add((int)st.End); h.Add(st.LastTroops); h.Add(st.LastTroopsTick);
+            BattleTwists.Checksum(s, ref h);
         }
     }
 }

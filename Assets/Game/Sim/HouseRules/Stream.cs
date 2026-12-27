@@ -115,6 +115,8 @@ namespace AgeOfVillages.Sim
         public StoneRules stone;
         /// <summary>Glacians, Ancient Elves and Hag Covens (see StreamDeep).</summary>
         public DeepRules deep;
+        /// <summary>What campaign battles do differently (see <see cref="BattleTwists"/>).</summary>
+        public TwistRules twists;
     }
 
     /// <summary>A soldier building's place in the stream: the trail it sends to and the ticks until its next soldier.</summary>
@@ -247,6 +249,7 @@ namespace AgeOfVillages.Sim
         {
             string id = d.buildings[def].id;
             if (!On(s)) return !StreamKinds.Own(d, id);
+            if (BattleFrost.IsFire(d, def) && !BattleFrost.On(s)) return false; // the Campfire: only where the town is frozen
             if (player >= 0 && ((StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) || StreamGlacians.Without(s, d, player, id))) return false;
             return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, id));
         }
@@ -390,7 +393,7 @@ namespace AgeOfVillages.Sim
                 if (mark.On) b.HandSet = false; // an unstaffed shop marked Priority takes its people now
                 return true;
             }
-            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c) || StreamLastStand.Apply(s, d, c)) return true;
+            if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c) || StreamLastStand.Apply(s, d, c) || BattleTwists.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
             if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
@@ -441,7 +444,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = TownTech.Find(s, post.Building);
                 if (SeatSystem.IsOut(s, b.Owner) || !Works(d, b) || StreamHags.Idle(s, d, b.Owner) || StreamLastStand.Frozen(s, b.Owner)) continue;
-                if (post.Wait > 0) { post.Wait--; continue; }
+                if (post.Wait > 0) { post.Wait = Math.Max(0, post.Wait - BattleFrost.Steps(s, d, b)); continue; }
                 int lane = LaneNow(s, b);
                 int unit = DefIndex.Unit(d, d.buildings[b.Def].unlocksUnit);
                 if (alive[b.Owner] >= most[b.Owner] || !(Field(s, d, b, lane, unit) is Unit sent)) continue;

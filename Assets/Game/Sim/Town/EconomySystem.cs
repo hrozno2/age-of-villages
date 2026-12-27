@@ -229,7 +229,7 @@ namespace AgeOfVillages.Sim
         {
             int percent = 100 + Modifiers.Percent(s, d, b, Stat.Output) + TownTech.LevelOutputPercent(s, d, b) + Mills.BoostPercent(s, d, b);
             if (d.buildings[b.Def].produces == "Gold") percent = GoldRush.TownGold(s, d, percent); // house rules
-            return percent < 0 ? 0 : percent;
+            return percent < 0 ? 0 : percent * BattleFrost.Percent(s, d, b) / 100;
         }
 
         static void Produce(MatchState s, GameDefs d, Building b)

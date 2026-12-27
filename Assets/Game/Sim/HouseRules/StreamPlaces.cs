@@ -147,7 +147,7 @@ namespace AgeOfVillages.Sim
                 if (station == null || SeatSystem.IsOut(s, p)) continue;
                 int every = BuildBoard.TrainTicks(s, d, p, r.trainEveryTicks); // Rail Raiders: sooner
                 if (st.TrainWait[p] == 0) st.TrainWait[p] = every; // a new station: the first train after a full wait
-                if (--st.TrainWait[p] > 0) continue;
+                if ((st.TrainWait[p] -= BattleFrost.Steps(s, d, station)) > 0) continue;
                 st.TrainWait[p] = every;
                 int lane = TrainLane(s, d, p);
                 Arrive(s, d, p, lane, station);
