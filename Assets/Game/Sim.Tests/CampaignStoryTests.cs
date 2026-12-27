@@ -406,7 +406,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(Ending.None, h.Ending);
         }
 
-        [Test] public void DreadRisesEachRoundFasterWithNationsTakenAndEndsTheCampaignAtItsCap()
+        [Test] public void DreadRisesEachRoundFasterWithNationsTakenAndOpensTheRoadAtItsCap()
         {
             var d = Defs();
             d.Rules.ElderStrikeChance = 0; d.Rules.ElderStrikePerDread = 0;
@@ -437,10 +437,8 @@ namespace AgeOfVillages.Sim.Tests
 
             EndTurn(g);
             Assert.AreEqual(d.Rules.DreadCap, g.Dread);
-            Assert.IsTrue(g.Over, "the Dread is full and the nations are apart");
-            Assert.IsFalse(g.PlayerWon);
-            Assert.AreEqual(Ending.Dread, g.Ending);
-            Assert.AreEqual(Elder, g.State.Winner);
+            Assert.IsFalse(g.Over, "a full Dread ends nothing by itself");
+            Assert.IsTrue(g.LastMarch, "it opens the road to the Spire");
 
             // Under the Banner a full Dread does not end it.
             var b = New(d);
@@ -581,7 +579,7 @@ namespace AgeOfVillages.Sim.Tests
             // It saves in the new form and plays to an ending.
             var again = CampaignGame.Load(d, g.Save());
             Assert.AreEqual(g.Save(), again.Save());
-            CampaignAutoPlayer.PlayToEnd(g, d.Rules.MaxTurns + 5);
+            CampaignAutoPlayer.PlayToEnd(g, 150 + 5);
             Assert.IsTrue(g.Over);
             Assert.AreNotEqual(Ending.None, g.Ending);
         }
@@ -593,7 +591,7 @@ namespace AgeOfVillages.Sim.Tests
             for (int seed = 1; seed <= 60 && seen.Count < 3; seed++)
             {
                 var g = CampaignGame.New(d, seed, d.Factions[seed % 4].Id);
-                CampaignAutoPlayer.PlayToEnd(g, d.Rules.MaxTurns + 5);
+                CampaignAutoPlayer.PlayToEnd(g, 150 + 5);
                 if (g.PlayerWon) seen.Add(g.Ending);
             }
             CollectionAssert.AreEquivalent(new[] { Ending.OpenHand, Ending.IronRoad, Ending.LongTable }, seen);

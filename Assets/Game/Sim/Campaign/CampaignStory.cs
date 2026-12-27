@@ -132,7 +132,7 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 if (!Story) return Ending.None;
                 int sworn = UnityCount(UnityState.Sworn), taken = UnityCount(UnityState.Taken);
-                if (!Strict && sworn + taken < RivalCount) return Ending.LastMarch;
+                if (sworn + taken < RivalCount) return Ending.LastMarch;
                 return taken == 0 ? Ending.OpenHand : sworn == 0 ? Ending.IronRoad : Ending.LongTable;
             }
         }

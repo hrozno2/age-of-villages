@@ -635,7 +635,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void OneHundredCampaignsPlayToAnEnd()
         {
             var d = Defs();
-            var endings = new int[6];
+            var endings = new int[7];
             int act3 = 0, banner = 0, timeUps = 0, minTurns = int.MaxValue, maxTurns = 0, total = 0, relics = 0, strikes = 0;
             for (int seed = 1; seed <= 100; seed++)
             {
@@ -648,11 +648,11 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 Assert.IsTrue(g.Over, "seed " + seed + " ended");
                 Assert.AreNotEqual(Ending.None, g.Ending, "seed " + seed + " has an ending");
-                Assert.AreEqual(g.PlayerWon, g.Ending == Ending.OpenHand || g.Ending == Ending.IronRoad || g.Ending == Ending.LongTable, "seed " + seed);
-                if (g.PlayerWon) { Assert.IsTrue(g.BannerFlying, "seed " + seed); Assert.AreEqual(g.Player, g.Owner(g.Spire), "seed " + seed); }
+                Assert.AreEqual(g.PlayerWon, g.Ending == Ending.OpenHand || g.Ending == Ending.IronRoad || g.Ending == Ending.LongTable || g.Ending == Ending.LastMarch, "seed " + seed);
+                if (g.PlayerWon) { Assert.IsTrue(g.BannerFlying || g.Ending == Ending.LastMarch, "seed " + seed); Assert.AreEqual(g.Player, g.Owner(g.Spire), "seed " + seed); }
                 int turns = g.State.Turn;
                 endings[(int)g.Ending]++;
-                if (turns > d.Rules.MaxTurns) timeUps++;
+                if (turns > 150) timeUps++;
                 if (g.ElderEntered) act3++;
                 if (g.HasBeat(StoryBeat.Banner)) banner++;
                 relics += g.Treasures(g.Player);
@@ -661,7 +661,7 @@ namespace AgeOfVillages.Sim.Tests
                 total += turns;
             }
             TestContext.Out.WriteLine("campaign soak: The Open Hand " + endings[(int)Ending.OpenHand] + ", The Iron Road " + endings[(int)Ending.IronRoad]
-                + ", The Long Table " + endings[(int)Ending.LongTable] + ", lost to the Dread " + endings[(int)Ending.Dread] + ", fallen " + endings[(int)Ending.Fallen]
+                + ", The Long Table " + endings[(int)Ending.LongTable] + ", the last march " + endings[(int)Ending.LastMarch] + ", fallen " + endings[(int)Ending.Fallen]
                 + "; reached Act III " + act3 + "; Banner raised " + banner + "; Elder Pact strikes " + strikes + "; relics carried, mean " + relics / 100
                 + "; turns min " + minTurns + ", mean " + total / 100 + ", max " + maxTurns + "; time-ups " + timeUps);
             Assert.Greater(endings[(int)Ending.OpenHand], 0, "some campaigns end with every nation sworn");
@@ -670,7 +670,7 @@ namespace AgeOfVillages.Sim.Tests
             Assert.Greater(strikes, 0, "the Elder Pact strikes outward");
             Assert.GreaterOrEqual(act3, 90, "nearly every campaign reaches Act III");
             Assert.That(total / 100, Is.InRange(15, 100), "a campaign lasts a sensible number of turns");
-            Assert.LessOrEqual(timeUps, 10, "few campaigns run to the turn limit");
+            Assert.LessOrEqual(timeUps, 10, "few campaigns run past 150 turns");
         }
 
         // Overnight (Tools/overnight.sh): CAMPAIGN_SEEDS campaigns a nation, each played beside a copy that is saved and
@@ -738,7 +738,7 @@ namespace AgeOfVillages.Sim.Tests
                 bool reachedLast = false;
                 var ownerBefore = new int[d.Territories.Count];
 
-                for (int turn = 0; !g.Over && turn < d.Rules.MaxTurns + 5; turn++)
+                for (int turn = 0; !g.Over && turn < 150 + 5; turn++)
                 {
                     // PlayTurn resolves the player's attack before EndTurn clears Events and ends after
                     // EndRound has already advanced the turn, so remember the turn and owners before it.
@@ -808,7 +808,7 @@ namespace AgeOfVillages.Sim.Tests
 
                 if (g.State.Winner >= 0) wins[g.State.Winner]++;
                 int turns = g.State.Turn;
-                if (turns > d.Rules.MaxTurns) timeUps++;
+                if (turns > 150) timeUps++;
                 totalTurns += turns;
                 minTurns = turns < minTurns ? turns : minTurns;
                 maxTurns = turns > maxTurns ? turns : maxTurns;

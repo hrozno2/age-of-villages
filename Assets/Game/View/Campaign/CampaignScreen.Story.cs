@@ -176,8 +176,7 @@ namespace AgeOfVillages.View
                 MenuUi.Text(game.Dread + " of " + game.Rules.DreadCap + ", +" + game.DreadRise + " a turn", "campaign-row__value", row, "campaign-banner-dread-value");
                 MenuUi.Text(game.BannerFlying ? "Under the Banner a full Dread cannot end the campaign, but the Pact fights harder the higher it stands."
                     : game.LastMarch ? "The Dread is full, and the road to the Spire lies open. March with whoever came, or keep gathering the rest."
-                    : !game.Strict ? "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there."
-                    : "At " + game.Rules.DreadCap + " with the nations still apart, the campaign is lost. Each nation held by force adds " + game.Rules.DreadPerTaken + " a turn.",
+                    : "At " + game.Rules.DreadCap + " the road to the Spire opens for a last march, with whichever nations have joined you by then. The Pact is at its strongest there. Each nation held by force adds " + game.Rules.DreadPerTaken + " a turn.",
                     "fe-sub", card, "campaign-banner-dread-note");
             }
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "campaign-banner-list" };

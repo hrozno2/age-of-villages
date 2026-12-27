@@ -903,8 +903,8 @@ namespace AgeOfVillages.Sim.Campaign
 
         /// <summary>
         /// Whether this faction has won. With the story on (an Elder Pact in the data): the player wins by taking The
-        /// Black Spire under the Banner; a rival nation by holding every other nation's capital; the Elder Pact only by
-        /// Dread (see CheckEnd). Without it, the old rule: every rival capital, or WinTerritories held (plus the final
+        /// Black Spire under the Banner or on a last march; a rival nation by holding every other nation's capital; the
+        /// Elder Pact never does. Without it, the old rule: every rival capital, or WinTerritories held (plus the final
         /// spine when required).
         /// </summary>
         public bool Wins(int f)
@@ -913,7 +913,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (Story)
             {
                 if (IsElder(f)) return false;
-                if (f == State.Player) return State.Owner[Spire] == f && (BannerFlying || (!Strict && State.ElderEntered));
+                if (f == State.Player) return State.Owner[Spire] == f && (BannerFlying || LastMarch);
                 if (!Strict && State.Factions[State.Player].Alive) return false; // a player still on the map is still in it
                 for (int g = 0; g < FactionCount; g++)
                     if (g != f && !IsElder(g) && State.Owner[Capital(g)] != f) return false;
@@ -932,20 +932,6 @@ namespace AgeOfVillages.Sim.Campaign
             int p = State.Player;
             int winner = -1;
             for (int f = 0; f < FactionCount && winner < 0; f++) if (Wins(f)) winner = f;
-            if (winner < 0 && Story && State.ElderEntered && State.Dread >= Rules.DreadCap && !BannerFlying && Strict)
-            {
-                // The nations were still apart when the Dread was full: the hags' winter takes the map.
-                State.Ending = Ending.Dread;
-                Finish(Elder);
-                return true;
-            }
-            if (winner < 0 && State.Turn > Rules.MaxTurns && Strict)
-            {
-                int best = -1;
-                for (int f = 0; f < FactionCount; f++) if (!IsElder(f) && (best < 0 || Held(f) > Held(best))) best = f;
-                winner = best;
-                if (Story && winner == p) { State.Ending = Ending.Fallen; winner = -1; Finish(-1); return true; } // out of time is not the Banner's win
-            }
             if (winner >= 0)
             {
                 Finish(winner);

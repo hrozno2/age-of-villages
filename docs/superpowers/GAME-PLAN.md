@@ -612,7 +612,7 @@ Settled on 20 December, when you left them to my judgement. Say so if you want o
 |---|---|---|
 | Names | Mother Wrack (hags), Isholt (Glacians) and Saelin Orrow (ancient elves) stay | done |
 | Losing the campaign for good | only on Hard | built, being tested |
-| Attacking the Spire with fewer than three nations | allowed once the Dread is full, with a warning; on Hard it stays closed | built, being tested |
+| Attacking the Spire with fewer than three nations | allowed once the Dread is full, on every difficulty | built, being tested |
 | Colours | each town has its own colour; people sharing a town share it | built, being tested |
 | The hags' homeland | becomes a region of its own in southern Bomyardia | after the living map is in |
 | The Long Winter | four or five battles instead of six to eight | after the Full game is back |

@@ -656,7 +656,7 @@
     "pact": {
       "act": "Act III: One Banner",
       "title": "The Elder Pact",
-      "text": "The hag covens of southern Bomyardia have come to collect. Their city stands finished at the Black Spire, the Glacians they lied to hold the passes for them, and every turn the cold reaches further. That reach is the Dread, and once it is full, talking is over. No nation will take the Spire alone. Bring the other three under one Banner, by their oath or by holding their capitals; the winter does not care which. When the Banner flies, the road to the Spire opens. Their eldest signs her letters Mother Wrack, and calls everybody dear."
+      "text": "The hag covens of southern Bomyardia have come to collect. Their city stands finished at the Black Spire, the Glacians they lied to hold the passes for them, and every turn the cold reaches further. That reach is the Dread, and the fuller it is, the harder they fight. No nation will take the Spire alone. Bring the other three under one Banner, by their oath or by holding their capitals; the winter does not care which. When the Banner flies, the road to the Spire opens. Their eldest signs her letters Mother Wrack, and calls everybody dear."
     },
     "truth": {
       "act": "Act III: One Banner",
@@ -773,8 +773,8 @@
       "twist": "Last month's train came in empty, with an odd knot scratched into its door."
     },
     "t04": {
-      "reason": "The river meadows feed two nations. Fill your stores before the frost comes.",
-      "goal": "Carry in 2500 food before the frost.",
+      "reason": "The river meadows feed two nations. Whoever fills their stores first keeps them.",
+      "goal": "Carry in 2500 food before the other side does.",
       "twist": "Drovers ride in to help you after four minutes.",
       "defendTwist": "Drovers ride in to help the attackers after four minutes."
     },
@@ -800,9 +800,9 @@
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
     "t09": {
-      "reason": "The stone storehouses are full. Hold the landing and they are yours.",
-      "goal": "Hold the three flags. The minutes you hold each one add up; the first side to 50 wins.",
-      "twist": "One hero a side, and three flags to watch."
+      "reason": "The stone storehouses are full. Their guards moved in and will not move out.",
+      "goal": "Bring down three enemy towers.",
+      "twist": "The storehouse doors are barred from the outside. Nobody will say what for."
     },
     "t10": {
       "reason": "The guild ships turn at the great wheel. Take the wheel and you take the channel.",
@@ -821,7 +821,7 @@
     },
     "t13": {
       "reason": "Your ship is holed, and this is the last safe beach before the long crossing.",
-      "goal": "Carry in 3200 wood to mend the ship.",
+      "goal": "Carry in 3200 wood to mend the ship before the other side takes it for their own.",
       "twist": "A wrecked crew joins you after five minutes.",
       "defendTwist": "A wrecked crew joins the attackers after five minutes."
     },
@@ -847,19 +847,19 @@
       "twist": "The payroll is lying in the open. Both towns start with 300 more gold."
     },
     "t18": {
-      "reason": "A flying beast keeps the quiet towns away from their own wells.",
-      "goal": "Bring down the great beast before the other side does.",
-      "twist": "Snow keeps falling, and the beast sleeps deep between the trails."
+      "reason": "The wells of Loshia never freeze, and the town that keeps them wants no visitors.",
+      "goal": "Break the town hall.",
+      "twist": "Snow keeps falling, and no help comes to either side."
     },
     "t19": {
       "reason": "In Boria, a claim is settled the old way.",
-      "goal": "Win the duel: be first to bring down the enemy hero three times.",
-      "twist": "One road and one hero a side. There is no way round."
+      "goal": "Bring down eight enemy heroes before they bring down eight of yours.",
+      "twist": "Nobody sends help to Boria. What you bring is what you have."
     },
     "t20": {
-      "reason": "The isle has one owner, and it has claws.",
-      "goal": "Bring down the great beast before the other side does.",
-      "twist": "Twisters cross the isle. Hunt between them."
+      "reason": "Somebody built towers on a rock where nobody lives, and somebody still mans them.",
+      "goal": "Bring down three enemy towers.",
+      "twist": "Twisters cross the isle. March between them."
     },
     "t21": {
       "reason": "Survey pegs stand in the shingle. Another expedition found them too.",
@@ -936,16 +936,16 @@
     "stock": "Fill the stores",
     "heroes": "Beat their heroes",
     "points": "Hold the flags",
-    "beast": "Hunt the beast"
+    "drive": "Drive them back"
   },
   "battleDefend": {
-    "title": "Hold out",
-    "goal": "Keep your town hall standing until the attackers give up."
+    "title": "Drive them back",
+    "goal": "Bring down two of the attackers' towers, then reach the edge of their town, and they go home. Your town hall must stand."
   },
   "difficulties": {
     "easy": {
       "name": "Easy",
-      "text": "For the story. Slower enemies, more time, and help after a lost battle."
+      "text": "For the story. Slower enemies, and help after a lost battle."
     },
     "normal": {
       "name": "Normal",
@@ -953,7 +953,7 @@
     },
     "hard": {
       "name": "Hard",
-      "text": "Strong enemies, less time, no help. If the Dread fills or your last land falls, the campaign is lost."
+      "text": "Strong enemies and no help. If your last land falls, the campaign is lost."
     }
   },
   "leaders": {
@@ -965,8 +965,7 @@
         "hold": "Dig in. We said we would stay, so we stay.",
         "stock": "Bring it in by the cart. Count it twice.",
         "heroes": "They have good shots. Ours are better rested.",
-        "points": "Stand on the flag and do not step off it.",
-        "beast": "It has eaten two surveyors. That is enough."
+        "points": "Stand on the flag and do not step off it."
       },
       "foe": {
         "hall": "This hall has stood through worse than you.",
@@ -974,8 +973,7 @@
         "hold": "Come out by daylight. After that the law comes in.",
         "stock": "Our people work for themselves. Watch them outwork you.",
         "heroes": "Send your best. I will write their names down.",
-        "points": "That flag is ours by law.",
-        "beast": "Leave the beast to people who live here."
+        "points": "That flag is ours by law."
       }
     },
     "saints": {
@@ -986,8 +984,7 @@
         "hold": "Keep the lamps lit and the wheels turning. We hold.",
         "stock": "More parts, please. I have an idea.",
         "heroes": "Aim for the ones with the good coats. They are in charge.",
-        "points": "Three flags, three switches. Turn them all on.",
-        "beast": "Big, angry, and probably not a machine. A pity."
+        "points": "Three flags, three switches. Turn them all on."
       },
       "foe": {
         "hall": "Mind the floor. Some of it is not finished.",
@@ -995,8 +992,7 @@
         "hold": "Open the door, child. We have only come to mend things.",
         "stock": "You carry like someone with no wheels.",
         "heroes": "My heroes have springs in their boots. Real ones.",
-        "points": "Oh, that flag is wired. Did I not say?",
-        "beast": "Please do not shoot it. I am drawing it."
+        "points": "Oh, that flag is wired. Did I not say?"
       }
     },
     "kin": {
@@ -1007,8 +1003,7 @@
         "hold": "Circle up. Nobody gets through to the little ones.",
         "stock": "Fill the wagons. A hungry camp is a sad camp.",
         "heroes": "Stay close to your cousin and shoot what your cousin shoots.",
-        "points": "Plant the flag and dance round it.",
-        "beast": "Grandfather said it was bigger. Grandfather lied a lot."
+        "points": "Plant the flag and dance round it."
       },
       "foe": {
         "hall": "You came without knocking. My mother would be ashamed of you.",
@@ -1016,8 +1011,7 @@
         "hold": "Nice walls. We'll be outside till you get thirsty.",
         "stock": "We have more hands than you, and they all like each other.",
         "heroes": "My riders against yours? Oh, I like you.",
-        "points": "That flag is holding up our washing.",
-        "beast": "Shoo. That beast is a neighbour."
+        "points": "That flag is holding up our washing."
       }
     },
     "dominion": {
@@ -1028,8 +1022,7 @@
         "hold": "Hold. Every minute here is worth money somewhere else.",
         "stock": "Deliver the goods on time, in full, and quietly.",
         "heroes": "Remove their best people. It is the cheapest way.",
-        "points": "Own the flags and you own the road. I like owning roads.",
-        "beast": "A dead beast has no owner. Until we own it."
+        "points": "Own the flags and you own the road. I like owning roads."
       },
       "foe": {
         "hall": "You are standing on an investment.",
@@ -1037,8 +1030,7 @@
         "hold": "I can afford to wait. Can you?",
         "stock": "You gather. I hire people who gather.",
         "heroes": "Every hero has a price. Yours was low.",
-        "points": "That flag is leased to me for ninety years.",
-        "beast": "I had a buyer for that animal."
+        "points": "That flag is leased to me for ninety years."
       }
     },
     "hags": {
@@ -1051,8 +1043,7 @@
         "hold": "Stay as long as you like. Stay for ever.",
         "stock": "Fill your carts, dear. You will not be taking them home.",
         "heroes": "Such brave heroes. I shall keep their hats.",
-        "points": "A flag! We had flags once. The moss took them.",
-        "beast": "My pet is hungry, and you did come all this way."
+        "points": "A flag! We had flags once. The moss took them."
       }
     },
     "glacians": {
@@ -1066,8 +1057,7 @@
         "hold": "We were warned about your fires. We have come to put them out.",
         "stock": "Take what you can carry. You will not carry it far.",
         "heroes": "I do not hate you. I was told what you are.",
-        "points": "That is our ground. It knows our feet.",
-        "beast": "Even the beasts here fear fire."
+        "points": "That is our ground. It knows our feet."
       }
     },
     "elves": {

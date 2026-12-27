@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace AgeOfVillages.Sim.Tests
 {
-    // The campaign's own battles: each has its goal, limit and twist; the difficulty; what a lost battle costs.
+    // The campaign's own battles: each has its goal and twist; the difficulty; what a lost battle costs.
     public class CampaignBattleTests
     {
         static CampaignDefs Defs() { return CampaignDefs.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign.json")); }
@@ -52,7 +52,9 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(Stream.On(m.State), id + " plays the core game");
                 if (def.Goal == MissionGoal.Towers) Assert.LessOrEqual(def.Count, m.State.Mission.StartTowers[1], id + " asks for more towers than the map has");
                 if (def.Goal == MissionGoal.Points) Assert.Greater(m.State.Points.Length, 0, id + " has flags");
-                if (def.Goal == MissionGoal.Beast) Assert.Greater(m.State.Lane.Camps.Length, 0, id + " has camps");
+                Assert.Greater(m.State.Map.Lanes.Length, 0, id + " is on a map with trails, so High Noon and the Death March come");
+                Assert.AreEqual(id == "t02" || id == "t26" || id == "t28" || id == "t31", b.Mission.Limit > 0, id + ": only outlasting a night, a storm, the ships or the Glacians has a clock");
+                Assert.AreEqual(def.Goal == MissionGoal.Hold, b.Mission.Limit > 0, id);
                 StringAssert.Contains("\"" + id + "\": {\n", words, id + " has words");
             }
             foreach (var dif in d.Difficulties)
@@ -63,16 +65,18 @@ namespace AgeOfVillages.Sim.Tests
 
         [Test] public void AMissionIsTheSameAfterWritingAndReading()
         {
-            string line = "goal:stock;side:1;count:1200;limit:16000;race:1;stock:gold;towers1:60;troops:1,2400,1200,sparker,1,80,-1";
+            string line = "goal:stock;side:1;count:1200;limit:0;race:1;stock:gold;towers1:60;troops:1,2400,1200,sparker,1,80,-1";
             Assert.AreEqual(line, BattleMission.Parse(line).ToString());
             Assert.IsNull(BattleMission.Parse(null));
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:dance"));
             Assert.Throws<System.FormatException>(() => BattleMission.Parse("goal:hold;side:0"));
             Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:rounds;side:0;count:2;limit:16000;race:1").Goal, "a battle saved with the old game's goal still opens");
             Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:relics;side:0;count:2;limit:16000;race:1").Goal, "and one saved with the relics to bring home");
+            Assert.AreEqual(MissionGoal.Hall, BattleMission.Parse("goal:beast;side:0;count:1;limit:16000;race:1").Goal, "and one saved with a great beast");
+            Assert.AreEqual(0, BattleMission.Parse("goal:towers;side:0;count:2;limit:16000").Limit, "an attack saved with a clock has none now");
         }
 
-        [Test] public void EnoughTowersWinAndTooLittleTimeLoses()
+        [Test] public void EnoughTowersWinAndNoClockEndsAnAttack()
         {
             var s = Session("goal:towers;side:0;count:2;limit:300");
             Fell(s.Match, 1, 2);
@@ -80,9 +84,29 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(MissionEnd.GoalMet, s.Match.State.Mission.End);
             s = Session("goal:towers;side:0;count:2;limit:300");
             Fell(s.Match, 1, 1);
-            Assert.AreEqual(Winner.Player1, Run(s, 310));
-            Assert.AreEqual(MissionEnd.TimeUp, s.Match.State.Mission.End);
-            Assert.AreEqual(300, s.Match.State.Tick);
+            Assert.AreEqual(Winner.None, Run(s, 310));
+        }
+
+        [Test] public void ADefenceIsWonByTwoTowersAndReachingTheirTown()
+        {
+            // Player 1 defends. A soldier of its own set down at a place, after so many of the attackers' towers fell.
+            MatchSession Drive(int towers, int at)
+            {
+                var s = Session("goal:drive;side:1;count:2;limit:0;troops:1,1,0,deputy,1,100,0");
+                Run(s, 2);
+                Fell(s.Match, 0, towers);
+                var u = s.Match.State.Units.Find(x => x.Owner == 1 && !x.IsHero);
+                Assert.IsNotNull(u);
+                var hall = Defence.HallCentre(s.Match.State, s.Match.Defs, at);
+                u.Pos = new Vec2i(hall.X + 4 * Geo.Tile, hall.Y);
+                Run(s, 2);
+                return s;
+            }
+            Assert.AreEqual(Winner.None, Drive(1, 0).Match.State.Winner, "one tower is not enough");
+            Assert.AreEqual(Winner.None, Drive(2, 1).Match.State.Winner, "nor are two with nobody at their town");
+            var won = Drive(2, 0);
+            Assert.AreEqual(Winner.Player1, won.Match.State.Winner);
+            Assert.AreEqual(MissionEnd.GoalMet, won.Match.State.Mission.End);
         }
 
         [Test] public void HoldingOutWinsAtTheLimitAndAFallenHallStillLoses()
@@ -180,13 +204,13 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void TheDifficultyChangesTheBattleAndIsSaved()
         {
             var d = Defs();
-            int t08 = d.Territory("t08"), t32 = d.Territory("t32");
+            int t02 = d.Territory("t02"), t08 = d.Territory("t08"), t32 = d.Territory("t32");
             BattleSetup Make(string dif, int t) { var g = CampaignGame.New(d, 3, "compact", dif); return g.MakeBattle(g.Player, t, 7, -1, -1); }
             Assert.AreEqual("easy", Make("easy", t08).BotLevel);
             Assert.AreEqual("easy", Make("easy", t32).BotLevel);
             Assert.AreEqual("hard", Make("hard", t32).BotLevel);
-            Assert.Greater(Make("easy", t08).Mission.Limit, Make("normal", t08).Mission.Limit);
-            Assert.Less(Make("hard", t08).Mission.Limit, Make("normal", t08).Mission.Limit);
+            Assert.Less(Make("easy", t02).Mission.Limit, Make("normal", t02).Mission.Limit);
+            Assert.Greater(Make("hard", t02).Mission.Limit, Make("normal", t02).Mission.Limit);
             Assert.Greater(Make("hard", t32).EnemyBonus.StartGold, Make("normal", t32).EnemyBonus.StartGold);
 
             var game = CampaignGame.New(d, 3, "compact", "hard");
@@ -240,7 +264,7 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
-        [Test] public void AFullDreadOpensALastMarchUnlessStrict()
+        [Test] public void AFullDreadOpensALastMarchOnEveryDifficulty()
         {
             foreach (string dif in new[] { "normal", "hard" })
             {
@@ -248,9 +272,9 @@ namespace AgeOfVillages.Sim.Tests
                 var g = CampaignGame.New(d, 3, "compact", dif);
                 g.State.ElderEntered = true;
                 g.State.Dread = d.Rules.DreadCap;
-                Assert.AreEqual(dif == "normal", g.LastMarch, dif);
+                Assert.IsTrue(g.LastMarch, dif);
                 g.EndTurn();
-                Assert.AreEqual(dif == "hard", g.Over, dif);
+                Assert.IsFalse(g.Over, dif);
             }
         }
 
@@ -350,7 +374,7 @@ namespace AgeOfVillages.Sim.Tests
             var b = g.MakeBattle(p, t, seed, -1, -1);
             var s = b.ToSession(TestWorld.LoadDefs());
             s.BotPlaysHuman = played;
-            Run(s, 24100);
+            Run(s, 60000);
             var st = s.Match.State;
             line = id + " " + difficulty + (played ? " played " : " idle ") + seed + " " + b.Layout + " " + b.Mission.Goal + " " + st.Winner + " tick " + st.Tick + " " + st.Mission.End
                 + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;
@@ -396,7 +420,7 @@ namespace AgeOfVillages.Sim.Tests
                 }
                 var s = b.ToSession(TestWorld.LoadDefs());
                 s.BotPlaysHuman = true;
-                Run(s, 24100);
+                Run(s, 60000);
                 var st = s.Match.State;
                 string line = id + (attack ? " attack " : " defend ") + b.Layout + " " + b.Mission.Goal + " " + st.Winner + " tick " + st.Tick + " " + st.Mission.End
                     + " progress " + BattleMissions.Progress(st, s.Match.Defs, 0) + ":" + BattleMissions.Progress(st, s.Match.Defs, 1) + " of " + b.Mission.Count;

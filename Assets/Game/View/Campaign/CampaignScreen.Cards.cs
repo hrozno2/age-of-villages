@@ -105,7 +105,7 @@ namespace AgeOfVillages.View
             MenuUi.Text("Goal: " + CampaignGoal.Goal(b), "fe-faction__bonus", card, "campaign-battle-goal");
             string twist = !b.PlayerAttacks && words.DefendTwist.Length > 0 ? words.DefendTwist : words.Twist;
             if (twist.Length > 0) MenuUi.Text("Here: " + twist, "fe-body", card, "campaign-battle-twist");
-            string goal = b.Mission.Goal.ToString().ToLowerInvariant();
+            string goal = b.Mission.Goal == Sim.MissionGoal.Drive ? "hold" : b.Mission.Goal.ToString().ToLowerInvariant(); // the leaders' lines for a defence
             // The one across the field speaks; with nobody there to speak, the player's own leader does.
             int foe = b.PlayerAttacks ? b.Defender : b.Attacker;
             string who = foe < 0 ? (b.EnemyRace == "glacian" ? "glacians" : defs.Factions[game.Player].Id)

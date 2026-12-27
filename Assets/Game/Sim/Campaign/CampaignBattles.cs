@@ -12,9 +12,9 @@ namespace AgeOfVillages.Sim.Campaign
     }
 
     /// <summary>
-    /// What makes one territory's battle its own: the attacker's goal, how long it has, the people who hold it, troops that come and towers already battered. From campaign.json's "battles"; the words
+    /// What makes one territory's battle its own: the attacker's goal, the people who hold it, troops that come and towers already battered. From campaign.json's "battles"; the words
     /// (why, what, the twist) are campaign-text.json's, under the same territory id. Defending a territory is always
-    /// "hold until the attackers give up", on the same ground with the same twist.
+    /// "drive the attackers back" (<see cref="MissionGoal.Drive"/>), on the same ground with the same twist.
     /// </summary>
     public sealed class BattleDef
     {
@@ -23,8 +23,6 @@ namespace AgeOfVillages.Sim.Campaign
         public int Tier = 1;
         public MissionGoal Goal;
         public int Count = 1, Limit;
-        /// <summary>Ticks a defender must hold (0: the rules' DefendTicks).</summary>
-        public int Defend;
         public bool Race;
         public Resource Stock = Resource.Wood;
         /// <summary>The race that holds the place while no nation does, or empty (humans).</summary>
@@ -38,7 +36,7 @@ namespace AgeOfVillages.Sim.Campaign
             var b = new BattleDef
             {
                 Territory = n.StringOr("territory", ""), Tier = n.IntOr("tier", 1), Goal = BattleMission.GoalOf(n.StringOr("goal", "hall")),
-                Count = n.IntOr("count", 1), Limit = n.IntOr("limit", 0), Defend = n.IntOr("defend", 0), Race = n.BoolOr("race", false),
+                Count = n.IntOr("count", 1), Limit = n.IntOr("limit", 0), Race = n.BoolOr("race", false),
                 Stock = BattleMission.StockOf(n.StringOr("stock", "wood")), Keepers = n.StringOr("keepers", ""),
                 AttackerTowers = n.IntOr("attackerTowers", 0), DefenderTowers = n.IntOr("defenderTowers", 0),
             };
@@ -67,11 +65,11 @@ namespace AgeOfVillages.Sim.Campaign
         public int[] EnemyGold = new int[0], EnemyWave = new int[0];
         /// <summary>Strength the enemy gets (or, below 0, lacks) in a battle settled by the book.</summary>
         public int Strength;
-        /// <summary>Percent on the player's time limits, on the numbers of troops the battle sends the enemy, and on the Dread's rise.</summary>
-        public int TimePercent = 100, TroopsPercent = 100, DreadPercent = 100;
+        /// <summary>Percent on how long the player must hold where the goal is to outlast something, on the numbers of troops the battle sends the enemy, and on the Dread's rise.</summary>
+        public int HoldPercent = 100, TroopsPercent = 100, DreadPercent = 100;
         /// <summary>After a lost attack, what each earlier try there adds to the next one, for at most HelpTries of them.</summary>
         public int HelpGold, HelpWave, HelpTries;
-        /// <summary>The old hard ending: the last region can fall and a full Dread without the Banner loses the campaign.</summary>
+        /// <summary>The hard ending: the player's last region can fall, and with it the campaign.</summary>
         public bool Strict;
 
         internal static DifficultyDef From(JsonNode n)
@@ -79,7 +77,7 @@ namespace AgeOfVillages.Sim.Campaign
             var d = new DifficultyDef
             {
                 Id = n.StringOr("id", ""), Levels = n.Strings("levels"), EnemyGold = IntsOf(n, "enemyGold"), EnemyWave = IntsOf(n, "enemyWave"),
-                Strength = n.IntOr("strength", 0), TimePercent = n.IntOr("timePercent", 100), TroopsPercent = n.IntOr("troopsPercent", 100),
+                Strength = n.IntOr("strength", 0), HoldPercent = n.IntOr("holdPercent", 100), TroopsPercent = n.IntOr("troopsPercent", 100),
                 DreadPercent = n.IntOr("dreadPercent", 100), HelpGold = n.IntOr("helpGold", 0), HelpWave = n.IntOr("helpWave", 0),
                 HelpTries = n.IntOr("helpTries", 0), Strict = n.BoolOr("strict", false),
             };
@@ -105,7 +103,7 @@ namespace AgeOfVillages.Sim.Campaign
             get { return State.Difficulty >= 0 && State.Difficulty < Defs.Difficulties.Count ? Defs.Difficulties[State.Difficulty] : null; }
         }
 
-        /// <summary>Whether a campaign can be lost for good (the last region, or the Dread); see <see cref="DifficultyDef.Strict"/>.</summary>
+        /// <summary>Whether a campaign can be lost for good (the last region); see <see cref="DifficultyDef.Strict"/>.</summary>
         public bool Strict { get { var f = Difficulty; return f == null || f.Strict; } }
 
         /// <summary>How often the player has lost an attack on this territory since it was last won.</summary>
@@ -150,18 +148,15 @@ namespace AgeOfVillages.Sim.Campaign
             if (b.PlayerAttacks && b.Defender < 0) b.EnemyRace = def.Keepers;
             else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : HasBeat(StoryBeat.Truth) && Defs.Factions[Elder].LateRace.Length > 0 ? Defs.Factions[Elder].LateRace : Defs.Factions[Elder].Race;
 
-            int time = dif != null ? dif.TimePercent : 100;
             var m = new BattleMission { TowerPercent = new[] { def.AttackerTowers, def.DefenderTowers } };
             if (b.PlayerAttacks || !playerIn)
             {
                 m.Goal = def.Goal; m.Side = 0; m.Count = def.Count; m.Race = def.Race; m.Stock = def.Stock;
-                // More time helps the player except where the goal is to outlast it.
-                m.Limit = def.Goal == MissionGoal.Hold ? Percent(def.Limit, 200 - time) : Percent(def.Limit, time);
+                m.Limit = dif != null ? Percent(def.Limit, dif.HoldPercent) : def.Limit;
             }
             else
             {
-                m.Goal = MissionGoal.Hold; m.Side = 1;
-                m.Limit = Percent(def.Defend > 0 ? def.Defend : Rules.DefendTicks, 200 - time);
+                m.Goal = MissionGoal.Drive; m.Side = 1; m.Count = Rules.DefendTowers;
             }
             foreach (var t in def.Troops)
             {
@@ -208,6 +203,6 @@ namespace AgeOfVillages.Sim.Campaign
         }
 
         /// <summary>The Dread is full and the nations are still apart: the road to the Spire lies open for a last march.</summary>
-        public bool LastMarch { get { return Story && !Strict && State.ElderEntered && State.Dread >= Rules.DreadCap && !BannerFlying; } }
+        public bool LastMarch { get { return Story && State.ElderEntered && State.Dread >= Rules.DreadCap && !BannerFlying; } }
     }
 }

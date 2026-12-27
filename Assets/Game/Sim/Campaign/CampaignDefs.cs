@@ -161,8 +161,6 @@ namespace AgeOfVillages.Sim.Campaign
         public int StartGold = 200, StartFood = 100, BaseGold = 20, BaseFood = 10;
         /// <summary>Win by holding this many territories (or every rival capital).</summary>
         public int WinTerritories = 18;
-        /// <summary>A campaign still running after this many turns ends with the biggest holder as the winner.</summary>
-        public int MaxTurns = 150;
         public int AttackFood = 30, AttackGold = 0;
         /// <summary>Extra food an attack costs for each territory the attacker holds (0: the flat AttackFood).</summary>
         public int AttackFoodPerTerritory = 0;
@@ -211,8 +209,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The Elder Pact's turn: chance to strike (plus ElderStrikePerDread percent of the Dread), the least
         /// chance to win it strikes at (tenths of a percent), chance to raise a fort, the fort its lands start with.</summary>
         public int ElderStrikeChance = 30, ElderStrikePerDread = 40, ElderMinChance = 300, ElderFortifyChance = 35, ElderStartFort = 1;
-        /// <summary>Ticks a defender holds a battle before the attackers give up.</summary>
-        public int DefendTicks = 12000;
+        /// <summary>How many of the attackers' lane towers a defender brings down before reaching their town sends them home.</summary>
+        public int DefendTowers = 2;
         /// <summary>A lost battle's price: gold (at most what there is) and, in Act III, Dread; and the percent of the gold the
         /// winner takes when the player's last region would have fallen.</summary>
         public int LossGold = 40, LossDread = 2, LastStandToll = 50;

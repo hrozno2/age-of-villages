@@ -7,14 +7,14 @@ namespace AgeOfVillages.Sim
 {
     /// <summary>
     /// What a campaign battle asks for. Hall: break the enemy hall (the ordinary match). Towers: bring down Count of the
-    /// enemy's lane towers. Hold: still stand at the limit. Stock: carry in Count of a resource. Heroes: fell enemy heroes
-    /// Count times. Points: hold the capture points for Count ticks, added up over the points. Beast: bring down the great
-    /// camp beast Count times.
+    /// enemy's lane towers. Hold: still stand at the limit (the only goal with a clock). Stock: carry in Count of a resource. Heroes: fell enemy heroes
+    /// Count times. Points: hold the capture points for Count ticks, added up over the points. Drive: how a defence is won, bring down
+    /// Count of the attackers' lane towers and then set foot in their town.
     /// </summary>
-    public enum MissionGoal : byte { Hall, Towers, Hold, Stock, Heroes, Points, Beast }
+    public enum MissionGoal : byte { Hall, Towers, Hold, Stock, Heroes, Points, Drive }
 
     /// <summary>Why a mission ended the match; None when the hall fell (or a side resigned) as in any match.</summary>
-    public enum MissionEnd : byte { None, GoalMet, RivalFirst, TimeUp }
+    public enum MissionEnd : byte { None, GoalMet, RivalFirst }
 
     /// <summary>Troops that join a side at its hall at set times, beyond what its town trains.</summary>
     public sealed class MissionTroops
@@ -41,7 +41,7 @@ namespace AgeOfVillages.Sim
         /// <summary>The player the goal belongs to; the other wins when it fails.</summary>
         public int Side;
         public int Count = 1;
-        /// <summary>The tick the battle ends at the latest; 0: the match's own sundown.</summary>
+        /// <summary>Hold only: the tick it is won at. Every other goal has 0, no clock.</summary>
         public int Limit;
         /// <summary>Whether the other side can win by reaching the same goal first.</summary>
         public bool Race;
@@ -97,14 +97,15 @@ namespace AgeOfVillages.Sim
             }
             if (m.Side < 0 || m.Side > 1 || m.Count < 0 || m.Limit < 0) throw new FormatException("battle mission: " + text);
             foreach (var t in m.Troops) if (t.Player < 0 || t.Player > 1 || t.At < 1 || t.Every < 0) throw new FormatException("battle mission: " + text);
-            if (m.Goal == MissionGoal.Hold && m.Limit == 0) throw new FormatException("battle mission: hold without a limit");
+            if (m.Goal != MissionGoal.Hold) m.Limit = 0; // a battle saved when attacks still had a clock
+            else if (m.Limit == 0) throw new FormatException("battle mission: hold without a limit");
             return m;
         }
 
         public static MissionGoal GoalOf(string id)
         {
-            if (id == "rounds" || id == "relics") return MissionGoal.Hall; // an older save: the map objectives and the relics are gone, the enemy hall decides
-            for (int i = 0; i <= (int)MissionGoal.Beast; i++)
+            if (id == "rounds" || id == "relics" || id == "beast") return MissionGoal.Hall; // an older save: the map objectives, the relics and the great beasts are gone, the enemy hall decides
+            for (int i = 0; i <= (int)MissionGoal.Drive; i++)
                 if (((MissionGoal)i).ToString().ToLowerInvariant() == id) return (MissionGoal)i;
             throw new FormatException("battle mission: unknown goal " + id);
         }
@@ -170,6 +171,7 @@ namespace AgeOfVillages.Sim
             switch (m.Goal)
             {
                 case MissionGoal.Towers:
+                case MissionGoal.Drive:
                 {
                     int rival = Sides.Rival(s, player), standing = 0;
                     foreach (var b in s.Buildings) if (b.Owner == rival && b.Hp > 0 && Tower(d, b)) standing++;
@@ -182,7 +184,6 @@ namespace AgeOfVillages.Sim
                 }
                 case MissionGoal.Heroes: return s.Mission.HeroesFelled[player];
                 case MissionGoal.Points: return s.Mission.PointTicks[player];
-                case MissionGoal.Beast: return s.Lane != null && s.Lane.BossKills != null ? s.Lane.BossKills[player] : 0;
                 default: return 0;
             }
         }
@@ -216,13 +217,16 @@ namespace AgeOfVillages.Sim
             int side = m.Side, other = Sides.Rival(s, side);
             bool counted = m.Goal != MissionGoal.Hall && m.Goal != MissionGoal.Hold;
             int mine = counted ? Progress(s, d, side) : 0, theirs = counted && m.Race ? Progress(s, d, other) : 0;
-            if (counted && mine >= m.Count && mine >= theirs) End(s, side, MissionEnd.GoalMet);
+            if (counted && mine >= m.Count && mine >= theirs && (m.Goal != MissionGoal.Drive || InTown(s, d, side, other))) End(s, side, MissionEnd.GoalMet);
             else if (counted && m.Race && theirs >= m.Count) End(s, other, MissionEnd.RivalFirst);
-            else if (m.Limit > 0 && now >= m.Limit)
-            {
-                if (m.Goal == MissionGoal.Hold) End(s, side, MissionEnd.GoalMet);
-                else End(s, m.Race && mine > theirs ? side : other, MissionEnd.TimeUp);
-            }
+            else if (m.Goal == MissionGoal.Hold && now >= m.Limit) End(s, side, MissionEnd.GoalMet);
+        }
+
+        // Whether a living soldier or hero of the player stands on the rival town's land.
+        static bool InTown(MatchState s, GameDefs d, int player, int rival)
+        {
+            foreach (var u in s.Units) if (u.Owner == player && u.Hp > 0 && Defence.InZone(s, d, rival, u.Pos)) return true;
+            return false;
         }
 
         static void End(MatchState s, int winner, MissionEnd how)

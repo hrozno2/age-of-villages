@@ -364,18 +364,17 @@ namespace AgeOfVillages.Sim
         }
 
         // Fit for the boss: within bossCallRange of it, at bossHpPercent hp (or already on it), and, unless it roams,
-        // its own lane quiet (lane need below rotateMinNeedLaner). A battle fought for the beast: any healthy hero goes, from anywhere.
+        // its own lane quiet (lane need below rotateMinNeedLaner).
         static bool BossFit(MatchState s, GameDefs d, HeroState h, Unit hero, TeamHero t, int boss)
         {
             var r = d.lane;
             var at = Centre(s, boss);
             long dist = Geo.DistSq(hero.Pos, at), range = r.bossCallRange;
-            bool hunt = BattleMissions.On(s) && s.Mission.Spec.Goal == MissionGoal.Beast;
-            if (dist > range * range && !hunt) return false;
+            if (dist > range * range) return false;
             long leash = r.campLeash * 2L;
             bool onIt = h.Mode == HeroMode.Jungle && dist <= leash * leash;
             if (!onIt && (long)hero.Hp * 100 < (long)r.bossHpPercent * hero.MaxHp) return false;
-            if (hunt || (t != null && t.Roams)) return true;
+            if (t != null && t.Roams) return true;
             int quiet = d.team == null ? 0 : d.team.rotateMinNeedLaner;
             return onIt || TeamSystem.LaneNeed(s, h.Owner, h.Lane) < quiet;
         }

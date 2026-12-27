@@ -21,9 +21,8 @@ namespace AgeOfVillages.View
             if (b == null || b.Mission == null) return "";
             var text = CampaignText.Load();
             string goal = b.PlayerAttacks ? text.Battle(b.TerritoryId).Goal : text.DefendGoal;
-            int limit = b.Mission.Limit; // the difficulty may have stretched or cut it, so the number is never in the text
-            if (limit <= 0) return goal;
-            return goal + (b.Mission.Goal == MissionGoal.Hold ? " Hold for " : " You have ") + Minutes(limit) + " minutes.";
+            // The difficulty may have stretched or cut the clock, so the number is never in the text.
+            return b.Mission.Goal == MissionGoal.Hold ? goal + " Hold for " + Minutes(b.Mission.Limit) + " minutes." : goal;
         }
 
         static int Minutes(int ticks) { return Mathf.RoundToInt(ticks * MatchRunner.TickSeconds / 60f); }
@@ -39,6 +38,7 @@ namespace AgeOfVillages.View
             {
                 int human = runner.HumanPlayer, me = BattleMissions.Progress(s, runner.Match.Defs, human), them = BattleMissions.Progress(s, runner.Match.Defs, 1 - human);
                 if (m.Goal == MissionGoal.Points) line = "You " + me * 100 / Mathf.Max(1, m.Count) + "%, they " + them * 100 / Mathf.Max(1, m.Count) + "%";
+                else if (m.Goal == MissionGoal.Drive && (m.Side == human ? me : them) >= m.Count) line = m.Side == human ? "Their towers are down. Now reach the edge of their town" : "Your towers are down. Keep them out of your town";
                 else line = (m.Side == human || m.Race ? "You " + me : "They " + them) + " of " + m.Count + (m.Race ? ", they " + them : "");
             }
             int left = BattleMissions.TicksLeft(s);
@@ -61,7 +61,7 @@ namespace AgeOfVillages.View
                 seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false;
                 return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b);
             }
-            bool counted = m.Goal == MissionGoal.Towers || m.Goal == MissionGoal.Heroes || m.Goal == MissionGoal.Beast;
+            bool counted = m.Goal == MissionGoal.Towers || m.Goal == MissionGoal.Heroes || m.Goal == MissionGoal.Drive;
             bool moved = counted && ((me != mine && (m.Race || m.Side == human)) || (them != theirs && (m.Race || m.Side != human)));
             mine = me; theirs = them;
             if (moved) return "Goal: " + Standing(runner);
@@ -82,8 +82,8 @@ namespace AgeOfVillages.View
             var m = s.Mission.Spec;
             if (m == null || s.Mission.End == MissionEnd.None) return null;
             bool won = Sides.Won(s, human);
-            if (m.Goal == MissionGoal.Hold) return won ? "You held out. The attackers have given up." : "They held out, and the day is theirs.";
-            if (s.Mission.End == MissionEnd.TimeUp) return won ? "Time is up, and you were ahead." : "Time is up.";
+            if (m.Goal == MissionGoal.Hold) return won ? "You held out." : "They held out, and the day is theirs.";
+            if (m.Goal == MissionGoal.Drive) return won ? "You drove them back to their own town, and they have gone home." : "They drove you back to your own town.";
             return won ? "You reached the goal." : "The other side reached the goal first.";
         }
     }

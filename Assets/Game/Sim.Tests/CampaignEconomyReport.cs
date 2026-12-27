@@ -227,15 +227,15 @@ namespace AgeOfVillages.Sim.Tests
             var g = CampaignGame.New(d, seed, d.Factions[faction].Id);
             var r = new Run { Faction = faction };
             _streak = 0; _spentBefore = 0;
-            int guard = 0, limit = (d.Rules.MaxTurns + 5) * 4;
-            while (!g.Over && g.State.Turn <= d.Rules.MaxTurns + 5 && guard++ < limit)
+            int guard = 0, limit = (150 + 5) * 4;
+            while (!g.Over && g.State.Turn <= 150 + 5 && guard++ < limit)
             {
                 if (auto) AutoTurn(g, r); else SimpleTurn(g, r);
             }
             r.Turns = g.State.Turn;
             r.Winner = g.State.Winner;
             r.Won = g.PlayerWon;
-            r.TimeUp = r.Turns > d.Rules.MaxTurns;
+            r.TimeUp = r.Turns > 150;
             r.Eliminated = !g.Alive(g.Player);
             int last = g.SpineTerritory(g.MaxSpine);
             r.FinalSpine = last >= 0 && g.IsDiscovered(last);
