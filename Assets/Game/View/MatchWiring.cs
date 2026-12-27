@@ -82,7 +82,7 @@ namespace AgeOfVillages.View
             return setup == null ? (OldGame ? null : Stream.Id) : AgeOfVillages.Sim.HouseRules.Canonical(defs, setup.HouseRules);
         }
 
-        /// <summary>The bot level for a new match, or null for today's bot.</summary>
+        /// <summary>The bot level for a new match, or null (the plain bot) where nobody set one up.</summary>
         public static string BotLevel()
         {
             var setup = SkirmishSetup.Last;
@@ -91,7 +91,7 @@ namespace AgeOfVillages.View
             {
                 case Difficulty.Tenderfoot: return BotLevels.Easy;
                 case Difficulty.Hardcase: return BotLevels.Hard;
-                default: return null;
+                default: return BotLevels.Normal;
             }
         }
 

@@ -246,6 +246,8 @@ namespace AgeOfVillages.Sim.Campaign
         public string SaveDifficulty = "normal";
         /// <summary>A rival's announced march is shown only when it is at least this likely, in percent.</summary>
         public int IntentMinChance = 15;
+        /// <summary>A battle plays below its land's own tier until the player holds this many regions for each tier: the campaign starts easy and climbs slowly.</summary>
+        public int LandsPerTier = 5;
         /// <summary>The hags' blight (CampaignBlight.cs), in points a round: in the Elder Pact's own land; into a region for
         /// each such neighbour (BlightMaxSources at most), less BlightFortSlow a fort level; healed with none beside it.
         /// The player is warned again at BlightDeepAt; a faction's last BlightSpare regions are never lost.</summary>

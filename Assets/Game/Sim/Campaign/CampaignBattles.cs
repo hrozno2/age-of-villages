@@ -121,7 +121,8 @@ namespace AgeOfVillages.Sim.Campaign
             var dif = Difficulty;
             bool playerIn = b.PlayerAttacks || (b.Defender >= 0 && b.Defender == State.Player);
             playerIn |= b.Rescue;
-            int tier = def != null ? def.Tier : 1;
+            int tier = Math.Min(def != null ? def.Tier : 1, 1 + Held(State.Player) / Rules.LandsPerTier);
+            if (b.Territory == Spire && def != null) tier = def.Tier; // the last battle is always itself
             b.Tier = tier;
             if (dif != null && playerIn)
             {

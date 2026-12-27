@@ -273,6 +273,28 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(bonus + g.Difficulty.HelpGold * g.Difficulty.HelpTries, g.MakeBattle(p, t, 7, -1, -1).PlayerBonus.StartGold, "help has an end");
         }
 
+        [Test] public void TheCampaignStartsEasyAndClimbsSlowly()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            int p = g.Player, far = d.Territory("t21");
+            for (int t = 0; t < g.State.Owner.Length; t++) g.State.Owner[t] = -1;
+            int Tier() { return g.MakeBattle(p, far, 7, -1, -1).Tier; }
+            int held = 0, last = Tier();
+            Assert.AreEqual(1, last);
+            Assert.AreEqual(5, g.MakeBattle(p, d.Territory("t32"), 7, -1, -1).Tier, "the last battle is always itself");
+            for (int t = 0; t < g.State.Owner.Length; t++)
+            {
+                if (t == far) continue;
+                g.State.Owner[t] = p; held++;
+                int now = Tier();
+                Assert.That(now - last, Is.InRange(0, 1), "one step at a time");
+                if (held < d.Territories.Count / 3) Assert.LessOrEqual(now, 3 - 1, "with " + held + " regions");
+                last = now;
+            }
+            Assert.AreEqual(4, last, "in the end the land's own tier");
+        }
+
         [Test] public void TheLastRegionIsSparedUnlessTheCampaignIsStrict()
         {
             foreach (string dif in new[] { "normal", "hard" })

@@ -19,6 +19,8 @@ namespace AgeOfVillages.Sim
         public int soldierEvery;
         /// <summary>Its n-th House comes no sooner than n times this many ticks.</summary>
         public int houseEvery;
+        /// <summary>It looks up from its building only once every this many ticks: levels, upgrades, where its soldiers walk, when it sends them all. 0: every time it thinks, as only a machine could.</summary>
+        public int decideEvery;
     }
 
     /// <summary>The level ids the game knows, and lookups.</summary>
@@ -39,7 +41,7 @@ namespace AgeOfVillages.Sim
         {
             if (d.qa == null || d.qa.levels == null) return;
             foreach (var id in new[] { Easy, Normal, Hard, NewPlayer }) if (Get(d, id) == null) errors.Add("qa.levels needs a '" + id + "' entry");
-            foreach (var l in d.qa.levels) if (l.soldierEvery < 0 || l.houseEvery < 0) errors.Add("qa.levels '" + l.id + "': soldierEvery and houseEvery may not be negative");
+            foreach (var l in d.qa.levels) if (l.soldierEvery < 0 || l.houseEvery < 0 || l.decideEvery < 0 || l.decideEvery % 10 != 0) errors.Add("qa.levels '" + l.id + "': no setting may be negative, and decideEvery goes in tens");
         }
 
         /// <summary>Whether this def is a soldier building (it unlocks a unit).</summary>
