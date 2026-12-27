@@ -36,6 +36,7 @@ namespace AgeOfVillages.View
             layer = HudArt.Box("battle-news", root.Q("hud") ?? root, LayerName);
             layer.pickingMode = PickingMode.Position;
             var card = StreamControls.Panel("battle-news-card");
+            card.style.paddingLeft = card.style.paddingRight = 20; card.style.paddingTop = card.style.paddingBottom = 16; // the shared panel sets its own in code
             layer.Add(card);
             HudArt.Text("New in this battle", "lesson-choice__title", card);
             list = HudArt.Box("battle-news__list", card);
