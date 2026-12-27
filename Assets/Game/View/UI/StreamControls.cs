@@ -212,8 +212,9 @@ namespace AgeOfVillages.View
                 var label = bt.Q<Label>();
                 if (label.text != word) label.text = word;
                 bt.EnableInClassList("current", any && shared == lane);
-                SetOn(bt, any && (placement == null || !placement.InputBlocked));
-                bt.tooltip = !any ? "Build a soldier building first" : lane >= lanes ? "Share the soldiers of " + whom + " over all trails, one after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
+                bool heroes = runner != null && runner.Match != null && lane == BattleTwists.HeroTrail(runner.Match.State);
+                SetOn(bt, any && !heroes && (placement == null || !placement.InputBlocked));
+                bt.tooltip = heroes ? "This trail is for heroes only" : !any ? "Build a soldier building first" : lane >= lanes ? "Share the soldiers of " + whom + " over all trails, one after the other" : "Send " + whom + " down the " + StreamActions.LaneName(lane);
             }
         }
 

@@ -13,7 +13,8 @@ namespace AgeOfVillages.View
     {
         static MatchState seen;
         static int mine, theirs, troops;
-        static bool toldTime;
+        static bool toldTime, lit;
+        static int noted;
 
         /// <summary>The goal as the player reads it: what to do, or what to hold when defending.</summary>
         public static string Goal(BattleSetup b)
@@ -70,7 +71,7 @@ namespace AgeOfVillages.View
             int human = runner.HumanPlayer, me = BattleMissions.Progress(s, d, human), them = BattleMissions.Progress(s, d, 1 - human);
             if (seen != s)
             {
-                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false;
+                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false; noted = s.Tick; lit = BattleLights.Lit(s, d);
                 return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b)
                     + (BattleFrost.On(s) ? " Your buildings are frozen and slow: build a Campfire, under Special in the build bar." : "");
             }
@@ -83,6 +84,21 @@ namespace AgeOfVillages.View
                 troops = s.Mission.LastTroopsTick;
                 bool ours = m.Troops[s.Mission.LastTroops].Player == human;
                 return ours ? "Help has arrived at your town hall." : "Fresh enemies have arrived at their town hall.";
+            }
+            if (lit && !BattleLights.Lit(s, d)) { lit = false; return "The light is broken: their towers no longer shield each other."; }
+            foreach (var n in s.Mission.Twist.Notes)
+            {
+                if (n.Tick <= noted) continue;
+                noted = n.Tick;
+                string trail = StreamActions.LaneName(n.Lane);
+                bool ours = n.Player == human;
+                switch (n.Kind)
+                {
+                    case BattleTwist.Tunnels: return ours ? null : "They are digging a tunnel behind your front, beside the " + trail + ". Break it!";
+                    case BattleTwist.FalseTowers: return ours ? null : "That tower on the " + trail + " was never real.";
+                    case BattleTwist.Sleepers: return ours ? "You woke the sleepers on the " + trail + ". They fight for you." : "The enemy woke the sleepers on the " + trail + ".";
+                    case BattleTwist.Hunt: return ours ? null : "Ambush! They came out of the forest on the " + trail + ".";
+                }
             }
             int left = BattleMissions.TicksLeft(s);
             if (!toldTime && left >= 0 && left <= 1200) { toldTime = true; return "Two minutes left."; }

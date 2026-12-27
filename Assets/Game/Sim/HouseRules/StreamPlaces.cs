@@ -94,7 +94,7 @@ namespace AgeOfVillages.Sim
         internal static bool Apply(MatchState s, GameDefs d, Command c)
         {
             if (!(c is SetTrainLane t)) return false;
-            if (Stream.On(s) && t.Player >= 0 && t.Player < s.Players.Length && t.Lane >= -1 && t.Lane < Lanes.Count(s.Map)) s.HouseRules.TrainLane[t.Player] = t.Lane;
+            if (Stream.On(s) && t.Player >= 0 && t.Player < s.Players.Length && t.Lane >= -1 && t.Lane < Lanes.Count(s.Map) && (t.Lane < 0 || t.Lane != BattleTwists.HeroTrail(s))) s.HouseRules.TrainLane[t.Player] = t.Lane;
             return true;
         }
 
@@ -160,7 +160,7 @@ namespace AgeOfVillages.Sim
             int pick = s.HouseRules.TrainLane[player];
             if (pick >= 0) return pick;
             int weak = Stream.WeakTrail(s, d, player);
-            return weak >= 0 ? weak : Lanes.Count(s.Map) / 2;
+            return weak >= 0 ? weak : BattleTwists.SoldierTrail(s, Lanes.Count(s.Map) / 2, 0);
         }
 
         /// <summary>Where the train's soldiers get off: along the trail from the player's end, short of the enemy's next structure on it and

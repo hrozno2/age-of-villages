@@ -234,7 +234,7 @@ namespace AgeOfVillages.Sim
         {
             var post = Post(s, b.Id);
             if (post == null) return Lanes.Count(s.Map) / 2;
-            return s.HouseRules.AllTicks[b.Owner] > 0 ? s.HouseRules.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane;
+            return BattleTwists.SoldierTrail(s, s.HouseRules.AllTicks[b.Owner] > 0 ? s.HouseRules.AllLane[b.Owner] : post.Lane < Lanes.Count(s.Map) ? post.Lane : post.Turn % post.Lane, post.Turn);
         }
 
         internal static StreamPost Post(MatchState s, int buildingId)
@@ -249,7 +249,7 @@ namespace AgeOfVillages.Sim
         {
             string id = d.buildings[def].id;
             if (!On(s)) return !StreamKinds.Own(d, id);
-            if (BattleFrost.IsFire(d, def) && !BattleFrost.On(s)) return false; // the Campfire: only where the town is frozen
+            if (BattleFrost.IsFire(d, def) && !BattleFrost.On(s) || d.houseRules.stream.twists != null && id == d.houseRules.stream.twists.falseTower) return false; // the Campfire: only where the town is frozen
             if (player >= 0 && ((StreamElves.IsGrove(d, def) && !StreamRaces.Is(s, d, player, StreamRaces.Elf)) || StreamGlacians.Without(s, d, player, id))) return false;
             return (d.houseRules.stream.buildings.Contains(id) || StreamKinds.Own(d, id)) && (player < 0 || BuildBoard.Opens(s, d, player, id));
         }
@@ -373,6 +373,7 @@ namespace AgeOfVillages.Sim
             // The player keeps all the others on one trail: this one goes there too. (A lone one in the middle is where the game put it.)
             int shared = StreamOrders.SharedLane(s, StreamOrders.SoldierBuildings(s, b.Owner));
             if (shared >= 0 && (before > 1 || shared != Lanes.Nth(s, b.Owner, middle))) lane = shared;
+            if (lane == BattleTwists.HeroTrail(s)) lane = lanes; // over all the trails soldiers may use
             s.HouseRules.Posts.Add(new StreamPost { Building = b.Id, Lane = lane });
         }
 
@@ -380,7 +381,7 @@ namespace AgeOfVillages.Sim
         {
             if (c is SetBuildingLane lane)
             {
-                var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) ? TownTech.Find(s, lane.BuildingId) : null;
+                var b = On(s) && lane.Lane >= 0 && lane.Lane <= Lanes.Count(s.Map) && lane.Lane != BattleTwists.HeroTrail(s) ? TownTech.Find(s, lane.BuildingId) : null;
                 if (b != null && b.Owner == lane.Player && Post(s, b.Id) != null) Post(s, b.Id).Lane = lane.Lane;
                 return true;
             }
@@ -395,7 +396,7 @@ namespace AgeOfVillages.Sim
             }
             if (StreamSpoils.Apply(s, d, c) || StreamUpgrades.Apply(s, d, c) || StreamPlaces.Apply(s, d, c) || StreamSquadPath.Apply(s, d, c) || BuildBoard.Apply(s, d, c) || StreamRaces.Apply(s, d, c) || StreamLastStand.Apply(s, d, c) || BattleTwists.Apply(s, d, c)) return true;
             if (!(c is SendAll all)) return false;
-            if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || s.HouseRules.AllWait[all.Player] > 0) return true;
+            if (!On(s) || all.Lane < 0 || all.Lane >= Lanes.Count(s.Map) || all.Lane == BattleTwists.HeroTrail(s) || s.HouseRules.AllWait[all.Player] > 0) return true;
             s.HouseRules.AllLane[all.Player] = all.Lane;
             s.HouseRules.AllTicks[all.Player] = d.houseRules.stream.allTicks;
             s.HouseRules.AllWait[all.Player] = d.houseRules.stream.allWaitTicks;
@@ -437,6 +438,7 @@ namespace AgeOfVillages.Sim
             StreamItemEffects.Step(s, d);
             StreamRaces.Step(s, d);
             StreamLastStand.Count(s, alive);
+            BattleDead.Count(s, alive);
             StreamLastStand.Step(s, d);
             BuildBoard.Step(s, d);
             StreamNeighbours.Step(s, d);
@@ -590,7 +592,7 @@ namespace AgeOfVillages.Sim
             for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
             {
                 var next = Lanes.NextEnemyStructure(s, d, player, lane);
-                if (next != null && next.Hp < bestHp) { best = lane; bestHp = next.Hp; }
+                if (next != null && next.Hp < bestHp && lane != BattleTwists.HeroTrail(s)) { best = lane; bestHp = next.Hp; }
             }
             return best;
         }
@@ -687,6 +689,7 @@ namespace AgeOfVillages.Sim
                     if (b == null || b.Owner != player) continue;
                     int want = n % 4 == 3 ? lanes : Lanes.Nth(s, player, n % 2 == 0 ? main : (main + 1 + n / 2) % lanes); // every fourth one splits
                     n++;
+                    if (want == BattleTwists.HeroTrail(s)) want = lanes;
                     if (post.Lane == want) continue;
                     output.Add(new SetBuildingLane { Player = player, BuildingId = b.Id, Lane = want });
                 }

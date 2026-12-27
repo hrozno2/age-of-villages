@@ -104,6 +104,8 @@ namespace AgeOfVillages.View
         /// <summary>The short name of each goal, by its id ("hall", "towers", ...), and the words for defending.</summary>
         public readonly Dictionary<string, string> Goals = new Dictionary<string, string>();
         public string DefendTitle = "", DefendGoal = "";
+        /// <summary>What a battle does differently, by the twist's name.</summary>
+        public readonly Dictionary<string, string> Twists = new Dictionary<string, string>();
 
         /// <summary>By race: who holds an unclaimed land, before the story has named them and after.</summary>
         readonly Dictionary<string, string> strangers = new Dictionary<string, string>(), peoples = new Dictionary<string, string>();
@@ -218,6 +220,7 @@ namespace AgeOfVillages.View
                 foreach (var kv in bs)
                     t.Battles[kv.Key] = new CampaignBattleText { Reason = CineJson.Str(kv.Value, "reason") ?? "", Goal = CineJson.Str(kv.Value, "goal") ?? "", Twist = CineJson.Str(kv.Value, "twist") ?? "", DefendTwist = CineJson.Str(kv.Value, "defendTwist") ?? "" };
             Words(CineJson.Obj(root, "battleGoals"), t.Goals);
+            Words(CineJson.Obj(root, "twists"), t.Twists);
             var df = new Dictionary<string, string>();
             Words(CineJson.Obj(root, "battleDefend"), df);
             df.TryGetValue("title", out t.DefendTitle); df.TryGetValue("goal", out t.DefendGoal);

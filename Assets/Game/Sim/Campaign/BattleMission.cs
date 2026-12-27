@@ -163,10 +163,11 @@ namespace AgeOfVillages.Sim
                 int percent = m.TowerPercent[b.Owner];
                 if (percent > 0 && percent < 100) b.Hp = Math.Max(1, (int)((long)b.Hp * percent / 100));
             }
+            BattleTwists.Init(s, d);
         }
 
         // The outer and inner lane towers; the hall counts as a third tier in defs.json and is not one of them.
-        static bool Tower(GameDefs d, Building b) { int tier = d.buildings[b.Def].laneTier; return tier == 1 || tier == 2; }
+        internal static bool Tower(GameDefs d, Building b) { int tier = d.buildings[b.Def].laneTier; return tier == 1 || tier == 2; }
 
         public static bool On(MatchState s) { return s.Mission != null && s.Mission.Spec != null; }
 
@@ -258,10 +259,11 @@ namespace AgeOfVillages.Sim
         static readonly int[] OffY = { 0, 0, 0, 700, -700, 700, -700, -700, 700 };
 
         // The troops of one trail, round the spot; returns how many.
-        static int Spawn(MatchState s, GameDefs d, MissionTroops t, int lane, Vec2i at)
+        internal static int Spawn(MatchState s, GameDefs d, MissionTroops t, int lane, Vec2i at)
         {
             int def = DefIndex.Unit(d, t.Unit);
             if (def < 0) return 0;
+            lane = BattleTwists.SoldierTrail(s, lane, s.NextEntityId);
             var ud = d.units[def];
             int percent = t.Percent > 0 ? t.Percent : 100;
             int hp = Math.Max(1, (int)((long)ud.hp * percent / 100)), damage = Math.Max(1, (int)((long)ud.damage * percent / 100));

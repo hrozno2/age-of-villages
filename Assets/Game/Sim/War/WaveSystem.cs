@@ -121,6 +121,7 @@ namespace AgeOfVillages.Sim
         public static Unit Field(MatchState s, GameDefs d, int p, int slot, int defIndex, int lane, int star, TilePos tile, int hpPercent, int damagePercent, int speedPercent)
         {
             var def = d.units[defIndex];
+            lane = BattleTwists.SoldierTrail(s, lane, s.NextEntityId);
             int starPercent = Fusion.StarPercent(d, star);
             int plainHp = Scale(Scale(Scale(def.hp, 100 + hpPercent), starPercent), d.rules.creepPercent);
             if (plainHp < 1) plainHp = 1;

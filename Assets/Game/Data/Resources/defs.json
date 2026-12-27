@@ -3295,7 +3295,8 @@
         "list": [
           {"id": "railstation", "look": "freightdepot", "single": true, "text": "Now and then a train brings 16 of your soldiers to the front of a trail you pick", "building": {"id": "railstation", "name": "Railroad Station", "category": "Military", "width": 2, "height": 2, "costWood": 300, "costGold": 400, "buildTicks": 240, "hp": 900, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 3, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
           {"id": "grove", "look": "", "single": false, "text": "Grows by itself by a trail. Your soldiers beside it heal; enemy soldiers that pass attack it", "building": {"id": "grove", "name": "Grove", "category": "Defence", "width": 2, "height": 2, "costWood": 60, "costGold": 0, "buildTicks": 100, "hp": 1200, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
-          {"id": "campfire", "look": "", "single": false, "text": "Thaws the buildings round it at once and has them work twice as fast while it burns", "building": {"id": "campfire", "name": "Campfire", "category": "Special", "width": 2, "height": 2, "costWood": 80, "costGold": 0, "costStone": 40, "buildTicks": 100, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}}
+          {"id": "campfire", "look": "", "single": false, "text": "Thaws the buildings round it at once and has them work twice as fast while it burns", "building": {"id": "campfire", "name": "Campfire", "category": "Special", "width": 2, "height": 2, "costWood": 80, "costGold": 0, "costStone": 40, "buildTicks": 100, "hp": 500, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}},
+          {"id": "falsetower", "look": "outertower", "single": false, "text": "Not a real tower", "building": {"id": "falsetower", "name": "Tower", "category": "Defence", "prebuilt": true, "width": 2, "height": 2, "costWood": 0, "costGold": 0, "costStone": 0, "buildTicks": 1, "hp": 5000, "workers": 0, "housing": 0, "requiresTerrain": "", "produces": "", "outputPerMinute": 0, "woodBurnPerMinute": 0, "powerRadius": 0, "growthPoints": 0, "unlocksUnit": "", "isIndustry": false, "requiresPower": false, "hallTier": 1, "towerRange": 0, "towerDamage": 0, "towerCooldownTicks": 0, "modifiers": []}}
         ]
       },
       "ruckus": {"race": "orc", "name": "The Ruckus", "cardText": "Every blow your side gives or takes fills the Ruckus. Full, the town roars: for 25 seconds every soldier building sends twice as fast.", "max": 100, "gainPerHit": 150, "gainPerHurt": 75, "decayPerTick": 20, "roarAt": 100, "roarRetreatPercent": 100, "roarTicks": 250, "roarWaitPercent": 50},
@@ -3515,7 +3516,12 @@
           ]}
       },
       "twists": {
-        "frozenTicks": 6000, "frozenPercent": 50, "fire": "campfire", "fireRadius": 6, "firePercent": 200, "fireWoodPerMinute": 60
+        "frozenTicks": 6000, "frozenPercent": 50, "fire": "campfire", "fireRadius": 6, "firePercent": 200, "fireWoodPerMinute": 60,
+        "deadTicks": 30, "deadPercent": 50, "lightPercent": 50,
+        "tunnelTicks": 1800, "tunnelMost": 2, "tunnelGroupTicks": 300, "tunnelSoldiers": 3,
+        "falseTower": "falsetower", "falseTiles": 5,
+        "sleepTiles": 3, "sleepTicks": 100, "sleepSoldiers": 6, "sleepPercent": 200, "sleepUnit": "sparker",
+        "huntTicks": 900, "huntSoldiers": 4, "huntTiles": 7
       },
       "lastStand": {"waitTicks": 600,
         "buffCost": {"gold": 1500, "wood": 1500, "stone": 1500, "food": 0}, "spellCost": {"gold": 1000, "wood": 1000, "stone": 1000, "food": 0},

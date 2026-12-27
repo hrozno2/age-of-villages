@@ -63,7 +63,7 @@ namespace AgeOfVillages.Sim
             if (LaneSystem.DeathMarch(s, d)) return into; // the towers are chained up
             // On maps with lanes, team.diveHeroes heroes together count as guarding a tower (they dive it as a group).
             // In the core game only once they push as one (stream.lateTicks).
-            int dive = s.Map.Lanes.Length > 0 && d.team != null && (!Stream.On(s) || s.Tick >= d.houseRules.stream.lateTicks) ? d.team.diveHeroes : 0;
+            int dive = s.Map.Lanes.Length > 0 && d.team != null && (!Stream.On(s) || s.Tick >= d.houseRules.stream.lateTicks || BattleTwists.HeroTrail(s) >= 0) ? d.team.diveHeroes : 0; // no soldiers there to hide behind
             for (int i = 0; i < s.Buildings.Count; i++)
             {
                 var b = s.Buildings[i];
@@ -422,7 +422,7 @@ namespace AgeOfVillages.Sim
         {
             need = 0;
             int lanes = s.Map.Lanes.Length;
-            if (Lanes.Count(s.Map) <= 1) return -1;
+            if (Lanes.Count(s.Map) <= 1 || BattleTwists.HeroTrail(s) >= 0) return -1;
             var team = d.team;
             int own = TeamSystem.LaneNeed(s, h.Owner, h.Lane);
             int eager = MoraleSystem.RotateNeedShift(s, d, h);
@@ -521,7 +521,7 @@ namespace AgeOfVillages.Sim
             if (follow != 0) { t.BlockedWait = 0; return; }
             if (t.BlockedWait >= limit || !NearTower(s, d, hero, t.BlockedBy) || ++t.BlockedWait < limit) return;
             int lane = WalkLane(s, d, h, h.Lane);
-            if (CreepsOn(s, h.Owner, lane) > 0) return;
+            if (BattleTwists.HeroTrail(s) >= 0 || CreepsOn(s, h.Owner, lane) > 0) return;
             int best = -1, most = 0;
             for (int l = 0; l < s.Map.Lanes.Length; l++)
             {
@@ -651,7 +651,7 @@ namespace AgeOfVillages.Sim
             for (int lane = 0; lane < s.Map.Lanes.Length; lane++)
             {
                 var b = Lanes.NextEnemyStructure(s, d, owner, lane);
-                if (b == null) continue;
+                if (b == null || (BattleTwists.HeroTrail(s) >= 0 && lane != BattleTwists.HeroTrail(s))) continue;
                 int down = d.buildings[b.Def].laneTier - 1;
                 if (down < needed) continue;
                 if (best >= 0 && (down < bestDown || (down == bestDown && b.Hp >= bestHp))) continue;
@@ -663,6 +663,7 @@ namespace AgeOfVillages.Sim
         // The lane the hero's lane walk follows: the siege lane while there is one, else its own.
         static int WalkLane(MatchState s, GameDefs d, HeroState h, int lane)
         {
+            if (BattleTwists.HeroTrail(s) >= 0) return BattleTwists.HeroTrail(s);
             int muster = Siege.MusterLane(s, d, h.Owner); // the final battle: the allies ride together
             if (muster >= 0) return muster;
             int siege = SiegeLane(s, d, h.Owner);

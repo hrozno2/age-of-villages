@@ -411,8 +411,9 @@ namespace AgeOfVillages.View
             {
                 var b = allHereButtons[l];
                 b.style.display = l < lanes ? DisplayStyle.Flex : DisplayStyle.None;
-                if (b.enabledSelf != (wait <= 0 && !blocked)) b.SetEnabled(wait <= 0 && !blocked);
-                b.tooltip = wait > 0 ? "Again in " + (wait + 9) / 10 + " s" : "For " + d.houseRules.stream.allTicks / 10 + " s every new soldier takes this trail, none the others";
+                bool heroes = l == BattleTwists.HeroTrail(s), may = wait <= 0 && !blocked && !heroes;
+                if (b.enabledSelf != may) b.SetEnabled(may);
+                b.tooltip = heroes ? "This trail is for heroes only" : wait > 0 ? "Again in " + (wait + 9) / 10 + " s" : "For " + d.houseRules.stream.allTicks / 10 + " s every new soldier takes this trail, none the others";
             }
         }
 

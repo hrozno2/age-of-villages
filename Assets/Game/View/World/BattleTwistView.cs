@@ -5,15 +5,18 @@ namespace AgeOfVillages.View
 {
     /// <summary>
     /// What a campaign battle does differently, on the ground (see <see cref="BattleTwists"/>): ice on the buildings of a
-    /// frozen town, thinning as they thaw, and the flames of the Campfires. Nothing is drawn in any other match.
+    /// frozen town, thinning as they thaw, the flames of the Campfires, the glow of the risen dead, the light between the
+    /// towers that shield each other, marks on the enemy's holes, and the sleepers in their ice. Nothing in any other match.
     /// </summary>
     public sealed class BattleTwistView : MonoBehaviour
     {
-        static readonly Color Ice = new Color(0.45f, 0.74f, 1f), Core = new Color(1f, 0.6f, 0.14f), Flame = new Color(1f, 0.2f, 0.02f);
+        static readonly Color Ice = new Color(0.45f, 0.74f, 1f), Core = new Color(1f, 0.6f, 0.14f), Flame = new Color(1f, 0.2f, 0.02f), Pale = new Color(0.08f, 0.85f, 0.35f), Light = new Color(0.35f, 0.75f, 1f), Warn = new Color(1f, 0.25f, 0.12f), Leaf = new Color(0.36f, 0.5f, 0.2f);
 
         MatchRunner runner;
         UnitViews units;
         QuadBatch glow, flat;
+        CombatEffects effects;
+        int noted = -1;
         Camera cam;
         bool drawn;
 
@@ -34,11 +37,21 @@ namespace AgeOfVillages.View
             {
                 glow = new QuadBatch("Battle glow", transform, ViewArt.Require().SoftGlow);
                 flat = new QuadBatch("Battle ice", transform, ViewArt.Require().Overlay);
+                effects = FindAnyObjectByType<CombatEffects>();
             }
             glow.Begin(); flat.Begin();
             Iced = Fires = 0;
             drawn = any;
-            if (any && BattleFrost.On(m.State)) Frost(m.State, m.Defs);
+            if (any)
+            {
+                var s = m.State; var d = m.Defs;
+                if (BattleFrost.On(s)) Frost(s, d);
+                if (s.Mission.Twist.Risen.Count > 0) Dead(s);
+                if (BattleLights.Lit(s, d)) Lights(s, d);
+                foreach (int id in s.Mission.Twist.Holes) Hole(s, d, id);
+                foreach (var x in s.Mission.Twist.Sleepers) Sleeping(d, x);
+                Bursts(s);
+            }
             glow.End(); flat.End();
         }
 
@@ -58,6 +71,113 @@ namespace AgeOfVillages.View
                 Block(at, def.width * 0.52f, def.height * 0.52f, 1.5f, 0.12f + 0.3f * (100 - percent) / Mathf.Max(1, 100 - cold));
             }
         }
+
+        void Dead(MatchState s)
+        {
+            if (units == null) return;
+            foreach (var u in s.Units)
+            {
+                if (!BattleDead.Risen(s, u) || !units.TryGet(u.Id, out var v) || v == null || !v.isActiveAndEnabled) continue;
+                v.Haunt();
+                Glow(v.transform.position + Vector3.up * 0.45f, 0.5f, Pale, 0.35f);
+            }
+        }
+
+        // A beam from each of the keepers' towers to the next on its trail, and across the trails between the foremost ones.
+        void Lights(MatchState s, GameDefs d)
+        {
+            int foe = s.Mission.Spec.Foe;
+            float beat = 0.55f + 0.2f * Mathf.Sin(Time.time * 2.4f);
+            Building before = null;
+            for (int lane = 0; lane < Lanes.Count(s.Map); lane++)
+            {
+                Building outer = null, inner = null;
+                foreach (var b in s.Buildings)
+                {
+                    if (b.Owner != foe || b.Lane != lane || b.Hp <= 0) continue;
+                    if (d.buildings[b.Def].laneTier == 1) outer = b; else if (d.buildings[b.Def].laneTier == 2) inner = b;
+                }
+                if (outer != null && inner != null) Beam(d, outer, inner, beat);
+                if (outer != null && before != null) Beam(d, before, outer, beat);
+                before = outer ?? before;
+            }
+        }
+
+        void Beam(GameDefs d, Building one, Building two, float alpha)
+        {
+            Vector3 a = Middle(d, one) + Vector3.up * 2.8f, b = Middle(d, two) + Vector3.up * 2.8f;
+            if (!FogOfWar.Sees(a) && !FogOfWar.Sees(b)) return;
+            var c = Light; c.a = alpha * 0.35f;
+            glow.Line(a, b, 0.7f, c, cam.transform.position);
+            c = Color.Lerp(Light, Color.white, 0.6f); c.a = alpha;
+            glow.Line(a, b, 0.14f, c, cam.transform.position);
+            Glow(a, 0.9f, Light, alpha * 0.6f); Glow(b, 0.9f, Light, alpha * 0.6f);
+        }
+
+        // A red ring round a hole, wider and narrower: here they come up, and this can be broken.
+        void Hole(MatchState s, GameDefs d, int id)
+        {
+            var b = s.Buildings.Find(o => o.Id == id);
+            if (b == null) return;
+            var at = Middle(d, b);
+            if (!FogOfWar.Sees(at)) return;
+            var c = Warn; c.a = 0.85f;
+            Ring(at, 1.1f + 0.2f * Mathf.Sin(Time.time * 4f), 0.12f, c, 1f);
+        }
+
+        // Six warriors in blocks of ice, and a ring that fills in the colour of the side standing there.
+        void Sleeping(GameDefs d, Sleeper x)
+        {
+            var r = BattleTwists.Rules(d);
+            var at = WorldGround.On(WorldSpace.FromMilli(x.At));
+            var c = Light; c.a = 0.5f;
+            Ring(at, r.sleepTiles, 0.08f, c, 1f);
+            if (x.By >= 0) { c = Palette.Team(x.By); c.a = 0.95f; Ring(at, r.sleepTiles - 0.2f, 0.16f, c, x.Ticks / (float)r.sleepTicks); }
+            if (!FogOfWar.Sees(at)) return;
+            for (int i = 0; i < r.sleepSoldiers; i++)
+            {
+                var p = WorldGround.On(at + Quaternion.Euler(0f, i * 360f / r.sleepSoldiers, 0f) * new Vector3(0f, 0f, 1.1f));
+                Block(p, 0.12f, 0.1f, 0.75f, 0.9f); // the one inside
+                Block(p, 0.26f, 0.24f, 1f, 0.4f);
+            }
+            Glow(at + Vector3.up * 0.6f, 2f, Light, 0.16f);
+        }
+
+        void Ring(Vector3 at, float radius, float width, Color c, float part)
+        {
+            const int Steps = 40;
+            int n = Mathf.CeilToInt(Steps * Mathf.Clamp01(part));
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / Steps, b = (i + 1) * Mathf.PI * 2f / Steps;
+                Vector3 p = at + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius, q = at + new Vector3(Mathf.Sin(b), 0f, Mathf.Cos(b)) * radius;
+                flat.GroundLine(WorldGround.On(p) + Vector3.up * 0.09f, WorldGround.On(q) + Vector3.up * 0.09f, width, c);
+            }
+        }
+
+        // One burst for everything new: smoke where a false tower stood, leaves at an ambush, broken ice where sleepers woke.
+        void Bursts(MatchState s)
+        {
+            if (s.Tick < noted) noted = -1; // another match
+            int from = noted;
+            noted = s.Tick;
+            if (effects == null || from < 0) return;
+            foreach (var n in s.Mission.Twist.Notes)
+            {
+                if (n.Tick < from || n.Tick >= s.Tick) continue;
+                var at = WorldGround.On(WorldSpace.FromMilli(n.At));
+                if (!FogOfWar.Sees(at)) continue;
+                switch (n.Kind)
+                {
+                    case BattleTwist.FalseTowers: effects.Fog(at + Vector3.up, 1.6f, 14, new Color(0.7f, 0.75f, 0.7f, 0.8f)); effects.Spark(at + Vector3.up * 1.2f, 1.2f, Pale); break;
+                    case BattleTwist.Hunt: effects.Puff(at + Vector3.up * 0.4f, 0.9f, 18, Leaf); break;
+                    case BattleTwist.Sleepers: effects.Debris(at + Vector3.up * 0.4f, 1f, 20); effects.Spark(at + Vector3.up * 0.6f, 1.6f, Light); break;
+                    case BattleTwist.Tunnels: effects.Dust(at, 1f, 12); break;
+                }
+            }
+        }
+
+        static Vector3 Middle(GameDefs d, Building b) { return WorldGround.On(WorldSpace.FootprintCenter(b.Origin, d.buildings[b.Def].width, d.buildings[b.Def].height)); }
 
         // A clear block of ice, narrower at the top.
         void Block(Vector3 at, float x, float z, float h, float alpha)

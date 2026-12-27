@@ -483,6 +483,7 @@ namespace AgeOfVillages.Sim
             StreamOrcs.UnitDied(s, d, dead);
             StreamDeep.UnitDied(s, d, dead);
             StreamLastStand.UnitDied(s, d, dead);
+            BattleDead.UnitDied(s, d, dead);
             if (st.BoardRevived.Remove(dead.Id)) return; // it came back once already
             if (First(s, d, dead.Owner, o => o.revive) == null) return;
             st.BoardRevivals.Add(new Revival { Owner = dead.Owner, Unit = dead.Def });

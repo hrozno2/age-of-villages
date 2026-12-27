@@ -57,7 +57,7 @@ namespace AgeOfVillages.Sim
         public static bool CanOpen(MatchState s, GameDefs d, int player, int lane)
         {
             var x = Of(s, d, player);
-            return x != null && x.Mouth == 0 && x.Wait == 0 && lane >= 0 && lane < Lanes.Count(s.Map) && Site(s, d, player, lane, out _);
+            return x != null && x.Mouth == 0 && x.Wait == 0 && lane >= 0 && lane < Lanes.Count(s.Map) && lane != BattleTwists.HeroTrail(s) && Site(s, d, player, lane, out _);
         }
 
         // The open ground nearest the trail where the mouth would stand, plugging no pass.

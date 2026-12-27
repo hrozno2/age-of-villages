@@ -28,7 +28,7 @@ namespace AgeOfVillages.View
                     Name = "send-lane-" + lane, Icon = Icons[lane % Icons.Length], Group = "Sends soldiers down", What = LaneName(lane),
                     Title = () => "Send this building's soldiers down the " + LaneName(lane),
                     Cost = () => LaneName(lane).Split(' ')[0],
-                    Blocked = () => Stream.LaneOf(c.S, c.B.Id) == lane ? "Done" : "",
+                    Blocked = () => lane == BattleTwists.HeroTrail(c.S) ? "Heroes only" : Stream.LaneOf(c.S, c.B.Id) == lane ? "Done" : "",
                     Run = () => c.Send(new SetBuildingLane { Player = c.Player, BuildingId = c.B.Id, Lane = lane }),
                 });
             }
@@ -46,7 +46,7 @@ namespace AgeOfVillages.View
                 Name = "send-all", Icon = "bugle", What = "everything onto one trail",
                 Title = () => "Everything onto the " + LaneName(Target(c)) + ": for " + r.allTicks / 10 + " s every new soldier of the town goes there, none to the other trails",
                 Cost = () => Wait(c) > 0 ? (Wait(c) + 9) / 10 + " s" : "All here",
-                Blocked = () => Wait(c) > 0 ? "Again in " + (Wait(c) + 9) / 10 + " s" : "",
+                Blocked = () => Target(c) == BattleTwists.HeroTrail(c.S) ? "Heroes only" : Wait(c) > 0 ? "Again in " + (Wait(c) + 9) / 10 + " s" : "",
                 Progress = () => c.S.HouseRules.AllTicks[c.Player] > 0 ? 1f - c.S.HouseRules.AllTicks[c.Player] / (float)r.allTicks : -1f,
                 Run = () => c.Send(new SendAll { Player = c.Player, Lane = Target(c) }),
             });
@@ -83,7 +83,7 @@ namespace AgeOfVillages.View
                     Name = "train-lane-" + lane, Icon = lane < 0 ? "set" : Icons[lane % Icons.Length], Group = "The train goes down", What = name,
                     Title = () => (lane < 0 ? "The train takes the weakest enemy trail" : "The train goes down the " + name) + ": " + places.trainSoldiers + " soldiers every " + HudArt.Clock(HudArt.Seconds(every)) + ", next in " + HudArt.Clock(HudArt.Seconds(c.S.HouseRules.TrainWait[c.Player])),
                     Cost = () => lane < 0 ? "Weakest" : name.Split(' ')[0],
-                    Blocked = () => c.S.HouseRules.TrainLane[c.Player] == lane ? "Done" : "",
+                    Blocked = () => lane >= 0 && lane == BattleTwists.HeroTrail(c.S) ? "Heroes only" : c.S.HouseRules.TrainLane[c.Player] == lane ? "Done" : "",
                     Progress = () => lane == c.S.HouseRules.TrainLane[c.Player] && c.S.HouseRules.TrainWait[c.Player] > 0 ? 1f - c.S.HouseRules.TrainWait[c.Player] / (float)every : -1f,
                     Run = () => c.Send(new SetTrainLane { Player = c.Player, Lane = lane }),
                 });

@@ -52,6 +52,7 @@ namespace AgeOfVillages.Sim
         internal static int StructureTakes(MatchState s, GameDefs d, Building b, int hallDef, int damage)
         {
             if (LaneSystem.DeathMarch(s, d)) return LaneSystem.StructureDamage(s, d, b, damage);
+            damage = BattleLights.Taken(s, d, b, damage); // a campaign battle's towers of light
             return StreamPlaces.Taken(s, d, b, Siege.Warded(s, d, b, hallDef, FortSystem.WallShield(s, d, b, LaneSystem.StructureDamage(s, d, b, damage))));
         }
 
@@ -273,7 +274,7 @@ namespace AgeOfVillages.Sim
             {
                 var b = s.Buildings[i];
                 if (!Sides.Hostile(s, b.Owner, u.Owner) || b.Hp <= 0) continue;
-                bool isTower = d.buildings[b.Def].towerDamage > 0 || StreamGlacians.IsMouth(s, b), isHall = b.Def == hallDef;
+                bool isTower = d.buildings[b.Def].towerDamage > 0 || StreamGlacians.IsMouth(s, b) || BattleTunnels.IsHole(s, b), isHall = b.Def == hallDef;
                 if (!isTower && !isHall) continue;
                 var aim = MovementSystem.NearestPoint(d, b, u.Pos);
                 long dist = Geo.DistSq(u.Pos, aim);
