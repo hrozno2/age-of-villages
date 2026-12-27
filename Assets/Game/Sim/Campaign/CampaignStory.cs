@@ -84,7 +84,10 @@ namespace AgeOfVillages.Sim.Campaign
         // A region has just been discovered by f: its relic goes with the finder, and the story's finds are told.
         void Found(int territory, int f)
         {
-            if (State.Treasure != null && Defs.TreasureAt(territory) != null && State.Treasure[territory] < 0)
+            // Its people send that relic only to a player who left them in peace: whoever marches in finds none.
+            var gift = Defs.Deal(territory);
+            bool hidden = f == State.Player && gift != null && gift.Kind == DealKind.Gift;
+            if (State.Treasure != null && Defs.TreasureAt(territory) != null && State.Treasure[territory] < 0 && !hidden)
             {
                 State.Treasure[territory] = f;
                 Add(EventKind.Treasure, f, -1, territory, 0, "", -1);

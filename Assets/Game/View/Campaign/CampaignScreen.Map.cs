@@ -320,9 +320,10 @@ namespace AgeOfVillages.View
             if (owner < 0 && fight != null && lesson == null) MenuUi.Text(HeldBy(fight), "fe-sub", regionBox, "campaign-region-people");
             if (fight != null && owner != p && lesson == null) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", regionBox, "campaign-region-battle");
             if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", regionBox, "campaign-region-found");
-            if (defs.TreasureAt(i) != null)
+            int carrier = game.TreasureHolder(i);
+            bool sent = defs.Deal(i) != null && defs.Deal(i).Kind == DealKind.Gift; // its people send it: the deal says how
+            if (defs.TreasureAt(i) != null && (carrier >= 0 || !sent))
             {
-                int carrier = game.TreasureHolder(i);
                 MenuUi.Text(carrier < 0 ? "A relic lies here for the first flag to hold the region." : Sentence("Relic: " + RelicName(i) + ", carried by " + (carrier == p ? "you" : F(carrier)) + "."),
                     "fe-sub", regionBox, "campaign-region-relic");
             }

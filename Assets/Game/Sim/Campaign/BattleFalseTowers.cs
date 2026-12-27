@@ -22,6 +22,14 @@ namespace AgeOfVillages.Sim
             }
         }
 
+        /// <summary>What a card may show of a building: a false tower reads as the outer tower it pretends to be.</summary>
+        public static Building Shown(MatchState s, GameDefs d, Building b)
+        {
+            if (s.Mission == null || !s.Mission.Twist.False.Contains(b.Id)) return b;
+            int def = DefIndex.Building(d, "outertower");
+            return new Building { Id = b.Id, Owner = b.Owner, Def = def, Origin = b.Origin, Lane = b.Lane, Complete = true, Hp = d.buildings[def].hp };
+        }
+
         internal static void Step(MatchState s, GameDefs d)
         {
             var t = s.Mission.Twist;

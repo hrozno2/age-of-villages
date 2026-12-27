@@ -12,7 +12,7 @@ namespace AgeOfVillages.View
     public static class CampaignGoal
     {
         static MatchState seen;
-        static int mine, theirs, troops, loanSeen, noted;
+        static int mine, theirs, troops, loanSeen, noted, notedThen;
         static bool toldTime, lit;
 
         /// <summary>The goal as the player reads it: what to do, or what to hold when defending.</summary>
@@ -88,7 +88,7 @@ namespace AgeOfVillages.View
             int human = runner.HumanPlayer, me = BattleMissions.Progress(s, d, human), them = BattleMissions.Progress(s, d, 1 - human);
             if (seen != s)
             {
-                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false; loanSeen = 0; noted = s.Tick; lit = BattleLights.Lit(s, d);
+                seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false; loanSeen = 0; noted = s.Tick; notedThen = int.MaxValue; lit = BattleLights.Lit(s, d);
                 LoanNews(s, b, human); // a loaded battle is not told again
                 return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b)
                     + (BattleFrost.On(s) ? " Your buildings are frozen and slow: build a Campfire, under Special in the build bar." : "");
@@ -106,10 +106,12 @@ namespace AgeOfVillages.View
             string loan = LoanNews(s, b, human);
             if (loan != null) return loan;
             if (lit && !BattleLights.Lit(s, d)) { lit = false; return "The light is broken: their towers no longer shield each other."; }
+            int then = 0; // several may come in one tick: how many of the last tick's have been told
             foreach (var n in s.Mission.Twist.Notes)
             {
-                if (n.Tick <= noted) continue;
-                noted = n.Tick;
+                if (n.Tick < noted || (n.Tick == noted && then++ < notedThen)) continue;
+                if (n.Tick > noted) { noted = n.Tick; notedThen = 0; }
+                notedThen++;
                 string trail = StreamActions.LaneName(n.Lane);
                 bool ours = n.Player == human;
                 switch (n.Kind)

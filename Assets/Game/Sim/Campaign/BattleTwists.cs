@@ -129,7 +129,7 @@ namespace AgeOfVillages.Sim
         // ---------------- Split trails ----------------
 
         /// <summary>The trail only heroes use, or -1 when every trail is for all.</summary>
-        public static int HeroTrail(MatchState s) { return Has(s, BattleTwist.Split) && Lanes.Count(s.Map) > 1 ? Lanes.Count(s.Map) / 2 : -1; }
+        public static int HeroTrail(MatchState s) { return Has(s, BattleTwist.Split) && Lanes.Count(s.Map) > 2 ? Lanes.Count(s.Map) / 2 : -1; }
 
         /// <summary>The trail a soldier meant for this one takes: the heroes' own trail turns it to one of the others, turn about.</summary>
         internal static int SoldierTrail(MatchState s, int lane, int turn)

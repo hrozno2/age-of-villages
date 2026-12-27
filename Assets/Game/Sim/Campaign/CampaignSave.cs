@@ -281,6 +281,9 @@ namespace AgeOfVillages.Sim.Campaign
                 for (int i = 0; i < t; i++) s.Treasure[i] = defs.TreasureAt(i) != null ? s.DiscoveredBy[i] : -1;
             }
             if (!hasDifficulty) s.Difficulty = defs.DifficultyIndex(defs.Rules.SaveDifficulty); // a save from before they could be chosen
+            if (s.Heroes == null) // a save from before heroes joined: those whose land the player holds are here to stay
+                foreach (var h in defs.Heroes)
+                    if (s.Owner[h.Index] == s.Player) { s.Heroes = s.Heroes ?? new int[t]; s.Heroes[h.Index] = 1; }
             var g = new CampaignGame(defs, s);
             if (!hasStory && g.Story)
             {

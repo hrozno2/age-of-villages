@@ -29,7 +29,7 @@ namespace AgeOfVillages.Sim
                     both |= by >= 0 && by != u.Owner;
                     by = u.Owner;
                 }
-                if (both || by < 0) continue; // fought over, or left alone: it stays as it is
+                if (both || by < 0) { x.By = -1; x.Ticks = 0; continue; } // fought over, or left alone
                 if (by != x.By) { x.By = by; x.Ticks = 0; }
                 if (++x.Ticks < r.sleepTicks) continue;
                 t.Sleepers.RemoveAt(i);

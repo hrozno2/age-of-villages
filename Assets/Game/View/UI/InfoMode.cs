@@ -143,10 +143,11 @@ namespace AgeOfVillages.View
             var d = m.Defs;
             int me = runner.HumanPlayer;
             var u = UnitAt(s);
+            if (u != null && BattleThird.Is(s, u)) return PanelKit.Words("Outlaws", "outpost", "They belong to no town, attack both, and pay nobody when they fall.");
             if (u != null) return u.IsHero ? Hero(m, u) : u.Owner == Camps.Neutral ? PanelKit.Words("A wild camp", "outpost", "Beasts and outlaws that belong to nobody. Your heroes clear a camp when they pass; it pays gold, and now and then what a strong drink is made of.") : Soldier(s, d, u);
             int id = placement != null ? placement.BuildingUnderPointer() : 0;
             var b = id != 0 ? s.Buildings.Find(x => x.Id == id) : null;
-            if (b != null) return Building(s, d, me, b.Def);
+            if (b != null) return Building(s, d, me, BattleFalseTowers.Shown(s, d, b).Def);
             if (placement == null || !placement.PointerGround(out var at)) return null;
             var t = new TilePos(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z));
             if (!s.Map.InBounds(t.X, t.Y)) return null;

@@ -42,7 +42,7 @@ namespace AgeOfVillages.Sim
 
         static bool Town(MatchState s, GameDefs d, Building b)
         {
-            return b.Owner >= 0 && b.Owner < s.Players.Length && d.buildings[b.Def].laneTier == 0 && !Walls.IsPieceDef(s, b.Def) && !IsFire(d, b.Def);
+            return b.Owner >= 0 && b.Owner < s.Players.Length && (d.buildings[b.Def].laneTier == 0 || d.buildings[b.Def].id == Placement.TownHallId) && !Walls.IsPieceDef(s, b.Def) && !IsFire(d, b.Def);
         }
 
         /// <summary>The percent of its usual speed the building works at now; 100 in every other match.</summary>

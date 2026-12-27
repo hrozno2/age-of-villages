@@ -524,6 +524,7 @@ namespace AgeOfVillages.Sim
         public static Unit Field(MatchState s, GameDefs d, Building b, int lane, int unit, TilePos? at = null, List<TilePos> taken = null)
         {
             taken = taken ?? new List<TilePos>();
+            lane = BattleTwists.SoldierTrail(s, lane, s.NextEntityId);
             var from = at ?? Door(s, d, StartTower(s, d, b.Owner, lane) ?? b);
             if (!WaveSystem.FreeTileNear(s, d, b.Owner, lane, from, taken, out var tile)) return null;
             taken.Add(tile);

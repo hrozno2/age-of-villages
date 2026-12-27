@@ -370,7 +370,7 @@ namespace AgeOfVillages.View
             infoWorkersRow.EnableInClassList("hidden", workersPanel.Visible);
             if (b == null || (s.Tick < infoTick + InfoRefreshTicks && s.Tick >= infoTick)) return;
             infoTick = s.Tick;
-            FillInfoCard(s, m.Defs, b);
+            FillInfoCard(s, m.Defs, BattleFalseTowers.Shown(s, m.Defs, b));
         }
 
         void FillInfoCard(MatchState s, GameDefs d, Building b)

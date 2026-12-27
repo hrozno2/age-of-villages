@@ -66,6 +66,15 @@ namespace AgeOfVillages.Sim.Tests
             }
         }
 
+        [Test] public void ASplitBattleHasThreeTrails()
+        {
+            var d = CampaignDefs.Parse(File.ReadAllText("Assets/Game/Data/Resources/campaign.json"));
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            for (int t = 0; t < d.Territories.Count; t++)
+                if ((d.Battle(t).Twists & BattleTwist.Split) != 0)
+                    Assert.AreEqual(3, Lanes.Count(g.MakeBattle(g.Player, t, 7, -1, -1).ToMatchSetup().Map), d.Territories[t].Id);
+        }
+
         [Test] public void AFallenSoldierGetsUpOnce()
         {
             var s = Session("dead"); var st = s.Match.State;

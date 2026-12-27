@@ -121,7 +121,7 @@ namespace AgeOfVillages.View
                 Show(cast[i], mine.spell.trail ? i < lanes : i == 0);
                 Say(cast[i].Q<Label>(), wait ?? (mine.spell.trail ? StreamControls.TrailWord(i, lanes) : "Cast"));
                 if (wait != null) Show(cast[i], i == 0); // one button that says how long
-                StreamControls.SetOn(cast[i], StreamLastStand.CanCast(s, d, me));
+                StreamControls.SetOn(cast[i], StreamLastStand.CanCast(s, d, me) && !StreamLastStand.Useless(s, d, me, i));
             }
         }
 

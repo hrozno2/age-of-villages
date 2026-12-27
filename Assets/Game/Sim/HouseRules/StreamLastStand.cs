@@ -121,6 +121,9 @@ namespace AgeOfVillages.Sim
 
         public static bool CanBuy(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && !Side(s, player).Buff && Siege.StandWait(s, d, player) == 0 && CanPay(s, player, Rules(d).buffCost); }
 
+        /// <summary>The Hag Covens' spell turns soldiers, and on a trail for heroes only there are none.</summary>
+        public static bool Useless(MatchState s, GameDefs d, int player, int lane) { return lane == BattleTwists.HeroTrail(s) && StreamRaces.Is(s, d, player, StreamRaces.Hag); }
+
         public static bool CanCast(MatchState s, GameDefs d, int player) { return Open(s, d, player) && !SeatSystem.IsOut(s, player) && Side(s, player).Wait == 0 && s.Tick >= Siege.StandWait(s, d, player) && CanPay(s, player, SpellCost(s, d, player)); }
 
         static bool Has(MatchState s, GameDefs d, int player, string race) { var x = Side(s, player); return x != null && x.Buff && StreamRaces.Is(s, d, player, race); }
@@ -142,7 +145,7 @@ namespace AgeOfVillages.Sim
                 return true;
             }
             if (!(c is CastLastStand k)) return false;
-            if (k.Lane < 0 || k.Lane >= Lanes.Count(s.Map) || !CanCast(s, d, k.Player)) return true;
+            if (k.Lane < 0 || k.Lane >= Lanes.Count(s.Map) || Useless(s, d, k.Player, k.Lane) || !CanCast(s, d, k.Player)) return true;
             Pay(s, k.Player, SpellCost(s, d, k.Player));
             Side(s, k.Player).Casts++;
             Side(s, k.Player).Wait = Math.Max(Rules(d).waitTicks, Siege.StandWait(s, d, k.Player));
