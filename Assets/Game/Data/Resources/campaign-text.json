@@ -822,8 +822,8 @@
     "t13": {
       "reason": "Your ship is holed, and this is the last safe beach before the long crossing. Pale strangers have camped on it, without a single fire.",
       "goal": "Carry in 3200 wood to mend the ship before the other side takes it for their own.",
-      "twist": "A wrecked crew joins you after five minutes.",
-      "defendTwist": "A wrecked crew joins the attackers after five minutes."
+      "twist": "Both towns are frozen: their buildings work at half speed and thaw over ten minutes. A Campfire thaws the ones round it at once, but eats wood. A wrecked crew joins you after five minutes.",
+      "defendTwist": "Both towns are frozen: their buildings work at half speed and thaw over ten minutes. A Campfire thaws the ones round it at once, but eats wood. A wrecked crew joins the attackers after five minutes."
     },
     "t14": {
       "reason": "Smugglers with a knot on their sails run the bays at night, and they have good shots.",
@@ -854,7 +854,7 @@
     "t19": {
       "reason": "In Boria, a claim is settled the old way. The people who answer it leave frost where they stand.",
       "goal": "Bring down eight enemy heroes before they bring down eight of yours.",
-      "twist": "Nobody sends help to Boria. What you bring is what you have."
+      "twist": "Both towns are frozen: their buildings work at half speed and thaw over ten minutes. A Campfire thaws the ones round it at once, but eats wood. Nobody sends help to Boria. What you bring is what you have."
     },
     "t20": {
       "reason": "Somebody built towers on a rock where nobody lives. The people who man them carry blue lights and jump higher than anybody should.",
@@ -869,8 +869,8 @@
     "t22": {
       "reason": "The only landing on the snowy tail of Kade is taken. The people there wear no coats, and everybody near them slows down.",
       "goal": "Break the town hall.",
-      "twist": "A snowslide has hit both camps, theirs the harder. All towers start damaged, and your ship sends deputies every five minutes.",
-      "defendTwist": "A snowslide has hit both camps. All towers start damaged, and the attackers' ship sends them deputies every five minutes."
+      "twist": "Both towns are frozen: their buildings work at half speed and thaw over ten minutes. A Campfire thaws the ones round it at once, but eats wood. A snowslide has hit both camps, theirs the harder. All towers start damaged, and your ship sends deputies every five minutes.",
+      "defendTwist": "Both towns are frozen: their buildings work at half speed and thaw over ten minutes. A Campfire thaws the ones round it at once, but eats wood. A snowslide has hit both camps. All towers start damaged, and the attackers' ship sends them deputies every five minutes."
     },
     "t23": {
       "reason": "One rifle on this ridge can watch three valleys. Whoever holds it now comes and goes under the ice.",

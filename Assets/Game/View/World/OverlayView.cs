@@ -292,6 +292,7 @@ namespace AgeOfVillages.View
                     if (b.Id != SelectedBuildingId && !(ShowGenerators && b.Owner == runner.HumanPlayer)) continue;
                     var def = d.buildings[b.Def];
                     if (def.powerRadius > 0) PowerArea(b.Origin, def.width, def.height, def.powerRadius);
+                    if (b.Id == SelectedBuildingId && BattleFrost.IsFire(d, b.Def)) Square(b.Origin, def.width, def.height, BattleTwists.Rules(d).fireRadius, Palette.Reach, 0.06f);
                 }
             // The core game: the buildings selected together, each outlined on the ground.
             if (SelectedGroup != null && SelectedGroup.Count > 1)

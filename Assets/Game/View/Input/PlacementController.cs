@@ -595,7 +595,7 @@ namespace AgeOfVillages.View
         // one it gives others (a saloon's houses). 0 when it has none.
         static int ReachRadius(GameDefs d, BuildingDef bd)
         {
-            int r = 0;
+            int r = d.houseRules.stream.twists != null && bd.id == d.houseRules.stream.twists.fire ? d.houseRules.stream.twists.fireRadius : 0;
             if (bd.modifiers != null)
                 for (int i = 0; i < bd.modifiers.Count; i++)
                 {

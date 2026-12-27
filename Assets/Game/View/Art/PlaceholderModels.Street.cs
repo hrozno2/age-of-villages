@@ -106,6 +106,25 @@ namespace AgeOfVillages.View
             Banner(new Vector3(0.45f, 0.9f, -0.82f), 0.26f, 0.5f, team);
         }
 
+        // The Campfire: a ring of stones round a great heap of logs, more wood stacked beside it and the side's pennant. Its
+        // flames are drawn by BattleTwistView while it burns.
+        static void Campfire(Swatch team)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6f;
+                body.Blob(new Vector3(Mathf.Cos(a) * 0.62f, 0.05f, Mathf.Sin(a) * 0.62f), new Vector3(0.16f, 0.14f, 0.16f), 6, 3, Swatch.Rock, 0.2f, i);
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                float a = i * Mathf.PI * 2f / 7f;
+                body.Beam(new Vector3(Mathf.Cos(a) * 0.46f, 0.04f, Mathf.Sin(a) * 0.46f), new Vector3(-Mathf.Cos(a) * 0.06f, 0.62f, -Mathf.Sin(a) * 0.06f), 0.1f, i % 2 == 0 ? Swatch.Timber : Swatch.TimberDark);
+            }
+            for (int i = 0; i < 3; i++) body.Beam(new Vector3(0.5f, 0.08f + i * 0.13f, -0.85f), new Vector3(0.95f, 0.08f + i * 0.13f, -0.3f), 0.12f, Swatch.Timber);
+            body.Cylinder(new Vector3(-0.78f, 0f, -0.7f), 0.03f, 0.025f, 0.9f, 6, Swatch.Birch, Swatch.Birch);
+            Banner(new Vector3(-0.78f, 0.85f, -0.74f), 0.24f, 0.4f, team);
+        }
+
         // The Scrap post: a ring of broken iron as high as a man, boiler shells and wheels stood up in it, and in the middle
         // a stout sling with its arm laid back, loaded; a rag of the side's colour.
         static void ScrapPost(Swatch team)

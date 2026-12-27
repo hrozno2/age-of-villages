@@ -33,7 +33,7 @@ namespace AgeOfVillages.View
             "item-attack", "item-magic", "item-defence", "item-support", "item-boots",
             // the core screen: its build bar is glyphs, one per building of the core game
             "church", "hearth", "cauldron", "hawkhouse", "wagonworks", "skydock", "cartridgeworks", "tonicshop", "gunworks", "foundry",
-            "railstation", "brawlpit", "riflelodge", "grove", "quarry", "timbermill", "oremill", "stonecutter",
+            "railstation", "brawlpit", "riflelodge", "grove", "quarry", "timbermill", "oremill", "stonecutter", "campfire",
         };
 
         string key;
@@ -618,6 +618,10 @@ namespace AgeOfVillages.View
                     Poly(p, false, P(0.28f, 0.92f), P(0.28f, 0.5f), P(0.5f, 0.28f), P(0.72f, 0.5f), P(0.72f, 0.92f));
                     Line(p, P(0.5f, 0.04f), P(0.5f, 0.28f)); Line(p, P(0.4f, 0.13f), P(0.6f, 0.13f));
                     Rect(p, 0.42f, 0.66f, 0.16f, 0.26f, P, true);
+                    break;
+                case "campfire": // flames over crossed logs
+                    Poly(p, true, P(0.5f, 0.06f), P(0.72f, 0.42f), P(0.6f, 0.68f), P(0.4f, 0.68f), P(0.28f, 0.42f));
+                    Line(p, P(0.14f, 0.72f), P(0.86f, 0.92f)); Line(p, P(0.86f, 0.72f), P(0.14f, 0.92f));
                     break;
                 case "hearth": // a flame in a bowl
                     Poly(p, true, P(0.5f, 0.08f), P(0.68f, 0.36f), P(0.6f, 0.54f), P(0.4f, 0.54f), P(0.32f, 0.36f));

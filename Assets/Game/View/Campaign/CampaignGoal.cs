@@ -71,7 +71,8 @@ namespace AgeOfVillages.View
             if (seen != s)
             {
                 seen = s; mine = me; theirs = them; troops = s.Mission.LastTroopsTick; toldTime = false;
-                return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b);
+                return (CampaignBattle.StartedOver ? "This battle was saved under the old rules, so it starts over. " : "") + "Goal: " + Goal(b)
+                    + (BattleFrost.On(s) ? " Your buildings are frozen and slow: build a Campfire, under Special in the build bar." : "");
             }
             bool counted = m.Goal == MissionGoal.Towers || m.Goal == MissionGoal.Heroes || m.Goal == MissionGoal.Drive;
             bool moved = counted && ((me != mine && (m.Race || m.Side == human)) || (them != theirs && (m.Race || m.Side != human)));

@@ -88,6 +88,7 @@ namespace AgeOfVillages.View
                 case "Defence": return "icon-f-def";
                 case "Support": return "icon-c-sup";
                 case "Shop": return "icon-c-shop";
+                case "Special": return "icon-i-sun";
                 default: return "icon-i-hall";
             }
         }

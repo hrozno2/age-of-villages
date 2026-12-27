@@ -31,6 +31,7 @@ namespace AgeOfVillages.View
             if (GetComponent<NeighbourView>() == null) gameObject.AddComponent<NeighbourView>(); // and its good neighbours
             if (GetComponent<DeepRacesView>() == null) gameObject.AddComponent<DeepRacesView>(); // the core game's Glacians, Ancient Elves and Hag Covens
             if (GetComponent<LastStandView>() == null) gameObject.AddComponent<LastStandView>(); // and the powers of Death March
+            if (GetComponent<BattleTwistView>() == null) gameObject.AddComponent<BattleTwistView>(); // what a campaign battle does differently
             if (GetComponent<SpotFlags>() == null) gameObject.AddComponent<SpotFlags>(); // and the flags on won spots
         }
 

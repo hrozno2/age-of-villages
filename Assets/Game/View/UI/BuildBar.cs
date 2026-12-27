@@ -74,7 +74,7 @@ namespace AgeOfVillages.View
             // card must stay.
             buttonRow.RegisterCallback<PointerLeaveEvent>(_ => { hovered = -1; if (HoverCard.IsFor(buttonRow)) HoverCard.Hide(); });
 
-            IReadOnlyList<string> categories = glyphs ? CoreTabs : DefIndex.Categories;
+            IReadOnlyList<string> categories = !glyphs ? OldTabs : s != null && BattleFrost.On(s) ? SpecialTabs : CoreTabs;
             // Support round: the Support tab (the last category) only where support buildings work (Badlands).
             bool supportTab = s == null || s.Map.Layout == MapLayout.Badlands;
             int shownTabs = supportTab ? categories.Count : categories.Count - 1;
@@ -148,6 +148,8 @@ namespace AgeOfVillages.View
 
         // The core game's tabs: a tab for its one Defence building alone is a click too many.
         internal static readonly string[] CoreTabs = { "Town", "Economy", "Military", "Support" };
+        // A battle in a frozen town has one more, for the Campfire; the old game keeps its five.
+        static readonly string[] SpecialTabs = { "Town", "Economy", "Military", "Support", "Special" }, OldTabs = { "Town", "Economy", "Military", "Defence", "Support" };
 
         internal static int TabOf(IReadOnlyList<string> tabs, string category)
         {

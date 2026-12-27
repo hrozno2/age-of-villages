@@ -3035,6 +3035,7 @@
         ],
         "mills": [{"mill": "timbermill", "field": "lumbercamp"}, {"mill": "oremill", "field": "mine"}, {"mill": "stonecutter", "field": "quarry"}],
         "prices": [
+          {"id": "campfire", "wood": 80, "stone": 40, "gold": 0},
           {"id": "house", "wood": 30, "stone": 15, "gold": 0}, {"id": "homestead", "wood": 40, "stone": 15, "gold": 0}, {"id": "lumbercamp", "wood": 50, "stone": 0, "gold": 0}, {"id": "quarry", "wood": 80, "stone": 0, "gold": 0}, {"id": "mine", "wood": 60, "stone": 30, "gold": 0},
           {"id": "windmill", "wood": 40, "stone": 30, "gold": 0}, {"id": "timbermill", "wood": 40, "stone": 30, "gold": 0}, {"id": "oremill", "wood": 30, "stone": 50, "gold": 0}, {"id": "stonecutter", "wood": 50, "stone": 20, "gold": 0}, {"id": "generator", "wood": 50, "stone": 100, "gold": 150},
           {"id": "depot", "wood": 70, "stone": 50, "gold": 0}, {"id": "market", "wood": 70, "stone": 50, "gold": 0}, {"id": "saloon", "wood": 60, "stone": 20, "gold": 60}, {"id": "smithy", "wood": 30, "stone": 70, "gold": 80}, {"id": "bathhouse", "wood": 30, "stone": 50, "gold": 90}, {"id": "livery", "wood": 70, "stone": 20, "gold": 80}, {"id": "powderhouse", "wood": 10, "stone": 50, "gold": 130},

@@ -17,6 +17,7 @@ namespace AgeOfVillages.View
         {
             if (!Stream.On(c.S)) return;
             Train(c, into);
+            Fire(c, into);
             if (Stream.LaneOf(c.S, c.B.Id) < 0) return;
             var r = c.D.houseRules.stream;
             for (int l = 0; l < Lanes.Count(c.S.Map); l++)
@@ -48,6 +49,22 @@ namespace AgeOfVillages.View
                 Blocked = () => Wait(c) > 0 ? "Again in " + (Wait(c) + 9) / 10 + " s" : "",
                 Progress = () => c.S.HouseRules.AllTicks[c.Player] > 0 ? 1f - c.S.HouseRules.AllTicks[c.Player] / (float)r.allTicks : -1f,
                 Run = () => c.Send(new SendAll { Player = c.Player, Lane = Target(c) }),
+            });
+        }
+
+        // The Campfire of a frozen battle: lit or out.
+        static void Fire(ActionContext c, List<BuildingAction> into)
+        {
+            if (!BattleFrost.On(c.S) || !BattleFrost.IsFire(c.D, c.B.Def) || c.B.Owner != c.Player) return;
+            int wood = BattleTwists.Rules(c.D).fireWoodPerMinute;
+            into.Add(new BuildingAction
+            {
+                Name = "campfire", Icon = "campfire", What = "the campfire",
+                Title = () => !BattleFrost.Lit(c.S, c.B.Id) ? "Light the fire: it burns " + wood + " wood a minute"
+                    : c.S.Mission.Twist.Burning.Contains(c.B.Id) ? "Put the fire out: it burns " + wood + " wood a minute" : "The fire is out: there is too little wood left",
+                Cost = () => BattleFrost.Lit(c.S, c.B.Id) ? "Put out" : "Light",
+                Blocked = () => "",
+                Run = () => c.Send(new SetFire { Player = c.Player, BuildingId = c.B.Id, On = !BattleFrost.Lit(c.S, c.B.Id) }),
             });
         }
 
