@@ -389,7 +389,8 @@ namespace AgeOfVillages.View
 
             if (Stream.On(s)) infoStatus.text += CoreCard(d, def);
             infoStyleOwner = b.Owner; infoStyleDef = b.Def;
-            string style = StyleTag.Of(s, d, b.Owner, b.Def, true, out var styleFrom);
+            BoardBuild styleFrom = null;
+            string style = CampaignBattle.IsStranger(b.Owner, runner.HumanPlayer) ? null : StyleTag.Of(s, d, b.Owner, b.Def, true, out styleFrom);
             StyleTag.Set(infoStyle, style, styleFrom);
 
             infoHp.text = b.Hp + " / " + (b.Complete ? TownTech.MaxHp(s, d, b) : def.hp);

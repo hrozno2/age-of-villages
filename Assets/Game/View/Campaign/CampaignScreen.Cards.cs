@@ -69,7 +69,7 @@ namespace AgeOfVillages.View
         {
             var b = game.State.Pending;
             var t = defs.Territories[b.Territory];
-            string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : "the land's own people";
+            string attacker = F(b.Attacker), defender = b.Defender >= 0 ? F(b.Defender) : text.People(b.EnemyRace, !b.Strangers);
             Head(card, b.Final ? "The final battle" : b.PlayerAttacks ? "Your attack" : "Under attack", Sentence(T(b.Territory) + ", " + attacker + " against " + defender));
             if (b.Final) MenuUi.Text("The covens' city stands fully built. Everything the Banner gathered goes up the road with you.", "fe-sub", card, "campaign-battle-final");
             string weather = WeatherName(b.Final ? FinalBattle.Weather(MatchDefs(), b) : b.Weather);
@@ -109,13 +109,14 @@ namespace AgeOfVillages.View
             string goal = b.Mission.Goal == Sim.MissionGoal.Drive ? "hold" : b.Mission.Goal.ToString().ToLowerInvariant(); // the leaders' lines for a defence
             // The one across the field speaks; with nobody there to speak, the player's own leader does.
             int foe = b.PlayerAttacks ? b.Defender : b.Attacker;
-            string who = foe < 0 ? (b.EnemyRace == "glacian" ? "glacians" : defs.Factions[game.Player].Id)
+            string nobody = defs.Factions[game.Player].Id;
+            string who = foe < 0 ? (b.EnemyRace == "glacian" ? "glacians" : b.EnemyRace == "hag" ? "hags" : b.EnemyRace == "ancient_elf" ? "elves" : nobody)
                 : game.IsElder(foe) ? (b.EnemyRace == "glacian" && !game.HasBeat(StoryBeat.Truth) ? "glacians" : "hags") : defs.Factions[foe].Id;
             var leader = text.Leader(who);
             bool own = who == defs.Factions[game.Player].Id;
             if (own && text.OwnPlace != null) { } // a faction of the player's own has no leader of the nation's
             else if ((own ? leader.Own : leader.Foe).TryGetValue(goal, out string line) && line.Length > 0)
-                MenuUi.Text(leader.Name + ": \"" + line + "\"", "fe-sub", card, "campaign-battle-leader");
+                MenuUi.Text((b.Strangers ? "One of the strangers" : foe < 0 && who == "elves" ? "One of the ancient elves" : leader.Name) + ": \"" + line + "\"", "fe-sub", card, "campaign-battle-leader");
             if (game.Tries(b.Territory) > 0 && b.PlayerAttacks && game.Difficulty != null && game.Difficulty.HelpTries > 0)
                 MenuUi.Text("You know this ground now. Your last try here helps you this time.", "fe-sub", card, "campaign-battle-help");
         }

@@ -637,19 +637,19 @@
     "elves": {
       "act": "Act II: What Sleeps",
       "title": "Thawed Under the Great Tree",
-      "text": "Under the roots at Goldcrown the expedition broke a seal of blue glass and found a hall of people standing in frost: the last of the ancient elves, a few dozen where there were once whole cities. Lamps and blankets did the rest. They woke slowly, asked what year it was, and did not like the answer. They say they did not freeze themselves. One house of them will march with whoever brought the lamps. The first to speak gives a name, Saelin Orrow, and asks who shut the door.",
+      "text": "Under the roots at Goldcrown the expedition broke a seal of blue glass and found a hall of people standing in frost: ancient elves, a few dozen where there were once whole cities. Lamps and blankets did the rest. They woke slowly, asked what year it was, and did not like the answer. They say they did not freeze themselves. The strangers with the blue lights on Kade are their kin, who woke early and alone and have shot at everybody since. One house of them will march with whoever brought the lamps. The first to speak gives a name, Saelin Orrow, and asks who shut the door.",
       "unlocksRace": "ancient_elf",
       "unlocksRaceName": "Ancient Elves"
     },
     "hags": {
       "act": "Act II: What Sleeps",
       "title": "The Knot on the Gate",
-      "text": "The seawall at Redbough was broken from the sea side, and the forges behind it were put out on purpose. Cut into the gate is a mark every child in southern Bomyardia is taught to walk past quickly: the knot of the hag covens. The far lands were never lost. They were emptied and kept empty, and whoever slept here was meant to stay asleep."
+      "text": "The seawall at Redbough was broken from the sea side, and the forges behind it were put out on purpose. Cut into the gate is a mark every child in southern Bomyardia is taught to walk past quickly: the knot of the hag covens. It is the knot the strangers wore in the marsh, at the storehouses and on the toll road. They were never strangers. The far lands were never lost either. They were emptied and kept empty, and whoever slept here was meant to stay asleep."
     },
     "glacians": {
       "act": "Act II: What Sleeps",
       "title": "The Voice in the Cold",
-      "text": "At Frostvault the ice folk opened their eyes. The Glacians remember a voice in the cold. It told them the warm nations would come one day to burn their galleries, and that a black tower beyond the snow would keep them safe. The voice was the covens'. One hold has thrown in with the lamps that woke it. The rest believe what they were told, and they are already marching. Their warden is called Isholt, and has never broken a promise. This one was made to a liar.",
+      "text": "At Frostvault the ice folk opened their eyes. They are the Glacians, and the pale strangers in the northern snow are their wardens, sent out ahead. They remember a voice in the cold. It told them the warm nations would come one day to burn their galleries, and that a black tower beyond the snow would keep them safe. The voice was the covens'. One hold has thrown in with the lamps that woke it. The rest believe what they were told, and they are already marching. Their warden is called Isholt, and has never broken a promise. This one was made to a liar.",
       "unlocksRace": "glacian",
       "unlocksRaceName": "Glacians"
     },
@@ -784,23 +784,23 @@
       "twist": "The gorge is narrow, and the defenders' riders charge early."
     },
     "t06": {
-      "reason": "The pits hold enough gold to pay for the whole race.",
+      "reason": "The pits hold enough gold to pay for the whole race. An orc band runs them now, and blows up what it cannot haul.",
       "goal": "Carry in 3000 gold before the other side does.",
       "twist": "Gold lies in the open here. Both towns start with 300 more of it."
     },
     "t07": {
-      "reason": "The wharf is the quickest way to the islands. A storm has cut it off.",
+      "reason": "The wharf is the quickest way to the islands. Orc brawlers hold it, and a storm has cut them off.",
       "goal": "Bring down three enemy towers.",
       "twist": "The powder sheds have blown: the defenders' towers are already damaged."
     },
     "t08": {
-      "reason": "The harbour watches three shipping lanes, and its guns watch the harbour.",
+      "reason": "The harbour watches three shipping lanes. Elves keep it, with rifles that reach all three.",
       "goal": "Bring down two enemy towers.",
       "twist": "You land under fire. Your own towers start damaged.",
       "defendTwist": "The attackers land under your guns. Their towers start damaged."
     },
     "t09": {
-      "reason": "The stone storehouses are full. Their guards moved in and will not move out.",
+      "reason": "The stone storehouses are full. The people who moved in wear an odd knot, and they do not sleep.",
       "goal": "Bring down three enemy towers.",
       "twist": "The storehouse doors are barred from the outside. Nobody will say what for."
     },
@@ -815,18 +815,18 @@
       "twist": "The defenders hire guns as they go. More arrive every four minutes."
     },
     "t12": {
-      "reason": "Deep wells, steady tolls. Whoever fills the toll chest first owns the crossing.",
+      "reason": "Deep wells, steady tolls. New toll keepers have moved in, and they are pleased whenever anybody dies. Fill the toll chest first and the crossing is yours.",
       "goal": "Carry in 2500 gold before the other side does.",
       "twist": "In the worst of the heat, building and hauling take longer."
     },
     "t13": {
-      "reason": "Your ship is holed, and this is the last safe beach before the long crossing.",
+      "reason": "Your ship is holed, and this is the last safe beach before the long crossing. Pale strangers have camped on it, without a single fire.",
       "goal": "Carry in 3200 wood to mend the ship before the other side takes it for their own.",
       "twist": "A wrecked crew joins you after five minutes.",
       "defendTwist": "A wrecked crew joins the attackers after five minutes."
     },
     "t14": {
-      "reason": "Smugglers run the bays at night, and they have good shots.",
+      "reason": "Smugglers with a knot on their sails run the bays at night, and they have good shots.",
       "goal": "Bring down six enemy heroes before they bring down six of yours.",
       "twist": "Fog hides them, and it hides you too. Harbour guards with good rifles join you every four minutes.",
       "defendTwist": "Fog hides them, and it hides you too. Harbour guards join the attackers every four minutes."
@@ -842,85 +842,85 @@
       "twist": "Dust storms cross the sand, and fitters with sparkers join the defenders every five minutes."
     },
     "t17": {
-      "reason": "The spur tracks feed the eastern front. Cut them.",
+      "reason": "The spur tracks feed the eastern front. Orc riders have taken them, and their bears came too. Cut the tracks.",
       "goal": "Bring down four enemy towers.",
       "twist": "The payroll is lying in the open. Both towns start with 300 more gold."
     },
     "t18": {
-      "reason": "The wells of Loshia never freeze, and the town that keeps them wants no visitors.",
+      "reason": "The wells of Loshia never freeze, but the towns beside them have gone quiet. Pale strangers mend the walls there now, and want no visitors.",
       "goal": "Break the town hall.",
       "twist": "Snow keeps falling, and no help comes to either side."
     },
     "t19": {
-      "reason": "In Boria, a claim is settled the old way.",
+      "reason": "In Boria, a claim is settled the old way. The people who answer it leave frost where they stand.",
       "goal": "Bring down eight enemy heroes before they bring down eight of yours.",
       "twist": "Nobody sends help to Boria. What you bring is what you have."
     },
     "t20": {
-      "reason": "Somebody built towers on a rock where nobody lives, and somebody still mans them.",
+      "reason": "Somebody built towers on a rock where nobody lives. The people who man them carry blue lights and jump higher than anybody should.",
       "goal": "Bring down three enemy towers.",
       "twist": "Twisters cross the isle. March between them."
     },
     "t21": {
-      "reason": "Survey pegs stand in the shingle. Another expedition found them too.",
+      "reason": "Survey pegs stand in the shingle. An elf company found them too, and it knows these woods.",
       "goal": "Bring down ten enemy heroes before they bring down ten of yours.",
       "twist": "Both expeditions keep sending for more riders. They come every four minutes."
     },
     "t22": {
-      "reason": "The only landing on the snowy tail of Kade is already taken.",
+      "reason": "The only landing on the snowy tail of Kade is taken. The people there wear no coats, and everybody near them slows down.",
       "goal": "Break the town hall.",
       "twist": "A snowslide has hit both camps, theirs the harder. All towers start damaged, and your ship sends deputies every five minutes.",
       "defendTwist": "A snowslide has hit both camps. All towers start damaged, and the attackers' ship sends them deputies every five minutes."
     },
     "t23": {
-      "reason": "One rifle on this ridge can watch three valleys.",
+      "reason": "One rifle on this ridge can watch three valleys. Whoever holds it now comes and goes under the ice.",
       "goal": "Bring down an enemy tower.",
       "twist": "Mountain guides ride in to help you every six minutes.",
       "defendTwist": "Mountain guides ride in to help the attackers every six minutes."
     },
     "t24": {
-      "reason": "Old rails lead south to a harbour nobody remembers. Something still runs on them.",
+      "reason": "Old rails lead south to a harbour nobody remembers. Something still runs on them, and somebody has dug beneath them.",
       "goal": "Break the town hall.",
       "twist": "The old line still runs: a car of soldiers rolls in for each side every five minutes. The sealed ones are marked for the Black Spire."
     },
     "t25": {
-      "reason": "Salt keeps meat, and meat keeps an expedition alive.",
+      "reason": "Salt keeps meat, and meat keeps an expedition alive. Old women with a big black kettle were here first.",
       "goal": "Carry in 4000 food before the other side does.",
       "twist": "The sea wind has eaten the timber. All towers start at 60% strength."
     },
     "t26": {
-      "reason": "The bluffs are the only shelter when the wind turns.",
+      "reason": "The bluffs are the only shelter when the wind turns. Strangers with blue lights are sheltering there already, and the lightning seems to like them.",
       "goal": "Keep your town hall standing until the storm has passed.",
       "twist": "The wind has worn your towers down, and riders come at you out of the dust every minute and a half.",
       "defendTwist": "Riders come out of the dust to help you every minute and a half."
     },
     "t27": {
-      "reason": "A blue light burns at the end of the jetty and points across the channel. Somebody built guns to stop you following it.",
+      "reason": "A blue light burns at the end of the jetty and points across the channel. The people who lit it have guns, and lights that stop bullets.",
       "goal": "Bring down four enemy towers.",
       "twist": "Two barges of your gunslingers land, at five and at ten minutes.",
       "defendTwist": "Two barges of gunslingers land to help the attackers, at five and at ten minutes."
     },
     "t28": {
-      "reason": "Your ships need time to unload. Hold the landing until they do.",
+      "reason": "Your ships need time to unload, and whoever lives past the mist does not want them to. Hold the landing.",
       "goal": "Keep your town hall standing until the ships are unloaded.",
       "twist": "The far shore is not empty. Something comes out of the mist every minute and a half, and your towers are half built.",
       "defendTwist": "Something comes out of the mist to help you every minute and a half."
     },
     "t29": {
-      "reason": "Under the Great Tree, people stand in ice. The keepers of their door will not let you near it.",
+      "reason": "Under the Great Tree, people stand in ice. The keepers of their door wear the knot, and will not let you near it.",
       "goal": "Bring down ten of the keepers' heroes before they bring down ten of yours.",
-      "twist": "The first ancient elves to wake ride with you, and more follow every six minutes. The keepers send for help as well.",
+      "twist": "The first sleepers to wake ride with you, and more follow every six minutes. The keepers send for help as well.",
       "defendTwist": "The attackers have woken sleepers of their own. More follow every six minutes, and help comes to you as well."
     },
     "t30": {
-      "reason": "The seawall was broken from outside, and an odd knot is cut into the gate.",
+      "reason": "The seawall was broken from outside, and the odd knot is cut into the gate. Its owners are at home.",
       "goal": "Bring down two enemy towers.",
       "twist": "The towers on the broken wall are damaged, but fresh soldiers come through the gap to the defenders every three minutes."
     },
     "t31": {
-      "reason": "The Glacians are waking, and somebody has told them you came to burn their home.",
-      "goal": "Keep your town hall standing until the Glacians listen.",
-      "twist": "The Glacians come in strength every minute and a half. After 12 minutes the first of them see the lie, and change sides.",
+      "reason": "The ice folk are waking, and somebody has told them you came to burn their home.",
+      "goal": "Keep your town hall standing until the ice folk listen.",
+      "twist": "The ice folk come in strength every minute and a half. After 12 minutes the first of them see the lie, and change sides.",
       "defendTwist": "The cold is on everyone's side here. Both towns get fresh fighters as the battle goes on."
     },
     "t32": {
@@ -1064,7 +1064,21 @@
       "name": "Saelin Orrow",
       "title": "First of the ancient elves to wake",
       "character": "Gentle, tired and a little sharp. Slept for centuries, and wants to know who shut the door.",
-      "turned": "I closed my eyes in summer, and somebody shut the door behind me. I would like to meet them."
+      "turned": "I closed my eyes in summer, and somebody shut the door behind me. I would like to meet them.",
+      "foe": {
+        "hall": "This place was ours before your maps had edges.",
+        "towers": "These lights were lit to keep something out. Tonight that is you.",
+        "hold": "You are standing on people who are trying to sleep.",
+        "stock": "Take it, then. You will not know what it is for.",
+        "heroes": "You are quick. We were quicker once, and we remember how."
+      }
     }
+  },
+  "peoples": {
+    "hag": {"stranger": "strangers who wear an odd knot", "known": "the hag covens"},
+    "glacian": {"stranger": "pale strangers who light no fires", "known": "the Glacians"},
+    "ancient_elf": {"stranger": "strangers who carry blue lights", "known": "the ancient elves"},
+    "orc": {"known": "an orc band"},
+    "elf": {"known": "an elf company"}
   }
 }

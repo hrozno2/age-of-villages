@@ -96,8 +96,9 @@ namespace AgeOfVillages.View
         }
 
         // The faction this side plays; null when it has none.
-        static BoardBuild PlaysOf(MatchState s, GameDefs d, int side)
+        BoardBuild PlaysOf(MatchState s, GameDefs d, int side)
         {
+            if (CampaignBattle.IsStranger(side, runner.HumanPlayer)) return null;
             int b = AgeOfVillages.Sim.Stream.On(s) && side < s.HouseRules.BoardPick.Length ? s.HouseRules.BoardPick[side] : -1;
             return b >= 0 ? BuildBoard.Rules(d).builds[b] : null;
         }

@@ -316,6 +316,7 @@ namespace AgeOfVillages.View
             string special = SpecialWords(t.Special);
             if (special.Length > 0 && Can("special")) MenuUi.Text(special, "fe-sub", regionBox, "campaign-region-special");
             var fight = defs.Battle(i);
+            if (owner < 0 && fight != null && lesson == null) MenuUi.Text(HeldBy(fight), "fe-sub", regionBox, "campaign-region-people");
             if (fight != null && owner != p && lesson == null) MenuUi.Text("The battle here: " + text.GoalName(fight.Goal.ToString().ToLowerInvariant()).ToLowerInvariant() + ". " + text.Battle(t.Id).Twist, "fe-sub", regionBox, "campaign-region-battle");
             if (game.IsDiscovered(i)) MenuUi.Text("Found here: " + text.Discovery(t.Id).Title, "fe-sub", regionBox, "campaign-region-found");
             if (defs.TreasureAt(i) != null)
@@ -365,6 +366,17 @@ namespace AgeOfVillages.View
                     if (note != null) MenuUi.Text(note, "campaign-reason", regionBox, "campaign-region-note");
                 }
             }
+        }
+
+        // Who lives on a land no nation holds: a people and its faction, or strangers while the story keeps quiet about them.
+        string HeldBy(BattleDef fight)
+        {
+            bool named = game.Named(fight.Keepers);
+            int style = named ? AgeOfVillages.Sim.BuildBoard.OfFaction(MatchDefs(), fight.KeeperFaction) : -1;
+            string s = "Held by " + text.People(fight.Keepers, named);
+            if (style < 0) return s + ".";
+            var build = AgeOfVillages.Sim.BuildBoard.Rules(MatchDefs()).builds[style];
+            return Sentence(s + ", " + build.faction) + ". " + build.line;
         }
 
         /// <summary>Why the player cannot attack this region now, in words; null when they can.</summary>
@@ -546,6 +558,7 @@ namespace AgeOfVillages.View
             s += "\n" + text.TerrainName(t.Terrain) + (weather.Length > 0 ? ", " + weather.ToLowerInvariant() : "");
             s += "\n+" + t.Gold + " gold, +" + t.Food + " food";
             var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
+            if (owner < 0 && defs.Battle(i) != null) s += "\nHeld by " + text.People(defs.Battle(i).Keepers, game.Named(defs.Battle(i).Keepers));
             s += "\nDefence: " + game.DefenceOf(i) + (game.FortLevel(i) > 0 ? "  (fort " + game.FortLevel(i) + ")" : "");
             s += Threats(i);
             if (owner == p || game.Over) return s;

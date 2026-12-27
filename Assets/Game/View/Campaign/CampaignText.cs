@@ -105,6 +105,15 @@ namespace AgeOfVillages.View
         public readonly Dictionary<string, string> Goals = new Dictionary<string, string>();
         public string DefendTitle = "", DefendGoal = "";
 
+        /// <summary>By race: who holds an unclaimed land, before the story has named them and after.</summary>
+        readonly Dictionary<string, string> strangers = new Dictionary<string, string>(), peoples = new Dictionary<string, string>();
+
+        /// <summary>The people of an unclaimed land, in the middle of a sentence.</summary>
+        public string People(string race, bool named)
+        {
+            return race != null && (named ? peoples : strangers).TryGetValue(race, out var s) ? s : "the land's own people";
+        }
+
         static CampaignText cached;
 
         /// <summary>Reads the text asset once; a missing or unreadable file gives safe fallbacks.</summary>
@@ -226,6 +235,13 @@ namespace AgeOfVillages.View
                     Words(CineJson.Obj(kv.Value, "foe"), l.Foe);
                     if (l.Name.Length == 0 && t.Factions.TryGetValue(kv.Key, out var of)) { l.Name = of.Leader; l.Title = of.Title; }
                     t.Leaders[kv.Key] = l;
+                }
+            var ps = CineJson.Obj(root, "peoples");
+            if (ps != null)
+                foreach (var kv in ps)
+                {
+                    t.peoples[kv.Key] = CineJson.Str(kv.Value, "known") ?? "";
+                    t.strangers[kv.Key] = CineJson.Str(kv.Value, "stranger") ?? "";
                 }
             var dd = CineJson.Obj(root, "difficulties");
             if (dd != null)

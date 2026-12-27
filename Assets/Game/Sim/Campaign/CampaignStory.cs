@@ -39,6 +39,19 @@ namespace AgeOfVillages.Sim.Campaign
             }
         }
 
+        /// <summary>Whether the story has said who these people are. The three that sleep or hide are strangers until they are found, or until the Elder Pact shows itself.</summary>
+        public bool Named(string race)
+        {
+            if (!Story) return true;
+            switch (race)
+            {
+                case "hag": return HasBeat(StoryBeat.Hags) || HasBeat(StoryBeat.Pact);
+                case "glacian": return HasBeat(StoryBeat.Glacians) || HasBeat(StoryBeat.Pact);
+                case "ancient_elf": return HasBeat(StoryBeat.Elves);
+                default: return true;
+            }
+        }
+
         // ---- relics --------------------------------------------------------------------------------------------
 
         /// <summary>The faction carrying the relic of this region, or -1 (still in the ground, or the region has none).</summary>

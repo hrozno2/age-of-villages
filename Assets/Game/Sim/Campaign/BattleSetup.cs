@@ -60,6 +60,10 @@ namespace AgeOfVillages.Sim.Campaign
         public string PlayerRace = "", PlayerStyle = "";
         /// <summary>The enemy town's race; empty for humans.</summary>
         public string EnemyRace = "";
+        /// <summary>The faction the enemy town plays where no nation holds the land; empty for the nation's own.</summary>
+        public string EnemyStyle = "";
+        /// <summary>The story has not said yet who they are (<see cref="CampaignGame.Named"/>): the screens call them strangers.</summary>
+        public bool Strangers;
         /// <summary>The enemy bot's level id, or empty (the plain bot).</summary>
         public string BotLevel = "";
         /// <summary>1 to 5: how far along the road the battle is (see <see cref="BattleDef.Tier"/>).</summary>

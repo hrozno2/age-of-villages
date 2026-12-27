@@ -176,9 +176,12 @@ namespace AgeOfVillages.View
             var r = new string[2];
             int me = humanPlayer == 1 ? 1 : 0;
             r[me] = Known(defs, b.PlayerStyle.Length > 0 ? b.PlayerStyle : b.PlayerFaction); // a faction of the player's own brings the play style they picked
-            r[1 - me] = Known(defs, b.EnemyFaction);
+            r[1 - me] = Known(defs, b.EnemyStyle.Length > 0 ? b.EnemyStyle : b.EnemyFaction);
             return r[0] == null && r[1] == null ? null : r;
         }
+
+        /// <summary>Whether this player of the running match is a people the story has not named yet.</summary>
+        public static bool IsStranger(int player, int humanPlayer) { return Fighting != null && Fighting.Strangers && player != humanPlayer; }
 
         static string Known(GameDefs defs, string id)
         {

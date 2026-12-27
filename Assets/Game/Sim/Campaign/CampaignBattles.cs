@@ -27,6 +27,8 @@ namespace AgeOfVillages.Sim.Campaign
         public Resource Stock = Resource.Wood;
         /// <summary>The race that holds the place while no nation does, or empty (humans).</summary>
         public string Keepers = "";
+        /// <summary>The faction (a build of defs.json's board) those people play, or empty (their computer picks).</summary>
+        public string KeeperFaction = "";
         /// <summary>The percent of their hit points each side's lane towers start with (0: whole).</summary>
         public int AttackerTowers, DefenderTowers;
         public readonly List<BattleTroopsDef> Troops = new List<BattleTroopsDef>();
@@ -37,7 +39,7 @@ namespace AgeOfVillages.Sim.Campaign
             {
                 Territory = n.StringOr("territory", ""), Tier = n.IntOr("tier", 1), Goal = BattleMission.GoalOf(n.StringOr("goal", "hall")),
                 Count = n.IntOr("count", 1), Limit = n.IntOr("limit", 0), Race = n.BoolOr("race", false),
-                Stock = BattleMission.StockOf(n.StringOr("stock", "wood")), Keepers = n.StringOr("keepers", ""),
+                Stock = BattleMission.StockOf(n.StringOr("stock", "wood")), Keepers = n.StringOr("keepers", ""), KeeperFaction = n.StringOr("keeperFaction", ""),
                 AttackerTowers = n.IntOr("attackerTowers", 0), DefenderTowers = n.IntOr("defenderTowers", 0),
             };
             var troops = n["troops"];
@@ -145,8 +147,10 @@ namespace AgeOfVillages.Sim.Campaign
             var dif = Difficulty;
             bool playerIn = b.PlayerAttacks || (b.Defender >= 0 && b.Defender == State.Player);
             // Who the other town's people are: the place's keepers while no nation holds it; the Pact's own are the Glacians it deceived, and the covens themselves once their lie is out (and always at the Spire).
-            if (b.PlayerAttacks && b.Defender < 0) b.EnemyRace = def.Keepers;
+            if (b.PlayerAttacks && b.Defender < 0) { b.EnemyRace = def.Keepers; b.EnemyStyle = def.KeeperFaction; }
             else if (IsElder(b.PlayerAttacks ? b.Defender : b.Attacker)) b.EnemyRace = b.Territory == Spire ? def.Keepers : HasBeat(StoryBeat.Truth) && Defs.Factions[Elder].LateRace.Length > 0 ? Defs.Factions[Elder].LateRace : Defs.Factions[Elder].Race;
+
+            b.Strangers = !Named(b.EnemyRace);
 
             var m = new BattleMission { TowerPercent = new[] { def.AttackerTowers, def.DefenderTowers } };
             if (b.PlayerAttacks || !playerIn)
