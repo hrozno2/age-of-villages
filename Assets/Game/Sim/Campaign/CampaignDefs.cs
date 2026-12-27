@@ -22,6 +22,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>One battle per territory (goal, twist, tier), in the data's order; and the difficulties to choose from.</summary>
         public readonly List<BattleDef> Battles = new List<BattleDef>();
         public readonly List<DifficultyDef> Difficulties = new List<DifficultyDef>();
+        /// <summary>What the people of some unclaimed lands offer the player (CampaignDeals.cs), one per territory at most.</summary>
+        public readonly List<DealDef> Deals = new List<DealDef>();
         BattleDef[] battleAt = new BattleDef[0];
         /// <summary>Index of the Elder Pact (the faction marked "elder"), or -1: without one the story rules are off.</summary>
         public int Elder = -1;
@@ -32,6 +34,8 @@ namespace AgeOfVillages.Sim.Campaign
 
         /// <summary>The battle written for this territory (index), or null.</summary>
         public BattleDef Battle(int territory) { return territory >= 0 && territory < battleAt.Length ? battleAt[territory] : null; }
+        /// <summary>The deal written for this territory (index), or null.</summary>
+        public DealDef Deal(int territory) { foreach (var x in Deals) if (x.Index == territory) return x; return null; }
         /// <summary>Index of the difficulty with this id, or -1.</summary>
         public int DifficultyIndex(string id) { for (int i = 0; i < Difficulties.Count; i++) if (Difficulties[i].Id == id) return i; return -1; }
 
@@ -122,6 +126,13 @@ namespace AgeOfVillages.Sim.Campaign
                 d.Battles.Add(b);
             });
             Each(root, "difficulties", n => d.Difficulties.Add(DifficultyDef.From(n)));
+            Each(root, "deals", n =>
+            {
+                var x = DealDef.From(n);
+                x.Index = d.Territory(x.Territory);
+                if (x.Index < 0 || d.Deal(x.Index) != null) throw new FormatException("campaign json: deal for an unknown or doubled territory " + x.Territory);
+                d.Deals.Add(x);
+            });
             Each(root, "treasures", n =>
             {
                 var tr = new TreasureDef
@@ -216,6 +227,8 @@ namespace AgeOfVillages.Sim.Campaign
         /// what each fort level adds when the player defends.</summary>
         public int SettleAlone = 10, SettleFriendly = 25, SettlePact = 40, SettleRiding = 60, FriendlyRelation = 15;
         public int SettlePerSupply = 2, SettleSupplyMax = 10, SettlePerFort = 5;
+        /// <summary>How much better a nation thinks of the player who fought for its land and saved it (CampaignRescue.cs).</summary>
+        public int RescueGain = 20;
         /// <summary>A lost battle's price: gold (at most what there is) and, in Act III, Dread; and the percent of the gold the
         /// winner takes when the player's last region would have fallen.</summary>
         public int LossGold = 40, LossDread = 2, LastStandToll = 50;

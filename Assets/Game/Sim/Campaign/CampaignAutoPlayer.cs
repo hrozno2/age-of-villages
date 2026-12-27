@@ -135,7 +135,7 @@ namespace AgeOfVillages.Sim.Campaign
         static void ResolvePending(CampaignGame g)
         {
             while (!g.Over && g.State.Phase == CampaignPhase.Battle && g.State.Pending != null)
-                g.Resolve(g.AutoResolve(g.State.Pending));
+                if (g.State.Pending.Rescue) g.StandAside(); else g.Resolve(g.AutoResolve(g.State.Pending));
         }
 
         static bool Fair(CampaignGame g, TradeDeal d)

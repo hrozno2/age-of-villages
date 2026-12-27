@@ -929,6 +929,52 @@
       "twist": "The covens call fresh fighters every four minutes."
     }
   },
+  "deals": {
+    "t07": {
+      "offer": "They fight for pay. Give them {gold} gold and they join your next battle: {count} fighters on every road at minute {minute}, and {count} more every {every} minutes. You can still attack them for the land.",
+      "button": "Hire them  ({gold} gold)",
+      "waiting": "They are paid and will fight in your next battle. If you attack them here first, they go home and the gold is lost.",
+      "battle": "The fighters you hired come at minute {minute} if you fight this battle yourself. Either way, they go home when it is over.",
+      "newsMade": "You paid {gold} gold. The fighters of {land} will join your next battle.",
+      "newsOff": "You attacked {land}, so the fighters you hired there went home."
+    },
+    "t08": {
+      "offer": "They would rather trade than fight. Give them {gold} gold for {food} food, once a turn. After {trades} trades their land joins you. Trades so far: {done}. You can still attack them for the land.",
+      "button": "Trade  ({gold} gold for {food} food)",
+      "newsMade": "You traded with {land}: {gold} gold for {food} food. Trades so far: {done} of {trades}.",
+      "newsDone": "You have earned the trust of {land}. It joins you without a battle."
+    },
+    "t12": {
+      "offer": "Before the battle they offer you help at a price: you start with {gold} more gold, and at minute {minute} they take {back} back. If you hold less, they take all of it. It only counts if you fight the battle yourself.",
+      "button": "Take the {gold} gold",
+      "waiting": "You took their offer. You start with {gold} more gold, and at minute {minute} they take {back} back, or all you hold if it is less.",
+      "undo": "Turn it down after all",
+      "soon": "In one minute they take their {back} gold back.",
+      "paid": "They came for their {back} gold. If you held less, they took all of it."
+    },
+    "t18": {
+      "offer": "They are hungry. Bring them {food} food and they let you in: the land is yours without a battle. Or attack them for it.",
+      "button": "Bring them {food} food",
+      "newsDone": "You brought {food} food to {land}, and its people let you in. No battle was fought."
+    },
+    "t20": {
+      "offer": "Leave their land alone and they send you a relic after {turns} turns. If you attack before it comes, you do not get it.",
+      "button": "Leave them in peace",
+      "waiting": "You promised to leave them in peace. Turns until they send the relic: {left}. If you attack before it comes, you do not get it.",
+      "after": "They sent you their relic, as they said they would. You can still attack them for the land.",
+      "over": "The promise was broken, so they send no relic. You can still fight for the land.",
+      "newsMade": "You promised to leave {land} in peace. A relic comes in {turns} turns.",
+      "newsDone": "You left {land} in peace, and its people sent you a relic: {relic}.",
+      "newsOff": "{land} was attacked, so its people send you no relic."
+    }
+  },
+  "rescue": {
+    "title": "A friend is under attack",
+    "offer": "You can fight this battle for {friend}. You lead their town, their people and their supplies. Win, and they keep {land} and like you better by {gain}. Lose, and the land is lost, but it costs you nothing. Stay out, and the battle is decided without you.",
+    "fight": "Fight for them",
+    "aside": "Stay out",
+    "saved": "You fought for {friend} and saved {land}. They like you better by {gain}."
+  },
   "battleGoals": {
     "hall": "Break the hall",
     "towers": "Bring down the towers",

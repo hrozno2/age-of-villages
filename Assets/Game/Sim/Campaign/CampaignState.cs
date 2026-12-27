@@ -71,6 +71,8 @@ namespace AgeOfVillages.Sim.Campaign
         public int[] Intent;
         /// <summary>Per territory: the hags' blight, 0 to 100 (CampaignBlight.cs).</summary>
         public int[] Blight;
+        /// <summary>Per territory: how far the player's deal with its people is, and the turn it last moved (CampaignDeals.cs); null before the first.</summary>
+        public int[] DealSteps, DealTurns;
 
         public int N { get { return Factions.Length; } }
         public int Pair(int a, int b) { return a * Factions.Length + b; }
@@ -173,6 +175,9 @@ namespace AgeOfVillages.Sim.Campaign
         LossPaid, Spared,
         /// <summary>The hags' blight in a region (Territory, Other: its holder; Amount: CampaignGame.BlightSeen and on).</summary>
         Blight = 40,
+        /// <summary>The player's deal with the people of a land (Territory; Amount: CampaignGame.DealMade and on); the player
+        /// fought for a friend's land and saved it (Other: the friend; Amount: how much better it thinks of the player).</summary>
+        Deal = 41, Rescued = 42,
     }
 
     /// <summary>

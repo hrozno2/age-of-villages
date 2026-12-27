@@ -551,9 +551,15 @@ namespace AgeOfVillages.Sim.Campaign
         {
             if (State.Phase != CampaignPhase.Battle || State.Pending == null) return ActionResult.NotYourTurn;
             var b = State.Pending;
+            if (b.Rescue && result.PlayerWon) Rescued(b);
+            return Conclude(b, result.PlayerWon == b.PlayerAttacks);
+        }
+
+        // The waiting battle is decided: its outcome, then whatever it held up.
+        ActionResult Conclude(BattleSetup b, bool attackerWon)
+        {
             State.Pending = null;
             State.Phase = CampaignPhase.PlayerTurn;
-            bool attackerWon = result.PlayerWon == b.PlayerAttacks;
             Settle(b, attackerWon);
             if (CheckEnd()) return ActionResult.Ok;
             if (StartContest()) return ActionResult.Ok; // the Elder Pact's next claim on the player's land
@@ -579,6 +585,7 @@ namespace AgeOfVillages.Sim.Campaign
                 if (st == Stance.Pact) Betray(f, d);
                 else if (st == Stance.Peace) DeclareWar(f, d);
             }
+            else if (f == State.Player) BreakDeal(territory);
             int attackerAlly = fs.Helper;
             int defenderAlly = d >= 0 ? DefenderHelp(d, f) : -1;
             int seed = LessonSeed > 0 ? LessonSeed : (int)(NextRng() & 0x7fffffff);
@@ -591,6 +598,7 @@ namespace AgeOfVillages.Sim.Campaign
                 State.Phase = CampaignPhase.Battle;
                 return true;
             }
+            if (CanRescue(b)) { OfferRescue(b); return true; }
             var r = AutoResolve(b);
             Settle(b, r.PlayerWon == b.PlayerAttacks);
             return false;
@@ -631,6 +639,7 @@ namespace AgeOfVillages.Sim.Campaign
             var fs = State.Factions[f];
             fs.BuyGold = fs.BuyWave = fs.BuyBuilding = 0;
             fs.Helper = -1;
+            if (f == State.Player) HiredGoHome();
         }
 
         // The AI side of a pair speaks when the player is one of them; otherwise the first named.
@@ -896,6 +905,7 @@ namespace AgeOfVillages.Sim.Campaign
             for (int f = 0; f < FactionCount; f++) { State.Factions[f].LostLately = 0; State.Factions[f].Attacks = 0; }
             StoryRound();
             BlightRound();
+            DealRound();
             State.Turn++;
             if (CheckEnd()) return;
             Add(EventKind.TurnStart, State.Player, -1, -1, State.Turn, "", -1);

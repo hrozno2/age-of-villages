@@ -59,6 +59,7 @@ namespace AgeOfVillages.Sim.Campaign
             if (s.Contests.Count > 0) Line(sb, "contests", s.Contests.ToArray());
             if (s.Intent != null) Line(sb, "intent", s.Intent);
             if (s.Blight != null) Line(sb, "blight", s.Blight);
+            if (s.DealSteps != null) { Line(sb, "deals", s.DealSteps); Line(sb, "dealTurns", s.DealTurns); }
             if (s.Pending != null)
             {
                 var b = s.Pending;
@@ -70,6 +71,8 @@ namespace AgeOfVillages.Sim.Campaign
                 sb.Append("battleTwist=").Append(b.Tier).Append('|').Append(b.Weather).Append("||") // two empty places, once the map objective's and the house rules'
                     .Append('|').Append(b.EnemyRace).Append('|').Append(b.BotLevel).Append('\n');
                 if (b.Final) Line(sb, "battleFinal", 1);
+                if (b.Bargain) Line(sb, "battleBargain", 1);
+                if (b.Rescue) Line(sb, "battleRescue", 1);
                 if (b.Joined.Count > 0)
                 {
                     sb.Append("battleJoined=");
@@ -189,6 +192,10 @@ namespace AgeOfVillages.Sim.Campaign
                         break;
                     case "intent": s.Intent = Ints(val); if (s.Intent.Length != n) s.Intent = null; break;
                     case "blight": s.Blight = Ints(val); if (s.Blight.Length != t) s.Blight = null; break;
+                    case "deals": s.DealSteps = new int[t]; s.DealTurns = new int[t]; Fill(s.DealSteps, Ints(val)); break;
+                    case "dealTurns": if (s.DealTurns != null) Fill(s.DealTurns, Ints(val)); break;
+                    case "battleBargain": if (battle != null) battle.Bargain = Ints(val)[0] != 0; break;
+                    case "battleRescue": if (battle != null) battle.Rescue = Ints(val)[0] != 0; break;
                     case "battleFinal": if (battle != null) battle.Final = Ints(val)[0] != 0; break;
                     case "battleJoined":
                         if (battle != null && val.Length > 0)

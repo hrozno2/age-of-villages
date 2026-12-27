@@ -15,7 +15,7 @@
     "winNeedsFinalSpine": 1, "spineTargetBonus": 120,
     "treasureTargetBonus": 40, "maxTreasureBuildings": 2,
     "dreadPerTurn": 3, "dreadPerTaken": 2, "dreadCap": 100, "dreadStrengthPercent": 30, "unrestFood": 15, "swornRelation": 20,
-    "elderStrikeChance": 30, "elderStrikePerDread": 40, "elderMinChance": 300, "elderFortifyChance": 35, "elderStartFort": 1, "defendTowers": 2, "settleAlone": 10, "settleFriendly": 25, "settlePact": 40, "settleRiding": 60, "friendlyRelation": 15, "settlePerSupply": 2, "settleSupplyMax": 10, "settlePerFort": 5, "lossGold": 40, "lossDread": 2, "lastStandToll": 50,
+    "elderStrikeChance": 30, "elderStrikePerDread": 40, "elderMinChance": 300, "elderFortifyChance": 35, "elderStartFort": 1, "defendTowers": 2, "settleAlone": 10, "settleFriendly": 25, "settlePact": 40, "settleRiding": 60, "friendlyRelation": 15, "settlePerSupply": 2, "settleSupplyMax": 10, "settlePerFort": 5, "rescueGain": 20, "lossGold": 40, "lossDread": 2, "lastStandToll": 50,
     "intentMinChance": 15,
     "blightHome": 20, "blightSpread": 5, "blightMaxSources": 2, "blightFortSlow": 2, "blightHeal": 10,
     "blightDeepAt": 60, "blightSpare": 4, "blightAfterLoss": 50, "blightFreedPercent": 40, "blightStirCap": 50
@@ -129,6 +129,13 @@
     {"id": "easy", "levels": ["easy", "easy", "easy", "easy", "easy"], "enemyGold": [0, 0, 0, 0, 0], "enemyWave": [0, 0, 0, 0, 0], "strength": -15, "holdPercent": 80, "troopsPercent": 80, "dreadPercent": 60, "helpGold": 150, "helpWave": 15, "helpTries": 3},
     {"id": "normal", "levels": ["easy", "newplayer", "normal", "normal", "hard"], "enemyGold": [0, 0, 0, 50, 100], "enemyWave": [0, 0, 0, 5, 10], "strength": 0, "holdPercent": 100, "troopsPercent": 100, "dreadPercent": 80, "helpGold": 100, "helpWave": 10, "helpTries": 2},
     {"id": "hard", "levels": ["normal", "normal", "hard", "hard", "hard"], "enemyGold": [0, 50, 100, 200, 300], "enemyWave": [0, 5, 10, 15, 20], "strength": 12, "holdPercent": 110, "troopsPercent": 125, "dreadPercent": 100, "helpGold": 0, "helpWave": 0, "helpTries": 0, "strict": true}
+  ],
+  "deals": [
+    {"territory": "t07", "kind": "hire", "gold": 200, "unit": "deputy", "count": 2, "at": 1200, "every": 2400},
+    {"territory": "t08", "kind": "trust", "gold": 60, "food": 40, "trades": 4},
+    {"territory": "t12", "kind": "bargain", "gold": 600, "back": 900, "at": 6000},
+    {"territory": "t18", "kind": "parley", "food": 200},
+    {"territory": "t20", "kind": "gift", "turns": 4}
   ],
   "battles": [
     {"territory": "t01", "tier": 3, "goal": "hall", "troops": [{"side": "defender", "at": 3000, "every": 3000, "unit": "deputy", "count": 1, "percent": 90}]},
