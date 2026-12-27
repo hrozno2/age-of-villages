@@ -59,7 +59,8 @@ namespace AgeOfVillages.View
             MenuUi.Text(F(game.Player), "campaign-head__who", words);
             var plaque = MenuUi.Box("campaign-plaque", head);
             mapSub = MenuUi.Text("", "campaign-plaque__text", plaque, "campaign-map-sub");
-            MenuUi.Box("campaign-head__words", head); // the stores moved to the panel
+            relations = MenuUi.Box("campaign-head__words campaign-relations", head, "campaign-relations");
+            relationsTurn = -1;
 
             // The map fills everything between the two bars; the panel floats on the table to its right.
             var body = MenuUi.Box("campaign-map-body", card);
@@ -105,7 +106,7 @@ namespace AgeOfVillages.View
                 AddNews(fought.PlayerWon ? "You won the fight." : "You lost the fight.");
                 game.Resolve(fought);
             }
-            else if (lesson != null && game.State.Phase == CampaignPhase.Battle && lesson.Unlocked("settle")) game.Resolve(game.AutoResolve(game.State.Pending)); // left half way
+            else if (lesson != null && game.State.Phase == CampaignPhase.Battle && lesson.Unlocked("settle")) game.Resolve(game.SettleIt(game.State.Pending)); // left half way
             AfterAction();
             watchMarches = true; // from here on a rival's march is drawn on the map as it is reported
         }
@@ -170,6 +171,7 @@ namespace AgeOfVillages.View
             StoryLedger(ledger);
             ledger.EnableInClassList("hidden", ledger.childCount == 0);
 
+            ShowRelations();
             ShowRegion();
             ShowNews();
             if (lesson != null) HideUntaught();
@@ -183,6 +185,68 @@ namespace AgeOfVillages.View
             var words = MenuUi.Box("campaign-stat__words", box);
             MenuUi.Text(label, "campaign-stat__label", words);
             MenuUi.Text(value, "campaign-stat__value", words, name);
+        }
+
+        // ---------------- How each nation stands with you, always in the bar ----------------
+
+        VisualElement relations;
+        int relationsTurn = -1;
+        int[] relationsFrom; // as this turn began, so a deal's effect stays in sight until the turn ends
+
+        void ShowRelations()
+        {
+            int p = game.Player, n = defs.Factions.Count;
+            if (relationsTurn != game.State.Turn)
+            {
+                relationsTurn = game.State.Turn;
+                relationsFrom = new int[n];
+                for (int f = 0; f < n; f++) relationsFrom[f] = game.Relation(p, f);
+            }
+            relations.Clear();
+            if (!Can("liking")) return;
+            for (int f = 0; f < n; f++)
+            {
+                if (!game.IsRival(f)) continue;
+                string id = defs.Factions[f].Id;
+                bool alive = game.Alive(f);
+                int rel = game.Relation(p, f), change = rel - relationsFrom[f];
+                var stance = game.StanceOf(p, f);
+                var chip = MenuUi.Box("campaign-relation" + (!alive ? " campaign-relation--gone" : ""), relations, "campaign-relation-" + id);
+                var emblem = new FactionEmblem(id) { Alpha = 1f };
+                emblem.AddToClassList("campaign-relation__emblem");
+                chip.Add(emblem);
+                var words = MenuUi.Box("campaign-relation__words", chip);
+                MenuUi.Text(text.Faction(id).Name, "campaign-relation__name", words);
+                var line = MenuUi.Box("campaign-relation__line", words);
+                if (!alive) { MenuUi.Text("Off the map", "campaign-relation__state", line); continue; }
+                string mood = stance == Stance.War || rel <= -15 ? "bad" : stance == Stance.Pact || rel >= game.Rules.FriendlyRelation ? "good" : "plain";
+                MenuUi.Text((stance == Stance.War ? "War" : stance == Stance.Pact ? "Pact" : "Peace") + ", " + RelationWord(rel) + " " + rel,
+                    "campaign-relation__state campaign-relation__state--" + mood, line, "campaign-relation-state-" + id);
+                if (change != 0) MenuUi.Text((change > 0 ? "+" : "") + change, "campaign-relation__change campaign-relation__state--" + (change > 0 ? "good" : "bad"), line, "campaign-relation-change-" + id);
+                MenuTip.On(chip, text.Faction(id).Name, RelationWhy(f, stance, rel));
+                chip.RegisterCallback<ClickEvent>(_ => OpenCard(Card.Leaders));
+            }
+        }
+
+        // What made a nation feel this way, where it is heading, and what it is worth when a battle is settled.
+        string RelationWhy(int f, Stance stance, int rel)
+        {
+            var r = game.Rules;
+            var m = game.MemoryOf(f, game.Player); // what it remembers of you
+            var why = new List<string>();
+            if (m.Trades > 0) why.Add("Trades with you: " + m.Trades);
+            if (game.MemoryOf(game.Player, f).Helped > 0) why.Add("Rode with you: " + game.MemoryOf(game.Player, f).Helped);
+            if (m.Taken > 0) why.Add("Regions you took from them: " + m.Taken);
+            if (m.WarsDeclared > 0) why.Add("Wars you started with them: " + m.WarsDeclared);
+            if (m.Broken > 0) why.Add("Pacts you ended: " + m.Broken);
+            if (m.Betrayals > 0) why.Add("Pacts you betrayed: " + m.Betrayals);
+            if (why.Count == 0) why.Add("Nothing much between you yet.");
+            int rest = stance == Stance.Pact ? 30 : stance == Stance.War ? -30 : 0;
+            if (rel != rest) why.Add("Moves " + r.RelationDrift + " a turn toward " + rest + " by itself. A trade adds " + r.TradeGain + ".");
+            if (stance == Stance.Pact) why.Add("In a pact: settled battles have at least " + r.SettlePact + " in 100, or " + r.SettleRiding + " if they ride with you.");
+            else if (stance == Stance.Peace && rel >= r.FriendlyRelation) why.Add("Friendly: settled battles have at least " + r.SettleFriendly + " in 100.");
+            else if (stance == Stance.Peace) why.Add("Friendly from " + r.FriendlyRelation + ": settled battles then have at least " + r.SettleFriendly + " in 100.");
+            return string.Join("\n", why);
         }
 
         static void Row(VisualElement parent, string label, string value, string name, string icon)
@@ -287,13 +351,15 @@ namespace AgeOfVillages.View
                 if (why != null) MenuUi.Text(why, "campaign-reason", regionBox, "campaign-region-reason");
                 else if (Can("odds"))
                 {
-                    int chance = game.AttackChance(game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1));
+                    var battle = game.MakeBattle(p, i, 0, game.State.Factions[p].Helper, -1);
+                    int chance = game.SettleChance(battle);
                     var odds = new VisualElement { name = "campaign-odds" };
                     odds.AddToClassList("campaign-odds");
-                    regionBox.Insert(regionBox.IndexOf(row), odds); // right above the button it speaks of
+                    if (game.CanSettle(i)) regionBox.Insert(regionBox.IndexOf(row), odds); // right above the button it speaks of
+                    if (lesson == null) regionBox.Insert(regionBox.IndexOf(row), MenuUi.Text(game.CanSettle(i) ? SettleWhy(battle) : MustFight + " You have to fight for it.", "fe-sub", regionBox, "campaign-region-settle"));
                     int pct = (chance + 5) / 10;
                     string word = pct < 25 ? "Long shot" : pct < 45 ? "Poor" : pct < 60 ? "Even" : pct < 80 ? "Good" : "Sure";
-                    MenuUi.Text("Odds: " + pct + " in 100,  " + word, "campaign-odds__value", odds, "campaign-region-odds");
+                    MenuUi.Text((lesson != null ? "Odds: " : "If settled: ") + pct + " in 100,  " + word, "campaign-odds__value", odds, "campaign-region-odds");
                     odds.Add(new OddsCylinder(chance / 1000f) { name = "campaign-odds-meter" });
                     string note = owner >= 0 && game.StanceOf(p, owner) == Stance.Pact ? "This breaks your pact." : owner >= 0 && game.StanceOf(p, owner) == Stance.Peace ? "This starts a war." : null;
                     if (note != null) MenuUi.Text(note, "campaign-reason", regionBox, "campaign-region-note");
@@ -442,8 +508,10 @@ namespace AgeOfVillages.View
             for (int f = 0; f < defs.Factions.Count; f++)
             {
                 if (game.IntentOf(f) != i) continue;
-                int odds = game.IntentOdds(f, i, out int attack, out int defend);
-                s += "\n" + F(f) + " may march here next (odds " + (odds + 5) / 10 + " in 100)";
+                // Its odds against another nation; against the player it is a battle to fight or to settle.
+                string odds = game.Owner(i) != game.Player ? "odds " + (game.IntentOdds(f, i, out _, out _) + 5) / 10 + " in 100"
+                    : !game.CanSettle(i) ? "you would have to fight" : "settled, you hold it " + (game.SettleChance(game.MakeBattle(f, i, 0, -1, game.State.Factions[game.Player].Helper)) + 5) / 10 + " times in 100";
+                s += "\n" + F(f) + " may march here next (" + odds + ")";
             }
             int blight = game.BlightOf(i);
             if (blight <= 0 || game.IsElder(game.Owner(i))) return s;
@@ -483,7 +551,7 @@ namespace AgeOfVillages.View
             if (owner == p || game.Over) return s;
             string why = AttackBlock(i);
             if (why != null) return s + "\nCannot attack: " + why;
-            return s + "\nAttack: " + game.AttackFoodCost(p) + " food, odds " + (game.AttackChance(battle) + 5) / 10 + " in 100";
+            return s + "\nAttack: " + game.AttackFoodCost(p) + " food, " + (game.CanSettle(i) ? "settled " + (game.SettleChance(battle) + 5) / 10 + " in 100" : "must be fought");
         }
 
         void ShowNews()

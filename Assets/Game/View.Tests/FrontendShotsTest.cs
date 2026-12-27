@@ -202,7 +202,7 @@ namespace AgeOfVillages.View.Tests
             {
                 if (c.CardShown == CampaignScreen.Card.Discovery) c.ReadDiscovery();
                 else if (c.CardShown == CampaignScreen.Card.Story) c.ReadStory();
-                else if (c.CardShown == CampaignScreen.Card.Battle) c.SettleBattle();
+                else if (c.CardShown == CampaignScreen.Card.Battle) c.EndBattle(c.Game.AutoResolve(c.Game.State.Pending));
                 else return;
             }
         }

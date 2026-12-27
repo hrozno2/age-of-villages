@@ -45,7 +45,7 @@ namespace AgeOfVillages.View.Tests
             {
                 if (s.CardShown == CampaignScreen.Card.Discovery) s.ReadDiscovery();
                 else if (s.CardShown == CampaignScreen.Card.Story) s.ReadStory();
-                else if (s.CardShown == CampaignScreen.Card.Battle) s.SettleBattle();
+                else if (s.CardShown == CampaignScreen.Card.Battle) s.EndBattle(s.Game.AutoResolve(s.Game.State.Pending));
                 else return;
             }
             Assert.Fail("cards kept opening");
@@ -117,7 +117,7 @@ namespace AgeOfVillages.View.Tests
             Assert.AreEqual(CampaignScreen.Card.Battle, screen.CardShown);
             Assert.IsNotNull(root.Q<Button>("campaign-fight"));
             Assert.IsFalse(root.Q<Button>("campaign-end-turn").enabledSelf, "no ending the turn with a battle waiting");
-            screen.SettleBattle();
+            screen.EndBattle(screen.Game.AutoResolve(screen.Game.State.Pending));
             Clear(screen);
             Assert.AreEqual(CampaignPhase.PlayerTurn, game.State.Phase, "the battle is settled");
             Assert.AreEqual(foodBefore - foodPrice, game.Food(p), "the attack cost its food once");

@@ -72,7 +72,7 @@ namespace AgeOfVillages.View.Tests
             {
                 if (s.CardShown == CampaignScreen.Card.Discovery) s.ReadDiscovery();
                 else if (s.CardShown == CampaignScreen.Card.Story) s.ReadStory();
-                else if (s.CardShown == CampaignScreen.Card.Battle) s.SettleBattle();
+                else if (s.CardShown == CampaignScreen.Card.Battle) s.EndBattle(s.Game.AutoResolve(s.Game.State.Pending));
                 else return;
             }
         }
@@ -221,7 +221,7 @@ namespace AgeOfVillages.View.Tests
             for (int n = 0; n < 12 && !game.Over && shows < 5; n++)
             {
                 var targets = game.Targets(p);
-                if (targets.Count > 0 && screen.AttackBlock(targets[0]) == null) { screen.Attack(targets[0]); screen.SettleBattle(); if (!map.Playing) Free(screen); }
+                if (targets.Count > 0 && screen.AttackBlock(targets[0]) == null) { screen.Attack(targets[0]); screen.EndBattle(screen.Game.AutoResolve(screen.Game.State.Pending)); if (!map.Playing) Free(screen); }
                 if (map.Playing) { map.Skip(); Free(screen); }
                 if (game.Over) break;
                 screen.EndTurn();

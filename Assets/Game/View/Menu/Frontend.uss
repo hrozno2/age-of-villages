@@ -344,6 +344,17 @@
 .fe .campaign-head__who { font-size: 14px; color: var(--w-text); margin: 0; padding: 0; }
 .fe .campaign-plaque { height: 44px; min-width: 330px; padding: 0 28px; align-items: center; justify-content: center; background-color: #1B110A; border-width: 1px 2px 2px 2px; border-color: #A37C3A; border-radius: 4px; flex-shrink: 0; }
 .fe .campaign-plaque__text { font-size: 18px; -unity-font-style: bold; color: var(--w-text); margin: 0; padding: 0; white-space: nowrap; }
+.fe .campaign-relations { flex-direction: row; justify-content: flex-end; align-items: center; }
+.fe .campaign-relation { flex-direction: row; align-items: center; flex-shrink: 1; min-width: 0; height: 46px; padding: 0 8px 0 6px; margin-left: 6px; background-color: rgba(0, 0, 0, 0.3); border-radius: 3px; overflow: hidden; }
+.fe .campaign-relation--gone { opacity: 0.45; }
+.fe .campaign-relation__emblem { width: 28px; height: 28px; margin-right: 7px; flex-shrink: 0; }
+.fe .campaign-relation__words { flex-shrink: 1; min-width: 0; }
+.fe .campaign-relation__line { flex-direction: row; }
+.fe .campaign-relation__name { font-size: 13px; color: var(--w-dim); margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fe .campaign-relation__state, .fe .campaign-relation__change { font-size: 13px; -unity-font-style: bold; color: var(--w-text); margin: 0; padding: 0; white-space: nowrap; }
+.fe .campaign-relation__change { margin-left: 6px; }
+.fe .campaign-relation__state--good { color: var(--w-good); }
+.fe .campaign-relation__state--bad { color: var(--w-bad); }
 .fe .campaign-stats { flex-direction: column; flex-shrink: 0; padding: 2px 4px 8px 4px; border-bottom-width: 1px; border-color: var(--w-line); }
 .fe .campaign-stat { flex-direction: row; align-items: center; height: 24px; flex-shrink: 0; }
 .fe .campaign-stat .campaign-icon { width: 20px; height: 20px; margin-right: 8px; }

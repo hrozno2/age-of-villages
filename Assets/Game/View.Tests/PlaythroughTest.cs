@@ -229,9 +229,9 @@ namespace AgeOfVillages.View.Tests
                                 screen = opened;
                                 if (screen == null || screen.Game == null) { problems.Add("the campaign did not come back after the " + doing); break; }
                                 g = screen.Game;
-                                if (g.State.Phase == CampaignPhase.Battle) { problems.Add("the " + doing + " was not carried back"); screen.SettleBattle(); }
+                                if (g.State.Phase == CampaignPhase.Battle) { problems.Add("the " + doing + " was not carried back"); screen.EndBattle(screen.Game.AutoResolve(screen.Game.State.Pending)); }
                             }
-                            else screen.SettleBattle();
+                            else screen.EndBattle(screen.Game.AutoResolve(screen.Game.State.Pending));
                         }
                         else screen.CloseCard();
                         yield return null;

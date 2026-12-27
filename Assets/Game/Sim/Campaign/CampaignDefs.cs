@@ -199,7 +199,7 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>Free buildings relics may add to one battle at most (on top of MaxFreeBuildings).</summary>
         public int MaxTreasureBuildings = 2;
         /// <summary>Act III. Dread rises by DreadPerTurn each round, plus DreadPerTaken for each rival held by force; at
-        /// DreadCap with no Banner flying the campaign is lost. The Elder Pact's strength in a rule-resolved battle
+        /// DreadCap with no Banner flying the road to the Spire opens for a last march. The Elder Pact's strength in a rule-resolved battle
         /// grows by DreadStrengthPercent of the Dread.</summary>
         public int DreadPerTurn = 3, DreadPerTaken = 2, DreadCap = 100, DreadStrengthPercent = 30;
         /// <summary>Food each home region of a taken rival costs its holder a round.</summary>
@@ -211,6 +211,11 @@ namespace AgeOfVillages.Sim.Campaign
         public int ElderStrikeChance = 30, ElderStrikePerDread = 40, ElderMinChance = 300, ElderFortifyChance = 35, ElderStartFort = 1;
         /// <summary>How many of the attackers' lane towers a defender brings down before reaching their town sends them home.</summary>
         public int DefendTowers = 2;
+        /// <summary>Settling a battle (CampaignSettle.cs), in percent: with no friend, a friendly nation (at peace, relation
+        /// FriendlyRelation or more), a pact, a partner riding along; what each supply bought adds and all of them at most;
+        /// what each fort level adds when the player defends.</summary>
+        public int SettleAlone = 10, SettleFriendly = 25, SettlePact = 40, SettleRiding = 60, FriendlyRelation = 15;
+        public int SettlePerSupply = 2, SettleSupplyMax = 10, SettlePerFort = 5;
         /// <summary>A lost battle's price: gold (at most what there is) and, in Act III, Dread; and the percent of the gold the
         /// winner takes when the player's last region would have fallen.</summary>
         public int LossGold = 40, LossDread = 2, LastStandToll = 50;

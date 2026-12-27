@@ -340,8 +340,8 @@ namespace AgeOfVillages.Sim.Campaign
         }
 
         /// <summary>
-        /// The rule's verdict on a battle, from its own seed (it does not touch the campaign): what AI battles use, and
-        /// what a screen can offer as "resolve without fighting".
+        /// The rule's verdict on a battle, from its own seed (it does not touch the campaign): what battles between other
+        /// nations use, and what stands in for a fought battle in tests. The player's own "Settle it" is <see cref="SettleIt"/>.
         /// </summary>
         public BattleResult AutoResolve(BattleSetup b)
         {

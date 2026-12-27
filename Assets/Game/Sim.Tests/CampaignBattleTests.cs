@@ -227,6 +227,36 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual("normal", old.Difficulty.Id, "a campaign from before difficulties goes on as normal");
         }
 
+        [Test] public void SettlingABattleRestsOnFriends()
+        {
+            var d = Defs();
+            var g = CampaignGame.New(d, 3, "compact", "normal");
+            int p = g.Player, kin = d.Faction("kin"), t02 = d.Territory("t02"), t03 = d.Territory("t03");
+            void Bond(int f, Stance stance, int relation)
+            {
+                g.State.Stances[g.State.Pair(p, f)] = g.State.Stances[g.State.Pair(f, p)] = stance;
+                g.State.Relation[g.State.Pair(p, f)] = g.State.Relation[g.State.Pair(f, p)] = relation;
+            }
+            for (int f = 0; f < g.FactionCount; f++) if (g.IsRival(f)) Bond(f, Stance.Peace, 0);
+            int Chance(int ally = -1) { return g.SettleChance(g.MakeBattle(p, t02, 7, ally, -1)); }
+            Assert.AreEqual(100, Chance(), "nobody stands with you");
+            Bond(kin, Stance.Peace, d.Rules.FriendlyRelation);
+            Assert.AreEqual(250, Chance(), "a friendly nation");
+            Bond(kin, Stance.Pact, 0);
+            Assert.AreEqual(400, Chance(), "a pact");
+            Assert.AreEqual(600, Chance(kin), "a partner riding along");
+            var ps = g.State.Factions[p];
+            ps.BuyGold = 1;
+            Assert.AreEqual(420, Chance(), "a supply helps a little");
+            ps.BuyGold = ps.BuyWave = ps.BuyBuilding = 2;
+            Assert.AreEqual(500, Chance(), "all of them no more than ten");
+            ps.BuyGold = ps.BuyWave = ps.BuyBuilding = 0;
+            g.State.Owner[t03] = p;
+            g.State.Fort[t03] = 2;
+            Assert.AreEqual(500, g.SettleChance(g.MakeBattle(d.Faction("dominion"), t03, 7, -1, -1)), "two fort levels when defending");
+            foreach (string id in new[] { "t05", "t21", "t28", "t32" }) Assert.IsFalse(g.CanSettle(d.Territory(id)), id + " must be fought");
+        }
+
         [Test] public void ALostAttackCostsGoldAndHelpsTheNextTry()
         {
             var d = Defs();

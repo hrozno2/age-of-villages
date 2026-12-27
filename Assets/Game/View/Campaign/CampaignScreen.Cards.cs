@@ -88,11 +88,12 @@ namespace AgeOfVillages.View
                 MenuUi.Text("Under your Banner: " + string.Join(b.Final ? "; " : ", ", with) + ".", "fe-body", card, "campaign-battle-joined");
             }
             if (lesson == null) MenuUi.Text("They bring: " + (b.Final && FinalBattle.CityBrings(MatchDefs()).Length > 0 ? FinalBattle.CityBrings(MatchDefs()) + ". On top of it, " : "") + Bonus(b.EnemyBonus), "fe-body", card, "campaign-battle-theirs");
-            int chance = game.AttackChance(b);
-            int yours = b.PlayerAttacks ? chance : 1000 - chance;
-            if (Can("odds")) MenuUi.Text("Settled by the book, your odds are " + (yours + 5) / 10 + " in 100. Fought by hand, it is up to you.", "fe-sub", card, "campaign-battle-odds");
+            bool settle = game.CanSettle(b.Territory);
+            if (Can("odds")) MenuUi.Text(!settle ? MustFight + " Win it on the field."
+                : lesson != null ? "Your odds are " + (game.SettleChance(b) + 5) / 10 + " in 100."
+                : "Settle it and your odds are " + (game.SettleChance(b) + 5) / 10 + " in 100. " + SettleWhy(b) + " Fight it, and it is up to you.", "fe-sub", card, "campaign-battle-odds");
             var foot = MenuUi.Box("menu-row menu-row--end", card);
-            if (Can("settle")) foot.Add(FrontendUi.Button("campaign-settle", "Settle it", SettleBattle, lesson != null));
+            if (settle && Can("settle")) foot.Add(FrontendUi.Button("campaign-settle", lesson != null ? "Ride in" : "Settle it", SettleBattle, lesson != null));
             if (lesson == null) foot.Add(FrontendUi.Button("campaign-fight", "Fight it", FightBattle, true));
         }
 
@@ -128,12 +129,33 @@ namespace AgeOfVillages.View
             return parts.Count == 0 ? "nothing extra." : string.Join(", ", parts) + ".";
         }
 
-        /// <summary>Settles the waiting battle by the rules' own odds.</summary>
+        const string MustFight = "This land is too important to settle.";
+
+        // Where the odds of settling come from, and what would raise them.
+        string SettleWhy(BattleSetup b)
+        {
+            var friend = game.BestFriend(b, out int who);
+            string s = friend == SettleFriend.Riding ? Sentence(F(who) + " rides with you.")
+                : friend == SettleFriend.Pact ? "You have a pact with " + F(who) + ". Ask them to ride with you for better odds."
+                : friend == SettleFriend.Friendly ? Sentence(F(who) + " is friendly. A pact gives better odds.")
+                : "No nation is your friend yet. Trade with one for better odds.";
+            if (game.SettleSupplies > 0) s += " Your supplies add " + game.SettleSupplies + ".";
+            if (!b.PlayerAttacks && game.FortLevel(b.Territory) > 0) s += " Your fort adds " + game.FortLevel(b.Territory) * game.Rules.SettlePerFort + ".";
+            return s;
+        }
+
+        /// <summary>Settles the waiting battle without fighting, where that is allowed.</summary>
         public void SettleBattle()
         {
             var b = game.State.Pending;
-            if (b == null || game.State.Phase != CampaignPhase.Battle) return;
-            game.Resolve(game.AutoResolve(b));
+            if (b == null || game.State.Phase != CampaignPhase.Battle || !game.CanSettle(b.Territory)) return;
+            EndBattle(game.SettleIt(b));
+        }
+
+        /// <summary>Ends the waiting battle with this result (tests end the ones that must be fought with it).</summary>
+        public void EndBattle(BattleResult result)
+        {
+            game.Resolve(result);
             AfterAction();
         }
 
@@ -320,9 +342,9 @@ namespace AgeOfVillages.View
 
         static string StanceWord(Stance s) { return s == Stance.War ? "at war" : s == Stance.Pact ? "in a pact" : "at peace"; }
 
-        static string RelationWord(int r)
+        string RelationWord(int r)
         {
-            return r >= 50 ? "warm" : r >= 15 ? "friendly" : r > -15 ? "wary" : r > -50 ? "cold" : "bitter";
+            return r >= 50 ? "warm" : r >= game.Rules.FriendlyRelation ? "friendly" : r > -15 ? "wary" : r > -50 ? "cold" : "bitter";
         }
 
         // ---------------- Supplies ----------------
@@ -331,7 +353,7 @@ namespace AgeOfVillages.View
         {
             var fs = game.State.Factions[game.Player];
             var r = game.Rules;
-            Head(card, "Supplies", "Bought once, used in your next battle.  Gold: " + fs.Gold);
+            Head(card, "Supplies", "Bought once, used in your next battle. " + (lesson == null ? "Each also adds " + r.SettlePerSupply + " in 100 if you settle it. " : "") + " Gold: " + fs.Gold);
             Supply(card, BuyKind.StartGold, "War chest", "Start the battle with " + r.BuyGoldAmount + " more gold.", fs.BuyGold);
             Supply(card, BuyKind.FirstWave, "Picked men", "Your first " + MatchDefs().houseRules.stream.firstSoldiers + " soldiers are " + r.BuyWavePercent + "% stronger.", fs.BuyWave);
             Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A " + r.BuyBuilding + " stands ready beside your hall.", fs.BuyBuilding);
