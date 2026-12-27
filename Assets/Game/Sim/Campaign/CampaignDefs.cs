@@ -168,7 +168,7 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>Per fort level, the defender's extra battle bonus in a match there.</summary>
         public int FortifyWavePercent = 10, FortifyStartGold = 50;
         /// <summary>Bonuses bought for the next battle: price per step, what a step gives, steps at most.</summary>
-        public int BuyGoldPrice = 100, BuyGoldAmount = 150, BuyWavePrice = 120, BuyWavePercent = 10, BuyBuildingPrice = 150, BuyMaxSteps = 2;
+        public int BuyGoldPrice = 100, BuyGoldAmount = 150, BuyWoodAmount = 0, BuyStoneAmount = 0, BuyWavePrice = 120, BuyWavePercent = 10, BuyBuildingPrice = 150, BuyMaxSteps = 2;
         public string BuyBuilding = "watchtower";
         /// <summary>Caps on what held territories add to one battle.</summary>
         public int MaxStartGold = 600, MaxWavePercent = 40, MaxFreeBuildings = 3;

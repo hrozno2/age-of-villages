@@ -3048,7 +3048,7 @@
       "buildings": ["house", "homestead", "lumbercamp", "mine", "sheriff", "range", "stable", "teslaworkshop", "smithy", "saloon", "market", "watchtower", "depot", "bathhouse", "livery", "powderhouse", "windmill", "generator"],
       "rewardPercent": 30,
       "levelPercent": 40,
-      "firstSoldiers": 20,
+      "firstSoldiers": 60,
       "allTicks": 200,
       "allWaitTicks": 1200,
       "botAllFromTick": 3000,

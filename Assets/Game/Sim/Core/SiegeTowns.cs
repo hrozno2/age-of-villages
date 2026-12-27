@@ -77,6 +77,8 @@ namespace AgeOfVillages.Sim
         {
             if (a == null || b == null) return a ?? b;
             a.StartGold += b.StartGold;
+            a.Wood += b.Wood;
+            a.Stone += b.Stone;
             a.FirstWavePercent += b.FirstWavePercent;
             if (b.FreeBuildings == null) return a;
             var all = new List<string>(a.FreeBuildings ?? new string[0]);
@@ -90,6 +92,7 @@ namespace AgeOfVillages.Sim
         {
             var p = s.Players[player];
             p.Wood += b.Wood * 1000;
+            p.Stone += b.Stone * 1000;
             p.Food += b.Food * 1000;
             if (b.GuardPercent > 0 && SeatSystem.Active(s)) s.Seats.Guard[player] = b.GuardPercent;
 

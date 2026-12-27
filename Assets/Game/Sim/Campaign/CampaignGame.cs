@@ -235,6 +235,8 @@ namespace AgeOfVillages.Sim.Campaign
                 for (int i = 0; i < free.Count && i < Rules.MaxFreeBuildings; i++) b.FreeBuildings.Add(free[i]);
                 var fs = State.Factions[faction];
                 b.StartGold += fs.BuyGold * Rules.BuyGoldAmount;
+                b.StartWood += fs.BuyGold * Rules.BuyWoodAmount;
+                b.StartStone += fs.BuyGold * Rules.BuyStoneAmount;
                 b.WavePercent += fs.BuyWave * Rules.BuyWavePercent;
                 for (int i = 0; i < fs.BuyBuilding; i++) b.FreeBuildings.Add(Rules.BuyBuilding);
                 AddTreasures(b, faction);
@@ -297,7 +299,7 @@ namespace AgeOfVillages.Sim.Campaign
 
         static void Copy(BattleBonus from, BattleBonus to)
         {
-            to.StartGold = from.StartGold; to.WavePercent = from.WavePercent;
+            to.StartGold = from.StartGold; to.StartWood = from.StartWood; to.StartStone = from.StartStone; to.WavePercent = from.WavePercent;
             to.FreeBuildings.Clear(); to.FreeBuildings.AddRange(from.FreeBuildings);
         }
 

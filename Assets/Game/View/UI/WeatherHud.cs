@@ -46,6 +46,7 @@ namespace AgeOfVillages.View
         WeatherView view;
         Camera cam;
         int shownSeconds = -2, seekIn;
+        float room;
         bool shownOn, shownVisible = true, announcedOn, announceReady;
         WeatherDef shownDef;
         Match boundTo;
@@ -56,7 +57,7 @@ namespace AgeOfVillages.View
         {
             runner = matchRunner;
             rootElement = root;
-            poster = null; lineShown = true;
+            poster = null; lineShown = true; room = 0f;
             var hud = root.Q("hud") ?? root;
             foreach (var name in new[] { "weather-readout", "weather-wind", "weather-edges" })
             {
@@ -124,6 +125,7 @@ namespace AgeOfVillages.View
             }
             RefreshWorld(m, visible);
             if (!visible) return;
+            if (GoalHud.Room != room) { room = GoalHud.Room; line.style.top = TopUnderClock + room; compass.style.top = TopUnderClock - 3 + room; }
             bool on = WeatherSystem.Active(m.State);
             Announce(m, w, on);
             int ticks = WeatherSystem.TicksToChange(m.State);

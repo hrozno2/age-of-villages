@@ -125,6 +125,8 @@ namespace AgeOfVillages.View
         {
             var parts = new List<string>();
             if (b.StartGold > 0) parts.Add(b.StartGold + " extra gold");
+            if (b.StartWood > 0) parts.Add(b.StartWood + " extra wood");
+            if (b.StartStone > 0) parts.Add(b.StartStone + " extra stone");
             if (b.WavePercent > 0) parts.Add("first soldiers " + b.WavePercent + "% stronger");
             if (b.FreeBuildings.Count > 0) parts.Add(b.FreeBuildings.Count == 1 ? "a building standing ready" : b.FreeBuildings.Count + " buildings standing ready");
             return parts.Count == 0 ? "nothing extra." : string.Join(", ", parts) + ".";
@@ -355,7 +357,7 @@ namespace AgeOfVillages.View
             var fs = game.State.Factions[game.Player];
             var r = game.Rules;
             Head(card, "Supplies", "Bought once, used in your next battle. " + (lesson == null ? "Each also adds " + r.SettlePerSupply + " in 100 if you settle it. " : "") + " Gold: " + fs.Gold);
-            Supply(card, BuyKind.StartGold, "War chest", "Start the battle with " + r.BuyGoldAmount + " more gold.", fs.BuyGold);
+            Supply(card, BuyKind.StartGold, "War chest", "Start the battle with " + r.BuyGoldAmount + " more gold, " + r.BuyWoodAmount + " more wood and " + r.BuyStoneAmount + " more stone.", fs.BuyGold);
             Supply(card, BuyKind.FirstWave, "Picked men", "Your first " + MatchDefs().houseRules.stream.firstSoldiers + " soldiers are " + r.BuyWavePercent + "% stronger.", fs.BuyWave);
             Supply(card, BuyKind.FreeBuilding, "A tower raised ahead", "A " + r.BuyBuilding + " stands ready beside your hall.", fs.BuyBuilding);
             RelicsList(card);

@@ -89,6 +89,8 @@ namespace AgeOfVillages.Sim.Campaign
         static void BonusLine(StringBuilder sb, string key, BattleBonus b)
         {
             sb.Append(key).Append('=').Append(b.StartGold).Append(',').Append(b.WavePercent);
+            if (b.StartWood > 0) sb.Append(",wood:").Append(b.StartWood);
+            if (b.StartStone > 0) sb.Append(",stone:").Append(b.StartStone);
             foreach (var id in b.FreeBuildings) sb.Append(',').Append(id);
             sb.Append('\n');
         }
@@ -288,7 +290,12 @@ namespace AgeOfVillages.Sim.Campaign
             var parts = val.Split(',');
             b.StartGold = Int(parts[0]);
             b.WavePercent = Int(parts[1]);
-            for (int i = 2; i < parts.Length; i++) b.FreeBuildings.Add(parts[i]);
+            for (int i = 2; i < parts.Length; i++)
+            {
+                if (parts[i].StartsWith("wood:", StringComparison.Ordinal)) b.StartWood = Int(parts[i].Substring(5));
+                else if (parts[i].StartsWith("stone:", StringComparison.Ordinal)) b.StartStone = Int(parts[i].Substring(6));
+                else b.FreeBuildings.Add(parts[i]);
+            }
         }
 
         static int Int(string s) { return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture); }

@@ -464,3 +464,6 @@
 .info-page__title { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; font-size: 22px; -unity-font-style: bold; color: var(--brass-light); white-space: normal; }
 .info-page__text { margin: 0 0 7px 0; padding: 0; font-size: 16px; color: var(--text-bright); white-space: normal; }
 .info-page__note { margin: 0 0 5px 0; padding: 0; font-size: 14px; color: #D9C49A; white-space: normal; }
+
+/* ---------- A campaign battle's goal, always under the score (GoalHud.cs) ---------- */
+.campaign-goal-line { margin-top: 0; margin-bottom: 0; padding: 2px 8px; font-size: 14px; white-space: normal; -unity-text-align: middle-center; color: #F7ECD2; background-color: rgba(31, 19, 11, 0.9); border-width: 1px; border-color: #A67C35; border-radius: 3px; }

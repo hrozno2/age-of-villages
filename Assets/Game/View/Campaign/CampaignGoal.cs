@@ -46,6 +46,18 @@ namespace AgeOfVillages.View
             return line;
         }
 
+        /// <summary>The goal and where it stands, in one line for the screen (<see cref="GoalHud"/>); empty in any other match.</summary>
+        public static string Line(MatchRunner runner)
+        {
+            var b = CampaignBattle.Fighting;
+            var s = runner.Match.State;
+            if (b == null || b.Mission == null || s.Mission.Spec == null || s.Winner != Winner.None) return "";
+            string standing = Standing(runner);
+            string goal = b.PlayerAttacks ? Goal(b) : "Bring down " + b.Mission.Count + " of their towers, then reach the edge of their town.";
+            if (standing.StartsWith("Their towers are down")) return standing + ".";
+            return goal + (standing.Length > 0 ? " " + standing + "." : "");
+        }
+
         /// <summary>Something new to tell the player since the last call, or null: the goal itself first, then every step.</summary>
         public static string News(MatchRunner runner)
         {

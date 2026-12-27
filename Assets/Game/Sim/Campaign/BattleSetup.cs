@@ -8,6 +8,8 @@ namespace AgeOfVillages.Sim.Campaign
     {
         /// <summary>Whole gold added to the town's starting gold.</summary>
         public int StartGold;
+        /// <summary>Whole wood and stone added to the start: a war chest's.</summary>
+        public int StartWood, StartStone;
         /// <summary>Percent added to the hp and damage of the town's first soldiers (defs.json houseRules.stream.firstSoldiers).</summary>
         public int WavePercent;
         /// <summary>Building def ids the town starts with, complete.</summary>
@@ -15,7 +17,7 @@ namespace AgeOfVillages.Sim.Campaign
 
         public MatchBonus ToMatch()
         {
-            return new MatchBonus { StartGold = StartGold, FirstWavePercent = WavePercent, FreeBuildings = FreeBuildings.ToArray() };
+            return new MatchBonus { StartGold = StartGold, Wood = StartWood, Stone = StartStone, FirstWavePercent = WavePercent, FreeBuildings = FreeBuildings.ToArray() };
         }
     }
 
