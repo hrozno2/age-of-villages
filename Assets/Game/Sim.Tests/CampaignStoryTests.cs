@@ -63,23 +63,27 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsTrue(tr.StartGold > 0 || tr.WavePercent > 0 || tr.FreeBuilding.Length > 0, tr.Id + " gives something");
 
             var g = New(d);
-            int p = g.Player, t20 = T(d, "t20"), t02 = T(d, "t02");
+            int p = g.Player, t20 = T(d, "t20"), t22 = T(d, "t22"), t02 = T(d, "t02");
             g.State.Owner[t02] = p;
-            Assert.AreEqual(-1, g.TreasureHolder(t20));
-            int before = g.BonusFor(p, t02, true, -1).StartGold;
             Take(g, "t20");
-            Assert.AreEqual(p, g.TreasureHolder(t20));
-            Assert.AreEqual(1, g.Treasures(p));
-            Assert.AreEqual(1, Count(g, EventKind.Treasure));
-            int well = d.Special("well").StartGold;
-            Assert.AreEqual(before + well + d.TreasureAt(t20).StartGold, g.BonusFor(p, t02, true, -1).StartGold, "the relic's gold is in every battle");
+            Assert.AreEqual(-1, g.TreasureHolder(t20), "its people send that one only to who leaves them in peace");
+            EndTurn(g);
+            g.State.Owner[t20] = p;
+            int before = g.BonusFor(p, t02, true, -1).StartGold;
+            int has = g.Treasures(p), told = Count(g, EventKind.Treasure);
+            Take(g, "t22");
+            Assert.AreEqual(p, g.TreasureHolder(t22));
+            Assert.AreEqual(has + 1, g.Treasures(p));
+            Assert.AreEqual(told + 1, Count(g, EventKind.Treasure));
+            int ruin = d.Special("ruin").StartGold;
+            Assert.AreEqual(before + ruin + d.TreasureAt(t22).StartGold, g.BonusFor(p, t02, true, -1).StartGold, "the relic's gold is in every battle");
 
             // The relic stays with the finder when the region changes hands, and is not found twice.
-            g.State.Owner[t20] = Kin;
-            Assert.AreEqual(p, g.TreasureHolder(t20));
+            g.State.Owner[t22] = Kin;
+            Assert.AreEqual(p, g.TreasureHolder(t22));
             EndTurn(g);
-            if (g.Owner(t20) != p) { Take(g, "t20"); }
-            Assert.AreEqual(1, g.Treasures(p));
+            if (g.Owner(t22) != p) { Take(g, "t22"); }
+            Assert.AreEqual(has + 1, g.Treasures(p));
         }
 
         [Test] public void RelicBuildingsAreCappedOnTheirOwn()
@@ -587,14 +591,15 @@ namespace AgeOfVillages.Sim.Tests
         [Test] public void TheAutoPlayerCanWinEachWay()
         {
             var d = CampaignDefs.Parse(File.ReadAllText(CampaignPath));
+            var want = new[] { Ending.OpenHand, Ending.IronRoad, Ending.LongTable }; // the last march is the way out when the Dread is full
             var seen = new HashSet<Ending>();
-            for (int seed = 1; seed <= 60 && seen.Count < 3; seed++)
+            for (int seed = 1; seed <= 60 && !seen.IsSupersetOf(want); seed++)
             {
                 var g = CampaignGame.New(d, seed, d.Factions[seed % 4].Id);
                 CampaignAutoPlayer.PlayToEnd(g, 150 + 5);
                 if (g.PlayerWon) seen.Add(g.Ending);
             }
-            CollectionAssert.AreEquivalent(new[] { Ending.OpenHand, Ending.IronRoad, Ending.LongTable }, seen);
+            CollectionAssert.IsSubsetOf(want, seen);
         }
     }
 }

@@ -99,6 +99,7 @@ namespace AgeOfVillages.Sim.Tests
                 Assert.IsNotNull(u);
                 var hall = Defence.HallCentre(s.Match.State, s.Match.Defs, at);
                 u.Pos = new Vec2i(hall.X + 4 * Geo.Tile, hall.Y);
+                u.Hp = u.MaxHp = 1000000; // it has to live through their heroes, who start right there
                 Run(s, 2);
                 return s;
             }

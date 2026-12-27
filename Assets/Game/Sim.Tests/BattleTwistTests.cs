@@ -79,7 +79,8 @@ namespace AgeOfVillages.Sim.Tests
         {
             var s = Session("dead"); var st = s.Match.State;
             Run(s, 1200);
-            var u = st.Units.First(x => !x.IsHero && x.Owner == 0);
+            var u = st.Units.FirstOrDefault(x => !x.IsHero && x.Owner == 1); // nobody builds for the player here
+            Assert.IsNotNull(u, "a soldier of the computer's");
             int id = u.Id; u.Hp = 0;
             Run(s, 1);
             Assert.AreEqual(1, st.Mission.Twist.Fallen.Count);
