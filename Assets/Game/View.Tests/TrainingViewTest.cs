@@ -327,6 +327,16 @@ namespace AgeOfVillages.View.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
             Assert.IsFalse(CampaignSaveSystem.HasSave, "no chapter writes the campaign's save");
 
+            // The light lies round the region the line names, once the screen has kept its size for a moment.
+            screen.StartChapter("ready");
+            yield return Size(menu.GetComponent<UIDocument>(), Sizes[0]);
+            yield return new WaitForSecondsRealtime(3f);
+            var light = root.Q("campaign-lesson-glow");
+            Assert.IsTrue(Shown(light), "Gull Rock is lit");
+            Picture("chapter-ready-lit");
+            Assert.Less(Vector2.Distance(light.worldBound.center, root.Q("campaign-marker-gull").worldBound.center), 4f, "the light lies round Gull Rock");
+            settings.targetTexture = null;
+
             // A whole step by its real buttons: the ride on the railhead land of chapter 2, after the first pay day.
             screen.StartChapter("living");
             yield return Frames(2);

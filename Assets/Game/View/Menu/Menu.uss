@@ -91,7 +91,7 @@
 .training-card { position: absolute; left: 50%; margin-left: -190px; top: 16px; width: 380px; padding: 20px 24px; }
 .training-card > .wood-inset, .training-done > .wood-inset { left: 12px; top: 12px; right: 12px; bottom: 12px; }
 /* Over the campaign's map it lies along the top, on the sheet's own header. */
-.training-card--campaign { left: auto; margin-left: 0; right: 6%; top: 3%; width: 600px; }
+.training-card--campaign { left: auto; margin-left: 0; right: 440px; top: 66px; width: 600px; }
 .training-card--tour { left: 24px; margin-left: 0; right: auto; top: auto; bottom: 132px; width: 560px; }
 .training-card--result { border-color: var(--w-good); }
 .training-card__top { flex-direction: row; justify-content: space-between; align-items: center; }

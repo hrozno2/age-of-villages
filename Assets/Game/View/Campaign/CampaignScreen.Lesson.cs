@@ -149,11 +149,13 @@ namespace AgeOfVillages.View
             Gate("campaign-leaders", "leaders"); Gate("campaign-supplies", "supplies"); Gate("campaign-end-turn", "end-turn");
             Gate("campaign-legend", "leaders"); Gate("campaign-news", "end-turn"); Gate("campaign-news-title", "end-turn");
             root.Q("campaign-journal")?.AddToClassList("hidden");
+            var key = root.Q("campaign-key");
+            if (key != null) key.style.bottom = Can("leaders") ? StyleKeyword.Null : new StyleLength(8f); // no owners' row under it: off Ropewalk's name
             RowGate("campaign-gold", "gold"); RowGate("campaign-food", "food"); RowGate("campaign-trail", "trail");
         }
 
         void Gate(string name, string what) { root.Q(name)?.EnableInClassList("hidden", !Can(what)); }
-        void RowGate(string name, string what) { root.Q(name)?.parent.EnableInClassList("hidden", !Can(what)); }
+        void RowGate(string name, string what) { root.Q(name)?.parent.parent.EnableInClassList("hidden", !Can(what)); } // with its icon
 
         string LessonTip(int i)
         {

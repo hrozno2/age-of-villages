@@ -167,10 +167,10 @@ namespace AgeOfVillages.View
             stats.Clear(); ledger.Clear();
             Stat("gold", "Gold", game.Gold(p).ToString(), "campaign-gold");
             Stat("food", "Food", game.Food(p).ToString(), "campaign-food");
-            Stat("regions", "Regions", game.Held(p) + " of " + (game.Story ? game.TerritoryCount : game.Rules.WinTerritories), "campaign-held");
+            Stat("regions", "Regions", lesson != null ? game.Held(p).ToString() : game.Held(p) + " of " + (game.Story ? game.TerritoryCount : game.Rules.WinTerritories), "campaign-held");
             int max = game.MaxSpine, found = 0;
             for (int k = 1; k <= max; k++) { int t = game.SpineTerritory(k); if (t >= 0 && game.IsDiscovered(t)) found++; }
-            Stat("trail", "Trail", found + " of " + max, "campaign-trail");
+            if (lesson == null) Stat("trail", "Trail", found + " of " + max, "campaign-trail");
             StoryLedger(ledger);
             ledger.EnableInClassList("hidden", ledger.childCount == 0);
 
