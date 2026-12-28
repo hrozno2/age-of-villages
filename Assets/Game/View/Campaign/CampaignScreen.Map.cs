@@ -372,7 +372,7 @@ namespace AgeOfVillages.View
                     var odds = new VisualElement { name = "campaign-odds" };
                     odds.AddToClassList("campaign-odds");
                     if (game.CanSettle(i)) regionBox.Insert(regionBox.IndexOf(row), odds); // right above the button it speaks of
-                    if (lesson == null) regionBox.Insert(regionBox.IndexOf(row), MenuUi.Text(game.CanSettle(i) ? SettleWhy(battle) : MustFight + " You have to fight for it.", "fe-sub", regionBox, "campaign-region-settle"));
+                    if (lesson == null || Can("odds")) regionBox.Insert(regionBox.IndexOf(row), MenuUi.Text(game.CanSettle(i) ? SettleWhy(battle) : MustFight + " You have to fight for it.", "fe-sub", regionBox, "campaign-region-settle"));
                     int pct = (chance + 5) / 10;
                     string word = pct < 25 ? "Long shot" : pct < 45 ? "Poor" : pct < 60 ? "Even" : pct < 80 ? "Good" : "Sure";
                     MenuUi.Text((lesson != null ? "Odds: " : "If settled: ") + pct + " in 100,  " + word, "campaign-odds__value", odds, "campaign-region-odds");

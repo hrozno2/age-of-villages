@@ -165,7 +165,7 @@
           "part": "idea",
           "line": "Nobody holds Saltgrass Flats. Pick it and ride in.",
           "hint": "Click the lit region, press Attack, then Ride in.",
-          "after": "Won. The Flats wear your colour now.",
+          "after": "Won. In Kade you can also fight such a battle yourself.",
           "until": "owner flats",
           "region": "flats",
           "point": "campaign-settle|campaign-attack",
@@ -287,7 +287,7 @@
           "hint": "Press End turn and watch the hill.",
           "after": "They rode in and took it. Now the same turn again.",
           "until": "lost kettle",
-          "raids": ["dominion kettle 3414"],
+          "raids": ["dominion kettle 74"],
           "region": "kettle",
           "point": "campaign-end-turn"
         },
@@ -296,13 +296,13 @@
           "part": "idea",
           "line": "Same turn, same riders. Build a fort first, then end it.",
           "hint": "Pick the hill, press Fortify, then End turn.",
-          "after": "Same riders, same road. They broke on your fort.",
+          "after": "Same riders, same road. The fort turned them back.",
           "until": "stood kettle",
           "wrong": "The hill had no fort. Here is the turn again.",
           "fail": "lost kettle",
           "unlock": ["fortify"],
           "start": ["own kettle", "fresh", "set 120 0"],
-          "raids": ["dominion kettle 3414"],
+          "raids": ["dominion kettle 74"],
           "region": "kettle",
           "point": "campaign-fortify|campaign-end-turn"
         },
@@ -316,7 +316,7 @@
           "wrong": "One level was not enough. Here is the turn again.",
           "fail": "lost kettle",
           "start": ["own gull dominion", "own kettle", "fort kettle 1", "fresh", "set 120 0"],
-          "raids": ["dominion kettle 411"],
+          "raids": ["dominion kettle 17"],
           "region": "kettle",
           "point": "campaign-fortify|campaign-end-turn"
         },
@@ -330,7 +330,7 @@
           "wrong": "The richer land fell. Here is the turn again.",
           "fail": "turns 1",
           "start": ["own kettle", "own flats", "fresh", "set 120 0"],
-          "raids": ["dominion flats 1660", "dominion kettle 1660"],
+          "raids": ["dominion flats 74", "dominion kettle 74"],
           "point": "campaign-fortify|campaign-region-facts"
         },
         {
@@ -343,7 +343,7 @@
           "wrong": "Land fell. Here is the same turn again.",
           "fail": "turns 1",
           "start": ["own kettle", "own flats", "fresh", "set 240 0"],
-          "raids": ["dominion flats 1660", "dominion kettle 1660"]
+          "raids": ["dominion flats 74", "dominion kettle 74"]
         }
       ]
     },
@@ -352,84 +352,62 @@
       "number": 4,
       "name": "Packed and ready",
       "concept": "Ready for battle",
-      "done": "Look at the chance. Pack for it. Then ride.",
-      "setup": ["own steps none", "own fogbell none", "own flats", "own kettle", "set 0 300"],
-      "unlock": ["attack", "settle", "food", "gold", "income"],
+      "done": "Friends first, then supplies. Or fight the battle yourself.",
+      "setup": ["own steps none", "peace kin 0", "own flats", "own kettle", "set 0 300"],
+      "unlock": ["attack", "settle", "food", "gold", "income", "odds"],
       "steps": [
         {
           "id": "thrown",
           "part": "idea",
-          "line": "Gull Rock is guarded. Ride just as you are.",
+          "line": "Gull Rock is guarded. Read the odds, then ride anyway.",
           "hint": "Pick the lit rock, press Attack, then Ride in.",
-          "after": "Thrown back. Now the same ride, better packed.",
+          "after": "Thrown back. Settled alone, you win one in ten.",
           "until": "beaten gull",
-          "start": ["seed 1734"],
+          "start": ["seed 7"],
           "region": "gull",
           "point": "campaign-settle|campaign-attack"
         },
         {
           "id": "men",
           "part": "idea",
-          "line": "Buy picked men under Supplies, then take Gull Rock.",
-          "hint": "Open Supplies, buy Picked men, close it, and attack.",
-          "after": "Same rock, same day. Stronger first soldiers won it.",
-          "until": "owner gull",
-          "wrong": "Thrown back again. Buy the picked men first.",
+          "line": "Buy picked men under Supplies. It raises the odds a little.",
+          "hint": "Open Supplies and press Buy under Picked men.",
+          "after": "Two in a hundred more. Supplies help only a little here.",
+          "until": "bought 1",
           "unlock": ["supplies", "buy:FirstWave"],
-          "start": ["fresh", "set 120 300"],
-          "region": "gull",
-          "point": "campaign-buy-FirstWave|campaign-settle|campaign-supplies"
+          "start": ["fresh", "set 370 300"],
+          "point": "campaign-buy-FirstWave|campaign-supplies"
         },
         {
           "id": "chest",
           "part": "details",
-          "line": "A war chest: more gold in battle. Buy it, take Ropewalk.",
-          "hint": "Open Supplies, buy the War chest, then attack Ropewalk.",
-          "after": "Richer from the first minute. That won Ropewalk.",
-          "until": "owner ropewalk",
-          "wrong": "Thrown back. Buy the war chest first.",
-          "unlock": ["buy:StartGold"],
-          "close": ["buy:FirstWave"],
-          "start": ["fresh", "set 100 300", "seed 728"],
-          "region": "ropewalk",
-          "point": "campaign-buy-StartGold|campaign-settle|campaign-supplies"
+          "line": "Fill the wagon: buy two more supplies of any kind.",
+          "hint": "Open Supplies and buy two more.",
+          "after": "They help far more in a battle you fight yourself.",
+          "until": "bought 3",
+          "unlock": ["buy:StartGold", "buy:FreeBuilding"],
+          "point": "campaign-buy-StartGold|campaign-supplies"
         },
         {
-          "id": "tower",
+          "id": "warm",
           "part": "details",
-          "line": "A tower raised ahead. Buy it, take Mill Cove.",
-          "hint": "Open Supplies, buy the tower, then attack Mill Cove.",
-          "after": "It stood ready when the fight began.",
-          "until": "owner mill",
-          "wrong": "Thrown back. Buy the tower first.",
-          "unlock": ["buy:FreeBuilding"],
-          "close": ["buy:StartGold"],
-          "start": ["own orchard", "fresh", "set 150 300", "seed 1414"],
-          "region": "mill",
-          "point": "campaign-buy-FreeBuilding|campaign-settle|campaign-supplies"
-        },
-        {
-          "id": "odds",
-          "part": "details",
-          "line": "The map shows your chance now. Buy something, watch it climb.",
-          "hint": "Pick Lantern Quay, read the odds, buy, read again, ride.",
-          "after": "Read the chance before every ride.",
-          "until": "owner quay",
-          "wrong": "Too thin. Raise the chance first, then ride.",
-          "unlock": ["odds", "buy:StartGold", "buy:FirstWave"],
-          "start": ["fresh", "set 120 300", "seed 232"],
-          "region": "quay",
-          "point": "campaign-region-odds|campaign-supplies"
+          "line": "The Dune Kin are your friends now. Ride on Gull Rock.",
+          "hint": "Pick the lit rock, press Attack, then Ride in.",
+          "after": "A friend did that. Friends count most when you settle.",
+          "until": "owner gull",
+          "start": ["peace kin 20"],
+          "region": "gull",
+          "point": "campaign-settle|campaign-attack"
         },
         {
           "id": "alone",
           "part": "alone",
-          "line": "Copper Steps is strong. Get ready, then take it.",
-          "hint": "Buy until the chance is better than even. Then ride.",
+          "line": "Raise the odds to 31 or better, then take Ropewalk.",
+          "hint": "Buy supplies until the odds are high enough. Then ride.",
           "after": "",
-          "until": "owner steps",
-          "wrong": "Not ready yet. Here is the same turn again.",
-          "start": ["own steps dominion", "fort steps 1", "war dominion", "fresh", "set 500 400", "seed 643"]
+          "until": "owner ropewalk",
+          "wrong": "Not enough yet. Buy more supplies, then ride.",
+          "start": ["fresh", "set 370 300", "seed 94"]
         }
       ]
     },
@@ -552,7 +530,7 @@
         {
           "id": "alone",
           "part": "alone",
-          "line": "Ropewalk has a strong fort. Time passed. Take it.",
+          "line": "Ropewalk is still theirs. Time passed. Take it.",
           "hint": "The Kin have gold again. Ask them along.",
           "after": "",
           "until": "owner ropewalk",
@@ -566,7 +544,7 @@
       "number": 7,
       "name": "Your own way",
       "concept": "On your own",
-      "done": "That is the whole trade. Kade is waiting.",
+      "done": "That is the whole trade. In Kade, capitals must be fought for.",
       "setup": [
         "own flats",
         "own orchard",

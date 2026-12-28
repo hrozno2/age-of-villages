@@ -36,7 +36,6 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>The player's chance to win this battle by settling it, in tenths of a percent.</summary>
         public int SettleChance(BattleSetup b)
         {
-            if (Lesson) return b.PlayerAttacks ? AttackChance(b) : 1000 - AttackChance(b);
             if (!CanSettle(b.Territory)) return 0;
             var r = Rules;
             var friend = BestFriend(b, out _);
@@ -59,7 +58,6 @@ namespace AgeOfVillages.Sim.Campaign
         /// <summary>How the battle ends when the player settles it, from its own seed: asking again gives the same answer.</summary>
         public BattleResult SettleIt(BattleSetup b)
         {
-            if (Lesson) return AutoResolve(b);
             uint x = Mix((uint)b.Seed ^ 0x5bd1e995u);
             return new BattleResult { PlayerWon = (int)(Next(ref x) % 1000u) < SettleChance(b) };
         }

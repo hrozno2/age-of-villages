@@ -16,7 +16,7 @@ namespace AgeOfVillages.Sim.Campaign
             int d = State.Owner[territory];
             Add(EventKind.Attack, faction, d, territory, 0, "", -1);
             var b = MakeBattle(faction, territory, seed, -1, d >= 0 ? State.Factions[d].Helper : -1);
-            var r = AutoResolve(b);
+            var r = SettleIt(b); // the same odds as the real campaign: a friend first, five in a hundred for each fort level
             bool taken = r.PlayerWon == b.PlayerAttacks;
             Settle(b, taken);
             return taken;

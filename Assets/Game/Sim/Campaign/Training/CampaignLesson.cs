@@ -12,7 +12,7 @@ namespace AgeOfVillages.Sim.Campaign
     {
         public static readonly string[] Results =
         {
-            "owner", "turns", "gold", "food", "held", "fort", "traded", "refused", "pact", "war", "relation", "helped", "beaten", "lost", "stood", "found", "gone",
+            "owner", "turns", "gold", "food", "held", "fort", "traded", "refused", "pact", "war", "relation", "helped", "beaten", "lost", "stood", "found", "gone", "bought",
         };
 
         public static readonly string[] Actions =
@@ -185,6 +185,7 @@ namespace AgeOfVillages.Sim.Campaign
                 case "pact": return Game.StanceOf(p, f) == Stance.Pact;
                 case "war": return Game.StanceOf(p, f) == Stance.War;
                 case "relation": return Game.Relation(p, f) >= x.Int(1);
+                case "bought": var fs = Game.State.Factions[p]; return fs.BuyGold + fs.BuyWave + fs.BuyBuilding >= x.Int(0, 1);
                 case "gone": return Game.Held(f) == 0;
                 default: return did.Contains(x.Args.Length == 0 ? x.Word : x.Word + " " + x.Text(0));
             }

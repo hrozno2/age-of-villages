@@ -22,7 +22,7 @@ namespace AgeOfVillages.Sim.Tests
             var r = l.Game.Attack(R(l, region));
             Assert.AreEqual(ActionResult.Ok, r, Story(l) + " riding on " + region);
             l.Check();
-            l.Game.Resolve(l.Game.AutoResolve(l.Game.State.Pending));
+            l.Game.Resolve(l.Game.SettleIt(l.Game.State.Pending));
             l.Check();
         }
 
@@ -56,11 +56,10 @@ namespace AgeOfVillages.Sim.Tests
             { "holding.worth", l => { Fort(l, "kettle"); End(l); } },
             { "holding.alone", l => { Fort(l, "kettle"); Fort(l, "flats"); End(l); } },
             { "ready.thrown", l => Ride(l, "gull") },
-            { "ready.men", l => { Buy(l, BuyKind.FirstWave); Ride(l, "gull"); } },
-            { "ready.chest", l => { Buy(l, BuyKind.StartGold); Ride(l, "ropewalk"); } },
-            { "ready.tower", l => { Buy(l, BuyKind.FreeBuilding); Ride(l, "mill"); } },
-            { "ready.odds", l => { Buy(l, BuyKind.FirstWave); Ride(l, "quay"); } },
-            { "ready.alone", l => { Buy(l, BuyKind.FirstWave); Buy(l, BuyKind.FirstWave); Ride(l, "steps"); } },
+            { "ready.men", l => Buy(l, BuyKind.FirstWave) },
+            { "ready.chest", l => { Buy(l, BuyKind.StartGold); Buy(l, BuyKind.FreeBuilding); } },
+            { "ready.warm", l => Ride(l, "gull") },
+            { "ready.alone", l => { Buy(l, BuyKind.FirstWave); Buy(l, BuyKind.StartGold); Buy(l, BuyKind.FreeBuilding); Ride(l, "ropewalk"); } },
             { "dealing.trade", l => BuyFood(l, "kin") },
             { "dealing.refused", l => BuyFood(l, "dominion") },
             { "dealing.liking", l => BuyFood(l, "kin") },
@@ -78,7 +77,7 @@ namespace AgeOfVillages.Sim.Tests
         static void OwnWay(CampaignLesson l)
         {
             var g = l.Game;
-            if (g.State.Phase == CampaignPhase.Battle) { g.Resolve(g.AutoResolve(g.State.Pending)); l.Check(); return; }
+            if (g.State.Phase == CampaignPhase.Battle) { g.Resolve(g.SettleIt(g.State.Pending)); l.Check(); return; }
             int kin = F(l, "kin"), p = g.Player;
             if (g.State.Factions[kin].DealtTurn != g.State.Turn)
             {
@@ -90,7 +89,7 @@ namespace AgeOfVillages.Sim.Tests
                 int t = R(l, id);
                 if (!g.Targets(p).Contains(t) || g.State.Factions[p].Attacks > 0 || g.Food(p) < g.AttackFoodCost(p)) continue;
                 if (g.Buy(BuyKind.FirstWave) == ActionResult.Ok) { l.Check(); return; }
-                if (g.AttackChance(g.MakeBattle(p, t, 0, g.State.Factions[p].Helper, -1)) < 450) continue;
+                if (g.SettleChance(g.MakeBattle(p, t, 0, g.State.Factions[p].Helper, -1)) < 400) continue;
                 Ride(l, id);
                 return;
             }
@@ -137,7 +136,7 @@ namespace AgeOfVillages.Sim.Tests
                     if (k == wait && l.Unlocked("end-turn"))
                         for (int i = 0; i < 12 && !l.Shown; i++)
                         {
-                            if (l.Game.State.Phase == CampaignPhase.Battle) { l.Game.Resolve(l.Game.AutoResolve(l.Game.State.Pending)); l.Check(); }
+                            if (l.Game.State.Phase == CampaignPhase.Battle) { l.Game.Resolve(l.Game.SettleIt(l.Game.State.Pending)); l.Check(); }
                             else End(l);
                         }
                     Assert.AreNotEqual(CampaignPhase.Over, l.Game.State.Phase);
@@ -151,11 +150,7 @@ namespace AgeOfVillages.Sim.Tests
         [Test]
         public void TheSameBattleFlipsOnTheOneThingTaught()
         {
-            Flips("ready", "men", l => Ride(l, "gull"));
-            Flips("ready", "chest", l => Ride(l, "ropewalk"));
-            Flips("ready", "tower", l => Ride(l, "mill"));
-            Flips("ready", "odds", l => Ride(l, "quay"));
-            Flips("ready", "alone", l => Ride(l, "steps"));
+            Flips("ready", "alone", l => { Buy(l, BuyKind.FirstWave); Buy(l, BuyKind.StartGold); Ride(l, "ropewalk"); });
             Flips("holding", "fort", End);
             Flips("holding", "level", End);
             Flips("holding", "worth", l => { Fort(l, "flats"); End(l); });
@@ -177,6 +172,17 @@ namespace AgeOfVillages.Sim.Tests
             Assert.AreEqual(gold, l.Game.Gold(l.Game.Player));
             PlayStep(l);
             Assert.AreEqual(1, l.Repeats, chapter + "." + step + " should go right with it");
+        }
+
+        // What the lessons show is what the race gives: alone 10 in 100, 2 for each supply, 25 with a friend.
+        [Test]
+        public void TheOddsAreTheRacesOwn()
+        {
+            var l = new CampaignLesson(Defs(), "ready");
+            int Odds() { return l.Game.SettleChance(l.Game.MakeBattle(l.Game.Player, R(l, "gull"), 1, -1, -1)) / 10; }
+            Assert.AreEqual(10, Odds());
+            while (l.Step.Id != "warm") PlayStep(l);
+            Assert.AreEqual(31, Odds());
         }
 
         [Test]
