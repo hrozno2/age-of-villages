@@ -334,7 +334,9 @@ namespace AgeOfVillages.View.Tests
             var light = root.Q("campaign-lesson-glow");
             Assert.IsTrue(Shown(light), "Gull Rock is lit");
             Picture("chapter-ready-lit");
-            Assert.Less(Vector2.Distance(light.worldBound.center, root.Q("campaign-marker-gull").worldBound.center), 4f, "the light lies round Gull Rock");
+            foreach (var part in new[] { root.Q("campaign-marker-gull").worldBound, root.Q("campaign-name-gull").worldBound })
+                Assert.IsTrue(light.worldBound.Contains(part.min) && light.worldBound.Contains(part.max), "the light lies round Gull Rock and its name");
+            Assert.Less(light.worldBound.width, 160f, "and round nothing else");
             settings.targetTexture = null;
 
             // A whole step by its real buttons: the ride on the railhead land of chapter 2, after the first pay day.

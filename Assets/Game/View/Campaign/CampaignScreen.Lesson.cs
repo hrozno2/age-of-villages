@@ -286,8 +286,13 @@ namespace AgeOfVillages.View
         // The light round a part of the screen: it closes in when it comes and then breathes a little.
         static void Light(VisualElement layer, VisualElement glow, VisualElement target, float marked)
         {
-            var tl = layer.WorldToLocal(target.worldBound.min);
-            var br = layer.WorldToLocal(target.worldBound.max);
+            var round = target.worldBound;
+            // A region is lit with its name, so the line never runs through the letters.
+            var name = target.name != null && target.name.StartsWith("campaign-marker-") ? layer.panel.visualTree.Q("campaign-name-" + target.name.Substring("campaign-marker-".Length)) : null;
+            if (name != null && Visible(name))
+                round = Rect.MinMaxRect(Mathf.Min(round.xMin, name.worldBound.xMin), Mathf.Min(round.yMin, name.worldBound.yMin), Mathf.Max(round.xMax, name.worldBound.xMax), Mathf.Max(round.yMax, name.worldBound.yMax));
+            var tl = layer.WorldToLocal(round.min);
+            var br = layer.WorldToLocal(round.max);
             float pad = 4f + 26f * Mathf.Exp(-marked * 5f) + 1.5f * Mathf.Sin(Time.unscaledTime * 4f);
             glow.style.left = tl.x - pad; glow.style.top = tl.y - pad;
             glow.style.width = br.x - tl.x + 2f * pad; glow.style.height = br.y - tl.y + 2f * pad;
